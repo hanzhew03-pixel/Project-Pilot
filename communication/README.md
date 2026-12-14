@@ -2,18 +2,11 @@
 
 单个 Windows 工作副本、单个 OpenCode 会话、每次一个待处理请求。GitHub main 是交接依据。开发任务编号和通信序号相互独立。仅用已有 Python 3.11+ 和 Git。无需安装或注册后台服务。
 
-## OpenCode 首次接入
+## OpenCode 启动或恢复
 
-跳过 Ego MCP 和对话绑定。COMM-001 已有指令，直接 check，无需先 wait。若本地已生成回执，先核对并完成已有回执同步，不重复领取。仅因远端提交号更新而被拒绝时，重新 check 并核对指令内容，使用新的提交号。
+跳过聊天绑定。保留已有工作，安全同步 main 并核对 communication/STATUS.json。若为 waiting，直接运行 `python tools/mailbox.py check 请求编号`，把请求编号替换为当前 request。若已有指令，立即按下文领取。已生成回执时先核对远端与本地，禁止重复领取。received 时核实当前任务进度，done 时无待办，blocked 时保留阻塞原因。Windows 若 Git 不在 PATH，仅在当前进程加入已核实的 Git cmd 目录。
 
-在项目根目录检查工作区并安全同步 main。保留未提交工作，遇到冲突停止。先运行以下两条命令。
-
-```
-python -m unittest discover -s tests -v
-python tools/mailbox.py check COMM-001
-```
-
-若读到第 1 条通信测试，按下面的领取流程处理。已领取时查回执，不重复执行。测试只涉及通信，不触发聊天发送。
+用户授权 Codex 直接调度。仅当上一轮 done 且最新指令序号等于 received 时，Codex 可主动派发下一轮已授权任务。在同一次提交中用全新 request 将状态改为 waiting，保留累计 received，并写入下一条指令。不得覆盖待领取、执行中或阻塞的任务。派发不会自动启动本机 OpenCode。
 
 ## OpenCode 发出反馈并等待
 

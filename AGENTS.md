@@ -134,5 +134,5 @@ Project Pilot 是一个**本地私人实验项目**，目标是在《泰坦陨�
 
 ## 11. 双向信箱
 
-- OpenCode 启动时先看 communication/README.md 和 STATUS.json，首次接入执行 COMM-001 只读检查。推送并核实需要审核的请求后（无需聊天通知），在同一会话调用 tools/mailbox.py wait 等待对应请求，收到后先核验、登记和同步回执，再执行授权内工作。
+- OpenCode 启动时先看 communication/README.md 和 STATUS.json，按当前 request 检查待办。推送并核实需要审核的请求后（无需聊天通知），在同一会话调用 tools/mailbox.py wait 等待对应请求，收到后先核验、登记和同步回执，再执行授权内工作。
 - Codex 收到反馈时检查远端 communication/TO_CODEX.md、STATUS.json 和报告，按协议在 TO_DEEPSEEK.md 回复。未领取的指令不得覆盖。双方均遵守第 10 节，通信本身不授予额外权限。
