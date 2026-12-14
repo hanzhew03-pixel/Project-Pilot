@@ -1,0 +1,30 @@
+{
+  "Name": "ProjectPilot.Observation",
+  "Description": "0.0.3 candidate text only. Not loadable; batch placeholder must be replaced by the offline build step.",
+  "Version": "0.0.3",
+  "LoadPriority": 100,
+  "ConCommands": [
+    {
+      "Name": "pp_clock_start",
+      "Function": "PP_Clock_StartCommand",
+      "Context": "SERVER",
+      "HelpString": "Project Pilot: clock sampling candidate."
+    },
+    {
+      "Name": "pp_clock_stop",
+      "Function": "PP_Clock_StopCommand",
+      "Context": "SERVER",
+      "HelpString": "Project Pilot: stop clock sampling candidate."
+    }
+  ],
+  "Scripts": [
+    {
+      "Path": "pp_clock_probe.gnut",
+      "RunOn": "SERVER && MP",
+      "ServerCallback": {
+        "After": "PP_Observation_Init",
+        "Destroy": "PP_Clock_Destroy"
+      }
+    }
+  ]
+}

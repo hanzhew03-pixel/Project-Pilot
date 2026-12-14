@@ -1,0 +1,81 @@
+// Project Pilot 0.0.3 clock probe candidate text.
+// Not loadable and not enabled. The batch placeholder must be replaced by
+// the offline build step with 32 lowercase hexadecimal characters.
+// The original clock_probe.gnut.txt and the 0.0.2 mod remain unchanged.
+
+struct
+{
+    bool used = false
+    bool active = false
+} file
+
+const string PP_CLOCK_BATCH = "__PP_CLOCK_BATCH_PLACEHOLDER__"
+const string PP_CLOCK_BATCH_PLACEHOLDER = "__PP_CLOCK_BATCH_PLACEHOLDER__"
+
+global function PP_Observation_Init
+global function PP_Clock_StartCommand
+global function PP_Clock_StopCommand
+global function PP_Clock_Destroy
+global function PP_Clock_Probe
+
+bool function PP_Clock_BatchIsValid()
+{
+    if ( PP_CLOCK_BATCH == PP_CLOCK_BATCH_PLACEHOLDER ||
+         PP_CLOCK_BATCH == "draft_only" )
+        return false
+    if ( PP_CLOCK_BATCH.len() != 32 )
+        return false
+
+    for ( int i = 0; i < 32; i++ )
+    {
+        string ch = PP_CLOCK_BATCH.slice( i, i + 1 )
+        if ( "0123456789abcdef".find( ch ) == null )
+            return false
+    }
+    return true
+}
+
+bool function PP_Clock_Allowed()
+{
+    return GetMapName() == "mp_angel_city" && GetPlayerArray().len() == 0
+}
+
+void function PP_Observation_Init()
+{
+    // Empty by design: no sampling, command dispatch, or auto-start.
+}
+
+void function PP_Clock_StartCommand()
+{
+    if ( file.used || !PP_Clock_BatchIsValid() || !PP_Clock_Allowed() )
+        return
+
+    file.used = true
+    file.active = true
+    thread PP_Clock_Probe()
+}
+
+void function PP_Clock_StopCommand()
+{
+    file.active = false
+}
+
+void function PP_Clock_Destroy()
+{
+    file.active = false
+}
+
+void function PP_Clock_Probe()
+{
+    for ( int seq = 0; seq < 31; seq++ )
+    {
+        if ( !file.active || !PP_Clock_Allowed() )
+            break
+
+        float raw = Time()
+        printl( format( "PP_CLOCK_V1 {\"run\":\"%s\",\"seq\":%d,\"time_raw\":%.9f}", PP_CLOCK_BATCH, seq, raw ) )
+        if ( seq < 30 )
+            wait 1.0
+    }
+    file.active = false
+}

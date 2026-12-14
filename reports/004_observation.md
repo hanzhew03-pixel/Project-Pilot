@@ -229,7 +229,10 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - `northstar/mods/ProjectPilot.Observation/mod.json`
 - `northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut`
 - `northstar/drafts/clock_probe.gnut.txt`
+- `northstar/drafts/clock_probe_0.0.3/mod.json.txt`
+- `northstar/drafts/clock_probe_0.0.3/pp_clock_probe.gnut.txt`
 - `tests/test_clock_probe_draft.py`
+- `tests/test_clock_probe_candidate.py`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_stats.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_codecallbacks_common.gnut`
@@ -1056,3 +1059,65 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 
 - 仓库测试：**126/126 通过**；已提交模块 **118/118 通过**。
 - 未修改系统、配置或防火墙；未探测网络、未部署、未启动游戏/专服、未采集、未训练、未操作浏览器。管理员查询未执行，普通权限会话已继续。
+
+## 32. 管理员启动参数诊断与 0.0.3 候选包（R-004-22 指令 27）
+
+### 32.1 PowerShell 启动参数离线诊断
+
+- 原调用参数集：`-NoProfile -EncodedCommand <base64>`，由 `Start-Process -Verb RunAs -ArgumentList <单个字符串>` 传入。
+- 实测长度：
+  - 脚本 12,324 字符；
+  - UTF-16/base64 后 32,864 字符；
+  - 完整参数字符串 32,891 字符，超过 Windows 命令行约 32,767 的上限。
+- 普通权限占位符验证：
+  - 99 字符参数：直接 `-EncodedCommand` 与普通 `Start-Process` 均输出 `PP_ARG_CHECK`。
+  - 32,891 字符占位符：普通 `Start-Process` 返回“filename or extension is too long”，未启动查询、未请求 UAC。
+  - 12,200 字符占位符（参数 32,563 字符）：普通 `Start-Process` 正常输出 `PP_ARG_CHECK`。
+  - 临时 `.ps1` + `-File`：被执行策略拒绝；未改变策略、未绕过。
+- 最小修正：把编码后的查询负载压缩到命令行上限以下（例如压缩/精简脚本，至少减少约 125 字符），或改用更短的等价启动方式；普通权限占位符已证明长度边界。**UAC、管理员查询和实际防火墙读取仍未验证，不能称为已解决。**
+- 本轮未调用 RunAs、未申请提权、未读取防火墙、未改变执行策略或配置。
+
+### 32.2 0.0.3 候选包
+
+仅新增独立文本，不生成可加载模组：
+
+- `northstar/drafts/clock_probe_0.0.3/mod.json.txt`
+- `northstar/drafts/clock_probe_0.0.3/pp_clock_probe.gnut.txt`
+
+内容要点：
+
+- 复用 `clock_probe.gnut.txt` 核心，以及 0.0.2 的 `pp_clock_start` / `pp_clock_stop` SERVER 命令接口。
+- 补齐 `PP_Observation_Init`（空）、命令回调、`PP_Clock_Probe` 和 `PP_Clock_Destroy` 的全局导出。
+- 批次常量保留占位符 `__PP_CLOCK_BATCH_PLACEHOLDER__`；启动前拒绝占位符和 `draft_only`，只接受 32 位小写十六进制；未从控制台读取批次。
+- 保留单次锁、启动前地图/零玩家检查、每轮检查、31 条上限、最后不等待；停止与 `ServerCallback.Destroy` 均置 `file.active=false`。
+- 无自动启动；原 `clock_probe.gnut.txt` 和 0.0.2 模组未修改；未替换真实批次、未启用。
+
+### 32.3 自动测试与联调
+
+`tests/test_clock_probe_candidate.py` 共 **5** 项：
+
+- 清单与入口一致、仅 `.txt`、命令/函数/Context、`After`/`Destroy`、无自动启动。
+- 默认批次拒绝：占位符、`draft_only`、大写、短批次；32 位小写十六进制离线合成批次通过。
+- 单次锁先于线程、启动前拒绝、停止/销毁置假、初始化空、31 上限、逐轮检查、最后不等待。
+- 从候选格式串用真实 Python `%` 生成记录，经实际 `read_incremental_clock(server_prefix=True, compare_units=True)`：秒制/毫秒制分别得到 candidate，毫秒时原秒制摘要不可靠。
+- 提前停止的 30 条为 `unknown`。
+
+结果：
+
+- Windows 全部测试：**131/131 通过**。
+- 已提交测试模块：**123/123 通过**；本机另有 8 项未提交绑定测试。
+- 仅文本与模拟协议验证，不宣称 Squirrel 编译/加载/运行通过。
+
+### 32.4 实测前缺口清单
+
+1. 候选文本未编译、未加载、未注册；Squirrel 语法/字符串 `slice`/`find`/`%s` 未运行验证。
+2. 批次占位符未由真实构建端替换；无真实批次，未启用。
+3. `wait 1.0` 在暂停/`host_timescale` 下的实际行为未知。
+4. `Destroy`/换图/VM 生命周期与停止时序未实测。
+5. `printl` 日志前缀、增量读取和单位比较只在合成协议中验证；真实日志未接触。
+6. 隔离/防火墙仍未验证；不能证明仅回环，暂停状态不变。
+7. 管理员查询仍因启动参数长度问题未执行；UAC/管理员路径未验证。
+
+### 32.5 结果
+
+- 未安装、未探测、未接触真实日志、未改游戏目录/模组/配置、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。当前授权范围外的工作未执行。
