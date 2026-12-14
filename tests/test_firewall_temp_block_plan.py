@@ -136,17 +136,16 @@ try { Get-PPMergedSet @('host.example') | Out-Null; 'UNKNOWN_ACCEPTED' } catch {
     def test_rule_contract_static(self):
         main, recovery = load_blocks()
         for marker in (
-            "-Direction Inbound", "-Action Block", "-Protocol UDP",
-            "-LocalPort $port", "-Profile Any", "-RemoteAddress $remoteAddresses",
-            "-PolicyStore $store", "-Name $ruleName", "finally",
+            "param([string]$AttemptId)", "-Direction Inbound", "-Action Block",
+            "-Protocol UDP", "-LocalPort $port", "-Profile Any",
+            "-RemoteAddress $remoteAddresses", "-PolicyStore $store",
+            "-Name $ruleName", "finally",
             "Remove-NetFirewallRule -PolicyStore $store -Name $ruleName",
-            "createStarted", "ownerToken", "description",
-            "CREATE_STARTED", "Test-PPRuleShape", "Get-PPIntervals",
-            "Get-PPMergedSet", "Get-PPRuleRows", "rule_query_failed",
-            "persistent_mismatch", "$env:PP_OWNER_TOKEN",
-            "$env:PP_ATTEMPT_RECORD", "PP_TEMP_BLOCK_ATTEMPT_V1",
-            "attempt_record_invalid", "attempt_record_update_failed",
-            "AllowLocalFirewallRules", "AllowLocalPolicyMerge",
+            "createStarted", "description", "CREATE_STARTED",
+            "Test-PPRuleShape", "Get-PPIntervals", "Get-PPMergedSet",
+            "Get-PPRuleRows", "rule_query_failed", "persistent_mismatch",
+            "$recordRoot", "CreateNew", "attempt_record_failed",
+            "invalid_attempt_id", "AllowLocalFirewallRules",
             "effective_not_confirmed",
         ):
             self.assertIn(marker, main)
@@ -154,17 +153,38 @@ try { Get-PPMergedSet @('host.example') | Out-Null; 'UNKNOWN_ACCEPTED' } catch {
             "-RemoteAddress Any", "-Name *", "Remove-NetFirewallRule -DisplayName",
             "Set-NetFirewall", "Outbound", "Start-Process", "Read-Host",
             "Titanfall2.exe", "NorthstarLauncher.exe", "SilentlyContinue",
-            "ConvertTo-PPNetwork", "Get-PPRemoteSet",
+            "ConvertTo-PPNetwork", "Get-PPRemoteSet", "AllowLocalPolicyMerge",
+            "PP_OWNER_TOKEN", "PP_ATTEMPT_RECORD", "PP_RECOVERY_APPLY",
         ):
             self.assertNotIn(forbidden, main)
             self.assertNotIn(forbidden, recovery)
+        self.assertIn("param([string]$AttemptId, [switch]$Apply)", recovery)
         self.assertIn("Remove-NetFirewallRule -PolicyStore $store -Name $ruleName",
                       recovery)
         self.assertIn("Test-PPRecoveryRule", recovery)
-        self.assertIn("PP_RECOVERY_APPLY", recovery)
         self.assertIn("read_only_verified", recovery)
         self.assertIn("record_invalid", recovery)
         self.assertIn("SilentlyContinue", DOC.read_text(encoding="utf-8"))
+
+    def test_launcher_construction_static(self):
+        blocks = re.findall(
+            r"```powershell\r?\n(.*?)\r?\n```",
+            DOC.read_text(encoding="utf-8"),
+            re.S,
+        )
+        self.assertEqual(len(blocks), 3)
+        launcher = blocks[0]
+        for marker in (
+            "$attemptId = [guid]::NewGuid().ToString('N')",
+            "\\A[0-9a-f]{32}\\z", "$reviewedScript", "$body",
+            "$commandText", "-Command", "-AttemptId", "$launchArgs",
+            "# $p = Start-Process",
+        ):
+            self.assertIn(marker, launcher)
+        self.assertNotIn("cmd.exe", launcher)
+        self.assertNotIn("PP_OWNER_TOKEN", launcher)
+        self.assertNotIn("PP_ATTEMPT_RECORD", launcher)
+        self.assertNotIn("'-File'", launcher)
 
     def test_code_length_has_room(self):
         main, _ = load_blocks()
@@ -183,7 +203,7 @@ try { Get-PPMergedSet @('host.example') | Out-Null; 'UNKNOWN_ACCEPTED' } catch {
         main, _ = load_blocks()
         outputs = re.findall(r"Write-Output\s+\"([^\"]+)\"", main)
         for expected in (
-            "OWNER_TOKEN=$ownerToken",
+            "ATTEMPT_ID=$AttemptId",
             "RULE_NAME=$ruleName",
             "CREATE_STARTED=$createStarted",
             "PLAN_RESULT=$planResult",

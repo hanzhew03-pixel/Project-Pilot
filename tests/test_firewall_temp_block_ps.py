@@ -18,8 +18,8 @@ def load_blocks():
     text = DOC.read_text(encoding="utf-8")
     blocks = re.findall(r"```powershell\r?\n(.*?)\r?\n```", text, re.S)
     if len(blocks) != 3:
-        raise AssertionError("expected token, main and recovery blocks")
-    return blocks[1], blocks[2]
+        raise AssertionError("expected token/launch, main and recovery blocks")
+    return blocks[0], blocks[1], blocks[2]
 
 
 def address_list():
@@ -39,15 +39,16 @@ def address_list():
 STUBS = r"""
 $PSModuleAutoLoadingPreference = 'None'
 Import-Module Microsoft.PowerShell.Utility -ErrorAction Stop
+Import-Module Microsoft.PowerShell.Management -ErrorAction Stop
 $ErrorActionPreference = 'Stop'
-$script:Token = $env:PP_OWNER_TOKEN
+$script:Token = $env:PP_TEST_TOKEN
 $script:RuleName = 'ProjectPilot.TempBlock.37016.' + $script:Token
 $script:DisplayName = 'Project Pilot temporary 37016 inbound block ' + $script:Token
 $script:Description = 'ProjectPilot.TempBlock.37016; owner=' + $script:Token
 $script:Rules = @{ PersistentStore = [ordered]@{}; ActiveStore = [ordered]@{} }
 $script:Udp = @()
 $script:ProfileFail = $false
-$script:ProfilesAllowLocal = $true
+$script:ProfileMode = 'True'
 $script:RuleQueryFail = $false
 $script:RuleQueryFailAfterCreate = $false
 $script:PersistentQueryFailAfterCreate = $false
@@ -68,7 +69,7 @@ $script:LastRemoved = ''
 $script:SeedRemote = @()
 function New-FakeRule { param($Name,$DisplayName,$Description,$Protocol='UDP',$LocalPort='37016',$RemoteAddress=$null,$LocalAddress='Any',$Primary='OK',$Enforcement='Full') $remote=@($RemoteAddress); if($null -eq $RemoteAddress){$remote=@($script:SeedRemote)}; return [pscustomobject]@{ Name=$Name; DisplayName=$DisplayName; Description=$Description; Direction='Inbound'; Action='Block'; Enabled='True'; Profile='Any'; PrimaryStatus=$Primary; EnforcementStatus=$Enforcement; Filters=@{ Port=[pscustomobject]@{Protocol=$Protocol;LocalPort=@($LocalPort);RemotePort=@('Any')}; App=[pscustomobject]@{Program='Any'}; Svc=[pscustomobject]@{Service='Any'}; Addr=[pscustomobject]@{LocalAddress=@($LocalAddress);RemoteAddress=$remote}; Iface=[pscustomobject]@{InterfaceAlias=@('Any')}; IfType=[pscustomobject]@{InterfaceType=@('Any')} } } }
 function Get-NetUDPEndpoint { param($LocalPort) if($script:PortFail){throw 'q'}; return @($script:Udp) }
-function Get-NetFirewallProfile { param($PolicyStore) if($script:ProfileFail){throw 'q'}; return @([pscustomobject]@{Name='Domain';Enabled='True';AllowLocalFirewallRules=$script:ProfilesAllowLocal;AllowLocalPolicyMerge=$script:ProfilesAllowLocal},[pscustomobject]@{Name='Private';Enabled='True';AllowLocalFirewallRules=$script:ProfilesAllowLocal;AllowLocalPolicyMerge=$script:ProfilesAllowLocal},[pscustomobject]@{Name='Public';Enabled='True';AllowLocalFirewallRules=$script:ProfilesAllowLocal;AllowLocalPolicyMerge=$script:ProfilesAllowLocal}) }
+function Get-NetFirewallProfile { param($PolicyStore) if($script:ProfileFail){throw 'q'}; $rows=@(); foreach($name in @('Domain','Private','Public')){ $p=[ordered]@{Name=$name;Enabled='True'}; if($script:ProfileMode -eq 'True'){$p.AllowLocalFirewallRules=$true} elseif($script:ProfileMode -eq 'False'){$p.AllowLocalFirewallRules=$false} elseif($script:ProfileMode -eq 'NotConfigured'){$p.AllowLocalFirewallRules='NotConfigured'}; $rows += [pscustomobject]$p }; return $rows }
 function Get-NetFirewallRule { param($PolicyStore) if($script:RuleQueryFail){throw 'q'}; if($script:RuleQueryFailAfterCreate -and $script:Created -gt 0){throw 'q'}; if($script:PersistentQueryFailAfterCreate -and $script:Created -gt 0 -and $PolicyStore -eq 'PersistentStore'){throw 'q'}; if($script:ActiveQueryFail){throw 'q'}; if($script:ActiveQueryFailAfterCreate -and $script:Created -gt 0 -and $PolicyStore -eq 'ActiveStore'){throw 'q'}; return @($script:Rules[$PolicyStore].Values) }
 function Get-NetFirewallPortFilter { param($AssociatedNetFirewallRule) return $AssociatedNetFirewallRule.Filters.Port }
 function Get-NetFirewallApplicationFilter { param($AssociatedNetFirewallRule) return $AssociatedNetFirewallRule.Filters.App }
@@ -100,35 +101,48 @@ def parse_fields(stdout):
     return result
 
 
-def base_env(record_path, token=TOKEN, apply=False):
-    env = os.environ.copy()
-    env["PP_OWNER_TOKEN"] = token
-    env["PP_ATTEMPT_RECORD"] = record_path
-    env["PP_RECOVERY_APPLY"] = "1" if apply else "0"
-    return env
+def ps_quote(value):
+    return "'" + value.replace("'", "''") + "'"
 
 
-def make_record(state="READY", token=TOKEN):
-    handle, path = tempfile.mkstemp(prefix="pp_fw_", suffix=".txt")
-    os.close(handle)
-    Path(path).write_text(
-        f"PP_TEMP_BLOCK_ATTEMPT_V1|TOKEN={token}|STATE={state}",
-        encoding="utf-8",
-    )
+def make_root():
+    return tempfile.mkdtemp(prefix="pp_fw_root_")
+
+
+def record_path(root, token=TOKEN):
+    return Path(root) / (token + ".attempt")
+
+
+def write_record(root, content, token=TOKEN):
+    path = record_path(root, token)
+    path.write_text(content, encoding="utf-8")
     return path
 
 
-def main_script(scenario_setup="", *, timeout=False, stubs=STUBS):
-    main, _ = load_blocks()
+def test_env(token=TOKEN, apply_env=False):
+    env = os.environ.copy()
+    env["PP_TEST_TOKEN"] = token
+    if apply_env:
+        env["PP_RECOVERY_APPLY"] = "1"
+    else:
+        env.pop("PP_RECOVERY_APPLY", None)
+    return env
+
+
+def main_script(root, setup="", *, timeout=False, stubs=STUBS):
+    _, main, _ = load_blocks()
+    main = main.replace(
+        "'C:\\ProgramData\\ProjectPilot\\TempBlockAttempts'",
+        ps_quote(root),
+    )
     if timeout:
         main = main.replace("AddSeconds(60)", "AddSeconds(-1)")
         main = main.replace(
-            "    Assert-PPDeadline\n    try {\n        [IO.File]::WriteAllText",
-            "    try {\n        [IO.File]::WriteAllText",
+            "    Assert-PPDeadline\n    try {\n        $rootInfo",
+            "    try {\n        $rootInfo",
         )
-    script = stubs
-    script += "\n" + scenario_setup + "\n"
-    script += "\n& {\n" + main + "\n}\n"
+    script = stubs + "\n" + setup + "\n"
+    script += "\n& {\n" + main + "\n} -AttemptId " + ps_quote(TOKEN) + "\n"
     script += (
         'Write-Output "REMOVE_COUNT=$($script:RemoveCalls)"\n'
         'Write-Output "REMOVE_TARGET=$($script:LastRemoved)"\n'
@@ -136,13 +150,19 @@ def main_script(scenario_setup="", *, timeout=False, stubs=STUBS):
     return script
 
 
-def recovery_script(scenario_setup="", *, stubs=STUBS):
-    _, recovery = load_blocks()
-    addresses = ",".join("'" + value + "'" for value in address_list())
-    script = stubs
-    script += "\n$script:SeedRemote = @(" + addresses + ")\n"
-    script += "\n" + scenario_setup + "\n"
-    script += "\n& {\n" + recovery + "\n}\n"
+def recovery_script(root, setup="", *, apply=False, stubs=STUBS):
+    _, _, recovery = load_blocks()
+    recovery = recovery.replace(
+        "'C:\\ProgramData\\ProjectPilot\\TempBlockAttempts'",
+        ps_quote(root),
+    )
+    addresses = ",".join(ps_quote(value) for value in address_list())
+    script = stubs + "\n$script:SeedRemote = @(" + addresses + ")\n"
+    script += setup + "\n"
+    invoke = "& {\n" + recovery + "\n} -AttemptId " + ps_quote(TOKEN)
+    if apply:
+        invoke += " -Apply"
+    script += invoke + "\n"
     script += (
         'Write-Output "REMOVE_COUNT=$($script:RemoveCalls)"\n'
         'Write-Output "REMOVE_TARGET=$($script:LastRemoved)"\n'
@@ -163,28 +183,34 @@ def seed_exact_rule(store="PersistentStore", *, description=None, protocol="UDP"
 
 
 class FirewallTempBlockPowerShellTests(unittest.TestCase):
-    def run_main(self, setup="", *, timeout=False, record_state="READY",
-                 token=TOKEN, record_token=None, env_apply=False):
-        record = make_record(record_state, record_token or token)
-        self.addCleanup(lambda: os.path.exists(record) and os.unlink(record))
-        env = base_env(record, token=token, apply=env_apply)
-        result = run_script(main_script(setup, timeout=timeout), env=env)
-        return result, parse_fields(result.stdout), record
+    def new_root(self):
+        root = make_root()
+        self.addCleanup(lambda: shutil.rmtree(root, ignore_errors=True))
+        return root
 
-    def run_recovery(self, setup="", *, apply=False, record_state="ATTEMPTED",
-                     token=TOKEN, record_token=None, record_path=None):
-        if record_path is None:
-            record_path = make_record(record_state, record_token or token)
-            self.addCleanup(
-                lambda: os.path.exists(record_path) and os.unlink(record_path)
-            )
-        env = base_env(record_path, token=token, apply=apply)
-        result = run_script(recovery_script(setup), env=env)
-        return result, parse_fields(result.stdout)
+    def run_main(self, setup="", *, timeout=False, root=None, pre_record=None):
+        root = root or self.new_root()
+        if pre_record is not None:
+            write_record(root, pre_record)
+        result = run_script(
+            main_script(root, setup, timeout=timeout), env=test_env()
+        )
+        return result, parse_fields(result.stdout), root
+
+    def run_recovery(self, setup="", *, apply=False, root=None, record=None,
+                     apply_env=False):
+        root = root or self.new_root()
+        if record is not None:
+            write_record(root, record)
+        result = run_script(
+            recovery_script(root, setup, apply=apply),
+            env=test_env(apply_env=apply_env),
+        )
+        return result, parse_fields(result.stdout), root
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
     def test_main_normal_with_stubs(self):
-        result, fields, record = self.run_main()
+        result, fields, root = self.run_main()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(fields["PLAN_RESULT"], "ok")
         self.assertEqual(fields["CLEANUP_STATUS"], "ok")
@@ -192,8 +218,11 @@ class FirewallTempBlockPowerShellTests(unittest.TestCase):
         self.assertEqual(fields["CREATE_STARTED"].lower(), "true")
         self.assertEqual(fields["REMOVE_COUNT"], "1")
         self.assertEqual(fields["REMOVE_TARGET"], RULE_NAME)
-        self.assertIn("STATE=ATTEMPTED",
-                      Path(record).read_text(encoding="utf-8"))
+        text = record_path(root).read_text(encoding="utf-8")
+        self.assertEqual(
+            text,
+            f"PP_TEMP_BLOCK_ATTEMPT_V1|ID={TOKEN}|STATE=ATTEMPTED",
+        )
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
     def test_main_counterexamples_with_stubs(self):
@@ -209,47 +238,72 @@ class FirewallTempBlockPowerShellTests(unittest.TestCase):
              "residue_found", "nothing_to_remove"),
             ("query", "$script:RuleQueryFail = $true",
              "rule_query_failed", "cleanup_query_failed"),
-            ("local_rule_off", "$script:ProfilesAllowLocal = $false",
-             "policy_unavailable", "nothing_to_remove"),
         )
         for name, setup, reason, cleanup in cases:
             with self.subTest(name=name):
-                result, fields, _ = self.run_main(setup)
+                result, fields, root = self.run_main(setup)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(fields["PLAN_RESULT"], "aborted")
                 self.assertEqual(fields["PLAN_REASON"], reason)
                 self.assertEqual(fields["CLEANUP_STATUS"], cleanup)
                 self.assertEqual(fields["REMOVE_COUNT"], "0")
+                self.assertFalse(record_path(root).exists())
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
-    def test_main_record_validation_blocks_create(self):
+    def test_main_profile_modes(self):
         cases = (
-            ("missing", None, TOKEN, "attempt_record_invalid"),
-            ("ready_token_mismatch",
-             "PP_TEMP_BLOCK_ATTEMPT_V1|TOKEN=" + "f" * 32
-             + "|STATE=READY", TOKEN, "attempt_record_invalid"),
-            ("forged", "forged", TOKEN, "attempt_record_invalid"),
-            ("bad_token", "PP_TEMP_BLOCK_ATTEMPT_V1|TOKEN=bad|STATE=READY",
-             "bad", "invalid_owner_token"),
+            ("true", "True", "ok"),
+            ("false", "False", "aborted"),
+            ("missing", "Missing", "aborted"),
+            ("not_configured", "NotConfigured", "aborted"),
         )
-        for name, content, token, reason in cases:
+        for name, mode, status in cases:
             with self.subTest(name=name):
-                if content is None:
-                    path = os.path.join(tempfile.gettempdir(), "missing_pp.txt")
-                    if os.path.exists(path):
-                        os.unlink(path)
-                else:
-                    handle, path = tempfile.mkstemp(prefix="pp_fw_", suffix=".txt")
-                    os.close(handle)
-                    Path(path).write_text(content, encoding="utf-8")
-                    self.addCleanup(lambda p=path: os.path.exists(p) and os.unlink(p))
-                env = base_env(path, token=token)
-                result = run_script(main_script(), env=env)
-                fields = parse_fields(result.stdout)
-                self.assertEqual(fields["PLAN_RESULT"], "aborted")
-                self.assertEqual(fields["PLAN_REASON"], reason)
-                self.assertEqual(fields["CREATE_STARTED"].lower(), "false")
-                self.assertEqual(fields["REMOVE_COUNT"], "0")
+                result, fields, root = self.run_main(
+                    f"$script:ProfileMode = '{mode}'"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(fields["PLAN_RESULT"], status)
+                if status == "aborted":
+                    self.assertEqual(fields["PLAN_REASON"], "policy_unavailable")
+                    self.assertEqual(fields["REMOVE_COUNT"], "0")
+                    self.assertFalse(record_path(root).exists())
+
+    @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
+    def test_main_record_create_new_and_root_checks(self):
+        root = self.new_root()
+        path = write_record(root, "sentinel")
+        result, fields, _ = self.run_main(root=root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(fields["PLAN_RESULT"], "aborted")
+        self.assertEqual(fields["PLAN_REASON"], "attempt_record_failed")
+        self.assertEqual(fields["CREATE_STARTED"].lower(), "false")
+        self.assertEqual(fields["REMOVE_COUNT"], "0")
+        self.assertEqual(path.read_text(encoding="utf-8"), "sentinel")
+
+        missing = os.path.join(tempfile.gettempdir(), "pp_missing_root_xyz")
+        if os.path.exists(missing):
+            shutil.rmtree(missing, ignore_errors=True)
+        result, fields, _ = self.run_main(root=missing)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(fields["PLAN_RESULT"], "aborted")
+        self.assertEqual(fields["PLAN_REASON"], "attempt_record_failed")
+        self.assertEqual(fields["REMOVE_COUNT"], "0")
+
+    @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
+    def test_main_invalid_attempt_id(self):
+        _, main, _ = load_blocks()
+        root = self.new_root()
+        main = main.replace(
+            "'C:\\ProgramData\\ProjectPilot\\TempBlockAttempts'",
+            ps_quote(root),
+        )
+        script = STUBS + "\n$script:Token='bad'\n& {\n" + main + "\n} -AttemptId 'bad'\n"
+        result = run_script(script, env=test_env(token="bad"))
+        fields = parse_fields(result.stdout)
+        self.assertEqual(fields["PLAN_RESULT"], "aborted")
+        self.assertEqual(fields["PLAN_REASON"], "invalid_attempt_id")
+        self.assertEqual(fields["CREATE_STARTED"].lower(), "false")
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
     def test_main_partial_timeout_and_verify_failures(self):
@@ -314,54 +368,43 @@ class FirewallTempBlockPowerShellTests(unittest.TestCase):
             "if($script:PortFail){throw 'q'}; return @($script:Udp) }",
             "",
         )
-        record = make_record()
-        self.addCleanup(lambda: os.path.exists(record) and os.unlink(record))
-        result = run_script(main_script(stubs=stubs), env=base_env(record))
+        root = self.new_root()
+        result = run_script(main_script(root, stubs=stubs), env=test_env())
         self.assertEqual(result.returncode, 3)
         self.assertIn("MISSING_STUB=Get-NetUDPEndpoint", result.stdout)
         self.assertNotIn("PLAN_RESULT=", result.stdout)
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
-    def test_recovery_default_read_only_and_invalid_records(self):
+    def test_recovery_default_read_only_and_record_checks(self):
+        valid = f"PP_TEMP_BLOCK_ATTEMPT_V1|ID={TOKEN}|STATE=ATTEMPTED"
         cases = (
-            ("read_only", seed_exact_rule(), False, "ATTEMPTED", TOKEN,
-             None, "read_only_verified"),
-            ("record_ready", seed_exact_rule(), True, "READY", TOKEN,
-             None, "record_invalid"),
-            ("record_missing", seed_exact_rule(), True, None, TOKEN,
-             "missing", "record_invalid"),
-            ("token_mismatch", seed_exact_rule(), True, "ATTEMPTED", TOKEN,
-             "different", "record_invalid"),
-            ("invalid_token", seed_exact_rule(), True, "ATTEMPTED", "bad",
-             None, "invalid_token"),
+            ("read_only", seed_exact_rule(), valid, False, False,
+             "read_only_verified", "0"),
+            ("env_apply_ignored", seed_exact_rule(), valid, False, True,
+             "read_only_verified", "0"),
+            ("ready", seed_exact_rule(),
+             f"PP_TEMP_BLOCK_ATTEMPT_V1|ID={TOKEN}|STATE=READY", True, False,
+             "record_invalid", "0"),
+            ("missing", seed_exact_rule(), None, True, False,
+             "record_invalid", "0"),
+            ("wrong_id", seed_exact_rule(),
+             f"PP_TEMP_BLOCK_ATTEMPT_V1|ID={'f' * 32}|STATE=ATTEMPTED",
+             True, False, "record_invalid", "0"),
+            ("forged", seed_exact_rule(), "forged", True, False,
+             "record_invalid", "0"),
         )
-        for name, setup, apply, state, token, record_token, expected in cases:
+        for name, setup, record, apply, apply_env, expected, removals in cases:
             with self.subTest(name=name):
-                if record_token == "missing":
-                    path = os.path.join(tempfile.gettempdir(), "missing_pp.txt")
-                    if os.path.exists(path):
-                        os.unlink(path)
-                    result, fields = self.run_recovery(
-                        setup, apply=apply, token=token, record_path=path
-                    )
-                elif record_token == "different":
-                    path = make_record(state, "f" * 32)
-                    self.addCleanup(
-                        lambda p=path: os.path.exists(p) and os.unlink(p)
-                    )
-                    result, fields = self.run_recovery(
-                        setup, apply=apply, token=token, record_path=path
-                    )
-                else:
-                    result, fields = self.run_recovery(
-                        setup, apply=apply, record_state=state, token=token
-                    )
+                result, fields, _ = self.run_recovery(
+                    setup, apply=apply, record=record, apply_env=apply_env
+                )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(fields["RECOVERY_RESULT"], expected)
-                self.assertEqual(fields["REMOVE_COUNT"], "0")
+                self.assertEqual(fields["REMOVE_COUNT"], removals)
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
     def test_recovery_apply_branches(self):
+        valid = f"PP_TEMP_BLOCK_ATTEMPT_V1|ID={TOKEN}|STATE=ATTEMPTED"
         cases = (
             ("normal", seed_exact_rule(), "no_residue", "1"),
             ("active_only", seed_exact_rule("ActiveStore"),
@@ -379,8 +422,8 @@ class FirewallTempBlockPowerShellTests(unittest.TestCase):
         )
         for name, setup, expected, removals in cases:
             with self.subTest(name=name):
-                result, fields = self.run_recovery(
-                    setup, apply=True, record_state="ATTEMPTED"
+                result, fields, _ = self.run_recovery(
+                    setup, apply=True, record=valid
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(fields["RECOVERY_RESULT"], expected)

@@ -5,26 +5,26 @@
 - 范围：仅创建、核验、清理一条本次新增的入站 Block 规则；不修改已有规则、默认策略、出站或接口。
 - 非目标：不验证网络可达性，不启动游戏/专服，不读取真实日志，不执行端口探测。
 
-## 创建前：窗口外创建尝试记录（不拼入脚本）
+## 创建前：普通端编号与离线启动构造（未执行）
 
-在普通权限窗口先运行以下一步。它生成并验证 32 位小写十六进制 token，在仓库外写入绑定 token 的尝试记录（`READY`），读回确认成功后，才把 token 和记录路径放入环境变量；不把它们拼入脚本文本：
+普通端生成并保留 32 位小写十六进制随机编号（大小写敏感、绝对首尾校验），只把经验证的单个编号传给固定已审核脚本。脚本在可信本地固定目录按编号派生独立尝试记录；不接收任意路径，不依赖环境继承、`cmd.exe` 或手动粘贴。以下为离线启动构造，真正的提权行只在未来执行指令中使用：
 
 ```powershell
-$ownerToken = [guid]::NewGuid().ToString('N')
-if ($ownerToken -notmatch '^[0-9a-f]{32}$') { throw 'invalid_token' }
-$recordPath = Join-Path $env:TEMP ('pp_temp_block_attempt_' + $ownerToken + '.txt')
-$recordReady = 'PP_TEMP_BLOCK_ATTEMPT_V1|TOKEN=' + $ownerToken + '|STATE=READY'
-[IO.File]::WriteAllText($recordPath, $recordReady, [Text.UTF8Encoding]::new($false))
-if ((([IO.File]::ReadAllText($recordPath)).Trim()) -ne $recordReady) { throw 'record_failed' }
-$env:PP_OWNER_TOKEN = $ownerToken
-$env:PP_ATTEMPT_RECORD = $recordPath
-Write-Output "OWNER_TOKEN=$ownerToken"
-Write-Output "ATTEMPT_RECORD=$recordPath"
+$attemptId = [guid]::NewGuid().ToString('N')
+if (-not ($attemptId -cmatch '\A[0-9a-f]{32}\z')) { throw 'invalid_attempt_id' }
+Write-Output "ATTEMPT_ID=$attemptId"
+$exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$reviewedScript = 'C:\ProgramData\ProjectPilot\TempBlock\reviewed_plan.ps1'
+$body = [IO.File]::ReadAllText($reviewedScript)
+$commandText = "& {`n" + $body + "`n} -AttemptId '" + $attemptId + "'"
+$launchArgs = @('-NoProfile','-NonInteractive','-Command',$commandText)
+# 未来执行指令才可提权唯一该进程；本方案不执行：
+# $p = Start-Process -FilePath $exe -Verb RunAs -ArgumentList $launchArgs -PassThru
 ```
 
-主方案读取这两个环境变量并重新验证 token、记录路径和 `READY` 内容；只有确认记录成功后才继续。调用 `New-NetFirewallRule` 前，主方案先把同一记录写为 `ATTEMPTED` 并读回确认；写入或读回失败则不创建规则。记录文件位于仓库外临时目录，真实 token/记录不写入仓库。
-
-恢复默认只读；缺少记录、格式伪造、token 不同、状态不是 `ATTEMPTED` 或无法确认时，即使对象匹配也不删除。只有显式设置 `PP_RECOVERY_APPLY=1` 并通过全部核验后才允许精确删除。
+- 固定记录目录为 `C:\ProgramData\ProjectPilot\TempBlockAttempts`；必须已存在且不是重解析点，文件路径由编号派生，拒绝路径替换。
+- 主方案在调用创建前，以 `CreateNew` 排他创建 `<ID>.attempt`，写入 `PP_TEMP_BLOCK_ATTEMPT_V1|ID=<ID>|STATE=ATTEMPTED`，刷新并读回一致、确认文件非重解析后，才允许调用创建；文件已存在、写入失败或读回不一致即中止，绝不覆盖。
+- 恢复使用同一固定目录和同源记录；`param([switch]$Apply)` 默认只读，`-Apply` 只能由未来执行指令显式传入，不继承环境变量。缺失、伪造、编号不同、状态不符或无法确认时，即使对象匹配也不删除。
 
 ## 地址覆盖
 
@@ -42,7 +42,7 @@ Write-Output "ATTEMPT_RECORD=$recordPath"
 - `PersistentStore` 是否可写、规则何时出现在 `ActiveStore`、GPO/第三方策略是否覆盖，均**未在本机离线验证**。预检或创建后核验失败即中止。
 - 清理归属只以 `PersistentStore` 中唯一、精确名称、owner 标记和全部规则属性一致的持久对象为准；`ActiveStore` 副本不能证明持久对象归属，其缺失（0 条）不阻止清理已核实的持久对象，但其查询失败或残留必须报告为未知/残留。
 - 主流程和清理的持久/生效查询分开处理：`PersistentStore` 查询失败不删除；`ActiveStore` 查询失败不丢弃已读取的持久对象结果，仍按持久对象条件决定是否精确清理，但双存储复核不完整时报告未知。
-- 成功还要求 ActiveStore 规则的 `PrimaryStatus=OK`、`EnforcementStatus=Full`，且配置文件 `AllowLocalFirewallRules`、`AllowLocalPolicyMerge` 均为 `True`；缺失或无法证实生效时不得报告验证成功，但仍按持久对象条件清理本次规则。
+- 成功还要求 ActiveStore 规则的 `PrimaryStatus=OK`、`EnforcementStatus=Full`，且配置文件存在且明确为布尔 `True` 的 `AllowLocalFirewallRules` 属性。`AllowLocalPolicyMerge` 是策略/GPO 名称，本轮未找到它与 `Get-NetFirewallProfile` 属性的一一对应证据，因此不把它当作独立属性检查；若需要 GPO 合并语义，标为【未知】。属性缺失、`False`、`NotConfigured` 或字符串值均不得报成功，但仍按持久对象条件清理本次规则。
 - 这些只是策略状态检查，不是实际流量、监听范围或隔离证明。
 - 不使用 `netsh` 文本解析作为成功依据；以结构化 `Get-NetFirewall*` 返回值为准。
 - 所有规则查询使用全量查询后按精确名称/前缀筛选，不使用 `-Name` 查找的“未找到”异常，也不使用 `SilentlyContinue`；查询失败与确切无匹配严格区分，查询失败时预检中止、复核记未知。
@@ -50,39 +50,25 @@ Write-Output "ATTEMPT_RECORD=$recordPath"
 ## 主方案
 
 ```powershell
+param([string]$AttemptId)
 $ErrorActionPreference = 'Stop'
 $store = 'PersistentStore'
 $active = 'ActiveStore'
 $port = 37016
-$ownerToken = $env:PP_OWNER_TOKEN
-$attemptRecord = $env:PP_ATTEMPT_RECORD
-if ($ownerToken -notmatch '^[0-9a-f]{32}$' -or [string]::IsNullOrWhiteSpace($attemptRecord)) {
+$recordRoot = 'C:\ProgramData\ProjectPilot\TempBlockAttempts'
+if (-not ($AttemptId -cmatch '\A[0-9a-f]{32}\z')) {
     Write-Output 'CREATE_STARTED=false'
     Write-Output 'PLAN_RESULT=aborted'
-    Write-Output 'PLAN_REASON=invalid_owner_token'
+    Write-Output 'PLAN_REASON=invalid_attempt_id'
     Write-Output 'CLEANUP_STATUS=not_run'
     Write-Output 'RESIDUE=unknown'
     return
 }
-$attemptPrefix = 'PP_TEMP_BLOCK_ATTEMPT_V1|TOKEN=' + $ownerToken + '|STATE='
-$attemptReady = $attemptPrefix + 'READY'
-$attemptActive = $attemptPrefix + 'ATTEMPTED'
-try {
-    $attemptText = ([IO.File]::ReadAllText($attemptRecord)).Trim()
-} catch {
-    $attemptText = ''
-}
-if ($attemptText -ne $attemptReady) {
-    Write-Output 'CREATE_STARTED=false'
-    Write-Output 'PLAN_RESULT=aborted'
-    Write-Output 'PLAN_REASON=attempt_record_invalid'
-    Write-Output 'CLEANUP_STATUS=not_run'
-    Write-Output 'RESIDUE=unknown'
-    return
-}
-$ruleName = 'ProjectPilot.TempBlock.37016.' + $ownerToken
-$displayName = 'Project Pilot temporary 37016 inbound block ' + $ownerToken
-$description = 'ProjectPilot.TempBlock.37016; owner=' + $ownerToken
+$attemptRecord = Join-Path $recordRoot ($AttemptId + '.attempt')
+$attemptLine = 'PP_TEMP_BLOCK_ATTEMPT_V1|ID=' + $AttemptId + '|STATE=ATTEMPTED'
+$ruleName = 'ProjectPilot.TempBlock.37016.' + $AttemptId
+$displayName = 'Project Pilot temporary 37016 inbound block ' + $AttemptId
+$description = 'ProjectPilot.TempBlock.37016; owner=' + $AttemptId
 $deadline = [DateTime]::UtcNow.AddSeconds(60)
 $planResult = 'failed'
 $reason = 'none'
@@ -232,7 +218,7 @@ function Test-PPRuleShape {
         return $false
     }
 }
-Write-Output "OWNER_TOKEN=$ownerToken"
+Write-Output "ATTEMPT_ID=$AttemptId"
 Write-Output "RULE_NAME=$ruleName"
 try {
     try {
@@ -255,9 +241,11 @@ try {
         $reason = 'policy_unavailable'; throw 'abort'
     }
     foreach ($profile in $profilesA) {
+        $localRuleProperty = $profile.PSObject.Properties['AllowLocalFirewallRules']
         if ([string]$profile.Enabled -ne 'True' -or
-            [string]$profile.AllowLocalFirewallRules -ne 'True' -or
-            [string]$profile.AllowLocalPolicyMerge -ne 'True') {
+            $null -eq $localRuleProperty -or
+            $localRuleProperty.Value -isnot [bool] -or
+            -not $localRuleProperty.Value) {
             $reason = 'policy_unavailable'; throw 'abort'
         }
     }
@@ -277,10 +265,22 @@ try {
     if ($old.Count -ne 0) { $reason = 'residue_found'; throw 'abort' }
     Assert-PPDeadline
     try {
-        [IO.File]::WriteAllText($attemptRecord, $attemptActive, [Text.UTF8Encoding]::new($false))
-        if ((([IO.File]::ReadAllText($attemptRecord)).Trim()) -ne $attemptActive) { throw 'record' }
+        $rootInfo = [IO.DirectoryInfo]::new($recordRoot)
+        if (-not $rootInfo.Exists -or
+            (($rootInfo.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'root' }
+        $recordBytes = [Text.UTF8Encoding]::new($false).GetBytes($attemptLine)
+        $stream = [IO.File]::Open($attemptRecord, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        try {
+            $stream.Write($recordBytes, 0, $recordBytes.Length)
+            $stream.Flush($true)
+        } finally {
+            $stream.Dispose()
+        }
+        if ((([IO.File]::ReadAllText($attemptRecord)).Trim()) -ne $attemptLine) { throw 'record' }
+        $fileInfo = [IO.FileInfo]::new($attemptRecord)
+        if (($fileInfo.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'record' }
     } catch {
-        $reason = 'attempt_record_update_failed'; throw 'abort'
+        $reason = 'attempt_record_failed'; throw 'abort'
     }
     $createStarted = $true
     try {
@@ -394,12 +394,12 @@ Write-Output "RESIDUE=$residue"
 
 ## 固定输出
 
-只输出 `OWNER_TOKEN`、`RULE_NAME`、`CREATE_STARTED`、`PLAN_RESULT`、`PLAN_REASON`、`CLEANUP_STATUS`、`RESIDUE`。不输出地址、规则原文、用户路径或异常原文。
+只输出 `ATTEMPT_ID`、`RULE_NAME`、`CREATE_STARTED`、`PLAN_RESULT`、`PLAN_REASON`、`CLEANUP_STATUS`、`RESIDUE`。不输出地址、规则原文、用户路径或异常原文。
 
 可能的结果码：
 
 - `ok`：创建、两存储核验、清理、无残留均通过。
-- `aborted`：预检/创建/核验中止；`PLAN_REASON` 为固定码（如 `port_in_use`、`name_conflict`、`residue_found`、`policy_unavailable`、`rule_query_failed`、`store_mismatch`、`rule_mismatch`、`effective_rule_mismatch`、`timeout`、`create_failed`、`invalid_owner_token`）。
+- `aborted`：预检/创建/核验中止；`PLAN_REASON` 为固定码（如 `port_in_use`、`name_conflict`、`residue_found`、`policy_unavailable`、`rule_query_failed`、`store_mismatch`、`rule_mismatch`、`effective_rule_mismatch`、`timeout`、`create_failed`、`invalid_attempt_id`、`attempt_record_failed`）。
 - `cleanup_failed`：操作失败或清理/复核失败；`CLEANUP_STATUS`/`RESIDUE` 说明。
 - `CLEANUP_STATUS=not_created`：预检中止且发现既有对象，本次未进入创建，不删除。
 - `CLEANUP_STATUS=persistent_missing`/`persistent_duplicate`/`persistent_mismatch`：持久对象缺失、重复或属性/归属不一致，不删除。
@@ -408,19 +408,26 @@ Write-Output "RESIDUE=$residue"
 
 ## 强制终止后的精确恢复
 
-`finally` 不能覆盖进程被强制终止、断电或终端崩溃；60 秒是协作式超时，不保证在阻塞调用或强制退出时自动清理。恢复必须使用创建前在提权窗口外记录并核验格式的 `<OWNER_TOKEN>`，并由它派生名称。仅当 `CREATE_STARTED=true` 时才运行删除；若未确认创建尝试，只做只读查询。
+`finally` 不能覆盖进程被强制终止、断电或终端崩溃；60 秒是协作式超时，不保证在阻塞调用或强制退出时自动清理。恢复必须使用普通端保存并经严格校验的 `<ATTEMPT_ID>`，由它派生记录路径和规则名称；记录必须存在且为 `ATTEMPTED`。默认不删除，只有 `-Apply` 显式传入时才允许精确删除；若未确认创建尝试，只做只读查询。
 
 ```powershell
+param([string]$AttemptId, [switch]$Apply)
 $ErrorActionPreference = 'Stop'
-$ownerToken = $env:PP_OWNER_TOKEN
-$attemptRecord = $env:PP_ATTEMPT_RECORD
-$applyRecovery = ($env:PP_RECOVERY_APPLY -eq '1')
-if ($ownerToken -notmatch '^[0-9a-f]{32}$' -or [string]::IsNullOrWhiteSpace($attemptRecord)) {
+$recordRoot = 'C:\ProgramData\ProjectPilot\TempBlockAttempts'
+$applyRecovery = [bool]$Apply
+if (-not ($AttemptId -cmatch '\A[0-9a-f]{32}\z')) {
     Write-Output 'RECOVERY_RESULT=invalid_token'
     return
 }
-$attemptExpected = 'PP_TEMP_BLOCK_ATTEMPT_V1|TOKEN=' + $ownerToken + '|STATE=ATTEMPTED'
+$attemptRecord = Join-Path $recordRoot ($AttemptId + '.attempt')
+$attemptExpected = 'PP_TEMP_BLOCK_ATTEMPT_V1|ID=' + $AttemptId + '|STATE=ATTEMPTED'
 try {
+    $rootInfo = [IO.DirectoryInfo]::new($recordRoot)
+    if (-not $rootInfo.Exists -or
+        (($rootInfo.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'root' }
+    $fileInfo = [IO.FileInfo]::new($attemptRecord)
+    if ($fileInfo.Exists -and
+        (($fileInfo.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'record' }
     $attemptText = ([IO.File]::ReadAllText($attemptRecord)).Trim()
 } catch {
     $attemptText = ''
@@ -429,9 +436,9 @@ if ($attemptText -ne $attemptExpected) {
     Write-Output 'RECOVERY_RESULT=record_invalid'
     return
 }
-$ruleName = 'ProjectPilot.TempBlock.37016.' + $ownerToken
-$displayName = 'Project Pilot temporary 37016 inbound block ' + $ownerToken
-$description = 'ProjectPilot.TempBlock.37016; owner=' + $ownerToken
+$ruleName = 'ProjectPilot.TempBlock.37016.' + $AttemptId
+$displayName = 'Project Pilot temporary 37016 inbound block ' + $AttemptId
+$description = 'ProjectPilot.TempBlock.37016; owner=' + $AttemptId
 $store = 'PersistentStore'
 $active = 'ActiveStore'
 $remoteAddresses = @(
@@ -603,7 +610,7 @@ if ($leftP.Count -eq 0 -and $leftA.Count -eq 0) {
 }
 ```
 
-说明：恢复块先验证 token 格式和 `ATTEMPTED` 记录，再只读核验精确身份/归属、持久对象唯一性、端口与地址合并集合；默认 `RECOVERY_RESULT=read_only_verified`，不删除。只有显式设置 `PP_RECOVERY_APPLY=1` 且全部核验通过时才按精确名称删除；不按 DisplayName 通配删除，不把 ActiveStore 副本作为归属依据。若 `RECOVERY_RESULT` 不是 `no_residue`，保留对象并报告，不重试、不改用通配删除。
+说明：恢复块先验证编号格式和 `ATTEMPTED` 记录，再只读核验精确身份/归属、持久对象唯一性、端口与地址合并集合；默认 `RECOVERY_RESULT=read_only_verified`，不删除。只有显式传入 `-Apply` 且全部核验通过时才按精确名称删除；不按 DisplayName 通配删除，不把 ActiveStore 副本作为归属依据。若 `RECOVERY_RESULT` 不是 `no_residue`，保留对象并报告，不重试、不改用通配删除。
 
 ## 限制
 

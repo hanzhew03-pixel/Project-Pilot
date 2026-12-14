@@ -1744,3 +1744,39 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 ### 44.7 结果
 
 - 仅同步方案文档、合成/桩测试、脱敏报告和交接进度；等待 R-004-35。
+
+## 45. 固定记录目录、启动构造与属性核验修正（R-004-35 指令 40）
+
+### 45.1 编号与尝试记录
+
+- 移除任意记录路径输入和原地覆盖；普通端只生成并保留随机编号。
+- 主方案仅接收单个 `-AttemptId`；大小写敏感、绝对首尾校验 `\A[0-9a-f]{32}\z`。
+- 固定记录目录为 `C:\ProgramData\ProjectPilot\TempBlockAttempts`；检查目录存在且非重解析点，文件由编号派生。
+- 创建规则前使用 `FileMode::CreateNew` 排他创建 `<ID>.attempt`，写入 `PP_TEMP_BLOCK_ATTEMPT_V1|ID=<ID>|STATE=ATTEMPTED`，刷新并读回一致、文件非重解析后才允许创建；文件已存在/失败/不一致即中止，绝不覆盖。
+- 恢复使用同一固定目录和同源记录；`-Apply` 是脚本参数且默认只读，不读取环境删除开关；缺少/伪造/编号不同/状态不符均不删除。
+- 测试只在隔离临时目录使用假编号读写记录文件，不写真实系统目录；此前的“纯内存”表述已修正为“桩为内存对象，记录与启动桩确有临时文件读写”。
+
+### 45.2 离线启动构造
+
+- 固定已审核正文路径 `C:\ProgramData\ProjectPilot\TempBlock\reviewed_plan.ps1`；普通端读取固定正文构造 `-Command` 文本，仅把经严格校验的编号作为 `-AttemptId` 传入。
+- 不依赖环境变量继承、`cmd.exe` 或手动粘贴；不使用被策略拦截的 `-File` 执行。
+- 普通权限子进程测试使用临时桩正文（不执行真实提权或策略命令），验证参数引用、完整长度、stdout 结果可读、异常退出码 7 后编号仍可找回；提权 `Start-Process -Verb RunAs` 行仅注释保留，测试未执行。
+- 主方案明文 `-Command` 完整长度约 14,972，余量 17,795；编码形式 39,735 超限，仅使用明文构造。
+
+### 45.3 Profile 属性核验
+
+- 只检查有依据的 profile 属性 `AllowLocalFirewallRules`，要求存在且为布尔 `True`；缺失、`False`、`NotConfigured` 或字符串均记 `policy_unavailable`，不报成功。
+- `AllowLocalPolicyMerge` 是策略/GPO 名称；本轮未找到其与 `Get-NetFirewallProfile` 属性的直接一一对应证据，标为【未知】，不再让桩凭空同时提供两字段。
+- 生效规则 `PrimaryStatus=OK`、`EnforcementStatus=Full` 缺失/不满足时仍清理本次持久对象但报 `effective_not_confirmed`；策略状态不等于实际流量验证。
+- 测试覆盖标准对象、属性缺失、`False`、`NotConfigured` 及生效未确认。
+
+### 45.4 计数与限制
+
+- 主方案 14,890 字符；三个 PowerShell 代码块语法解析 0 错误。
+- Windows 17 个跟踪模块：**215/215 通过**；discover **223/223 通过**（含 8 项本机未提交绑定测试）。
+- 测试使用临时目录/文件与纯内存桩，均未调用真实策略、网络或提权命令；不代表真实 `Get-NetFirewallProfile`、策略存储或 GPO 实测。
+- 一次授权仍保留未用；未提权、未查询真实网络/策略/日志、未改系统/配置、未探测、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
+
+### 45.5 结果
+
+- 仅同步方案文档、测试、脱敏报告和交接进度；等待 R-004-36。
