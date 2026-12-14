@@ -216,7 +216,11 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - `tools/check_observations.py`
 - `tests/test_observations.py`
 - `tools/check_clock.py`
+- `tools/clock_incremental.py`
+- `tools/clock_synthetic_writer.py`
+- `tools/clock_synthetic_integration.py`
 - `tests/test_clock_diagnostics.py`
+- `tests/test_clock_incremental.py`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_stats.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_codecallbacks_common.gnut`
@@ -270,3 +274,59 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - 已提交测试模块（排除本机未提交的 8 项绑定测试）：**44/44 通过**。
 - 第 9.1 节的旧结果使用默认 `check()`，当时被当作计时验证；现默认已改为 `replay`，该旧结果不再代表有效 capture 结论。第 9.2 节的 CLI 批量读取结果保留，但现在明确归类为文件回放，而不是采集时长。
 - 本轮未安装、未改游戏或 Northstar、未启动游戏、未部署、未采集真实数据、未训练、未操作网页。
+
+## 14. 合成增量联调（R-004-04 指令 9）
+
+### 14.1 读取器与写入端
+
+- `tools/clock_incremental.py`
+  - 只接受项目 `logs/` 直属的 `pp_clock_synthetic_*.jsonl`；真实游戏日志和其他路径被拒绝。
+  - 从文件当前偏移增量读取，只有出现完整换行才解析；每取得一条完整记录立即调用读取端自己的 `time.monotonic_ns()`。
+  - 不读取写入端时间戳，不做事后文件回放。
+  - 有限等待 40 秒；超时、文件截断、替换、缺失或尾部不完整时停止，并标记不可靠。
+  - 解析后的记录交给 `analyze(..., mode="capture")`，沿用第 8 条 31 条、1 秒/段、±0.25 秒/段、±1 秒总跨度容差。
+- `tools/clock_synthetic_writer.py`
+  - 独立进程按单调时钟绝对期限每秒追加一条并 `flush()`。
+  - `seq` 和 `time_raw` 均为 0..30。
+- `tools/clock_synthetic_integration.py`
+  - 仅用于单独实跑，不在 unittest 发现范围内；联调文件保留在 `logs/`。
+
+### 14.2 自动测试（模拟时钟）
+
+`tests/test_clock_incremental.py` 覆盖：
+
+- 分片写入：半行到达不产生记录，补全换行后才记录接收时刻。
+- 无关行和其他批次过滤。
+- 批量刷新：多条同时到达产生 `receive_batched_or_zero_interval`，不可靠。
+- 尾部截断：超时 + `tail_truncated_or_incomplete`。
+- 文件截断：`file_truncated`。
+- 超时：`timeout`。
+- 非合成路径拒绝。
+- 写入端 `seq`/`time_raw` 序列。
+
+### 14.3 Windows 实跑结果
+
+一次约 30 秒的合成联调（真实独立写入进程 + 增量读取，非单元测试）：
+
+| 指标 | 结果 |
+|---|---|
+| samples | 31 |
+| receive_span_ns | 30,016,000,000（约 30.016 s） |
+| min_receive_interval_ns | 984,000,000（0.984 s） |
+| max_receive_interval_ns | 1,016,000,000（1.016 s） |
+| raw_increment | 30 |
+| ratio_raw_per_second | 0.9994669509594883 |
+| issues | 无 |
+| reliable | true |
+| writer_returncode | 0 |
+
+- 31 条均在容差内，未放宽阈值；本轮没有失败结果需要保留。
+- 该结果只证明本机“合成文件 + 独立写入 + 增量读取 + 读取端时钟”链路可用。
+- **不能**据此推断真实游戏日志的刷新延迟、日志缓冲、`Time()` 单位或引擎时钟；这些仍是未知。
+- 接收间隔包含 Python 轮询（10 ms）和 Windows 调度抖动。
+
+### 14.4 测试数量
+
+- Windows 全部测试：**61/61 通过**。
+- 已提交测试模块（排除本机未提交的 8 项绑定测试）：**53/53 通过**。
+- 本轮未安装、未改游戏或 Northstar、未启动游戏、未部署、未采集真实数据、未训练、未操作网页；未访问真实游戏日志。

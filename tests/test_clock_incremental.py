@@ -1,0 +1,215 @@
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+from tools.clock_incremental import (
+    LOGS_DIR,
+    SYNTHETIC_PREFIX,
+    synthetic_file_path,
+    read_incremental_clock,
+    write_synthetic_clock,
+)
+from tools.check_clock import MARKER
+
+
+def line_bytes(run, seq, raw=None):
+    raw = seq if raw is None else raw
+    payload = json.dumps(
+        {"run": run, "seq": seq, "time_raw": raw},
+        separators=(",", ":"),
+    )
+    return (MARKER + payload + "\n").encode("utf-8")
+
+
+class Driver:
+    """在读取器 sleep 时推进模拟时钟并执行下一次文件动作。"""
+
+    def __init__(self, path):
+        self.path = path
+        self.now_ns = 0
+        self.actions = []
+        self.idle_advance_ns = 2_000_000_000
+
+    def clock(self):
+        return self.now_ns
+
+    def append(self, data, advance_ns=0):
+        self.actions.append(("append", advance_ns, data))
+
+    def truncate(self, size, advance_ns=0):
+        self.actions.append(("truncate", advance_ns, size))
+
+    def sleep(self, seconds):
+        if self.actions:
+            kind, advance_ns, value = self.actions.pop(0)
+        else:
+            kind, advance_ns, value = "none", self.idle_advance_ns, None
+        self.now_ns += advance_ns
+        if kind == "append":
+            with open(self.path, "ab") as stream:
+                stream.write(value)
+                stream.flush()
+        elif kind == "truncate":
+            os.truncate(self.path, value)
+
+
+class WarpClock:
+    def __init__(self):
+        self.now_ns = 0
+
+    def clock(self):
+        return self.now_ns
+
+    def sleep(self, seconds):
+        self.now_ns += int(seconds * 1_000_000_000)
+
+
+class IncrementalClockTests(unittest.TestCase):
+    def make_synthetic_file(self):
+        handle, name = tempfile.mkstemp(
+            dir=str(LOGS_DIR), prefix=SYNTHETIC_PREFIX, suffix=".jsonl"
+        )
+        os.close(handle)
+        path = Path(name)
+        self.addCleanup(path.unlink, missing_ok=True)
+        return path
+
+    def test_valid_live_incremental_seconds(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        for seq in range(31):
+            driver.append(line_bytes("live", seq), 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "live", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01,
+        )
+        self.assertTrue(summary["reliable"])
+        self.assertEqual(summary["samples"], 31)
+        self.assertEqual(summary["raw_increment"], 30)
+        self.assertEqual(summary["receive_span_ns"], 30_000_000_000)
+        self.assertEqual(summary["min_receive_interval_ns"], 1_000_000_000)
+        self.assertEqual(summary["max_receive_interval_ns"], 1_000_000_000)
+        self.assertAlmostEqual(summary["ratio_raw_per_second"], 1.0)
+
+    def test_fragmented_write_is_completed_before_timestamp(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        first = line_bytes("frag", 0)
+        driver.append(first[:10], 0)
+        driver.append(first[10:], 1_000_000_000)
+        for seq in range(1, 31):
+            driver.append(line_bytes("frag", seq), 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "frag", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01,
+        )
+        self.assertTrue(summary["reliable"])
+        self.assertEqual(summary["samples"], 31)
+        self.assertEqual(summary["receive_span_ns"], 30_000_000_000)
+        self.assertEqual(summary["min_receive_interval_ns"], 1_000_000_000)
+
+    def test_irrelevant_lines_are_ignored(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        noise = b"noise line\n" + line_bytes("other", 0)
+        driver.append(noise + line_bytes("target", 0), 1_000_000_000)
+        for seq in range(1, 31):
+            driver.append(line_bytes("target", seq), 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "target", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01,
+        )
+        self.assertTrue(summary["reliable"])
+        self.assertEqual(summary["samples"], 31)
+        self.assertEqual(summary["receive_span_ns"], 30_000_000_000)
+
+    def test_batched_flush_is_unreliable(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        batch = b"".join(line_bytes("batch", seq) for seq in range(31))
+        driver.append(batch, 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "batch", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01,
+        )
+        self.assertFalse(summary["reliable"])
+        self.assertIn(
+            "receive_batched_or_zero_interval", summary["issues"]
+        )
+        self.assertEqual(summary["samples"], 31)
+        self.assertEqual(summary["receive_span_ns"], 0)
+
+    def test_tail_truncation_is_reported(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        for seq in range(30):
+            driver.append(line_bytes("tail", seq), 1_000_000_000)
+        driver.append(MARKER.encode("utf-8") + b'{"run":"tail",', 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "tail", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01,
+        )
+        self.assertFalse(summary["reliable"])
+        self.assertIn("timeout", summary["issues"])
+        self.assertIn("tail_truncated_or_incomplete", summary["issues"])
+        self.assertEqual(summary["samples"], 30)
+
+    def test_truncated_file_is_reported(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        for seq in range(10):
+            driver.append(line_bytes("cut", seq), 1_000_000_000)
+        driver.truncate(0, 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "cut", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01,
+        )
+        self.assertFalse(summary["reliable"])
+        self.assertIn("file_truncated", summary["issues"])
+        self.assertLess(summary["samples"], 31)
+
+    def test_timeout_is_reported(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+
+        summary = read_incremental_clock(
+            path, "empty", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=10, poll_s=0.01,
+        )
+        self.assertFalse(summary["reliable"])
+        self.assertIn("timeout", summary["issues"])
+        self.assertEqual(summary["samples"], 0)
+
+    def test_reader_rejects_non_synthetic_paths(self):
+        with self.assertRaises(ValueError):
+            synthetic_file_path(LOGS_DIR / "real_game_log.txt")
+        with self.assertRaises(ValueError):
+            synthetic_file_path(Path(tempfile.gettempdir()) / "x.jsonl")
+
+    def test_writer_emits_expected_sequence(self):
+        path = self.make_synthetic_file()
+        warp = WarpClock()
+        result = write_synthetic_clock(
+            path, "writer", count=3, interval_s=1.0,
+            clock=warp.clock, sleep=warp.sleep,
+        )
+        self.assertEqual(result["count"], 3)
+        rows = [
+            json.loads(line[len(MARKER):])
+            for line in path.read_text(encoding="utf-8").splitlines()
+        ]
+        self.assertEqual([row["seq"] for row in rows], [0, 1, 2])
+        self.assertEqual([row["time_raw"] for row in rows], [0, 1, 2])
+        self.assertTrue(all(row["run"] == "writer" for row in rows))
+
+
+if __name__ == "__main__":
+    unittest.main()
