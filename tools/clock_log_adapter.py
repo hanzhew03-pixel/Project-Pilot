@@ -6,9 +6,11 @@ from tools.check_clock import MARKER, parse_line
 ERROR_MESSAGE = "invalid PP_CLOCK_V1 server log line"
 
 PREFIX_PATTERN = re.compile(
-    r"^\[\d{4}-\d{2}-\d{2}\] \[\d{2}:\d{2}:\d{2}\] "
+    r"^\[[0-9]{4}-[0-9]{2}-[0-9]{2}\] "
+    r"\[[0-9]{2}:[0-9]{2}:[0-9]{2}\] "
     r"\[SCRIPT SV\] \[info\] "
 )
+OTHER_VERSION_PATTERN = re.compile(r"^PP_CLOCK_V1[0-9]+ ")
 
 
 def _split_line_ending(line: str):
@@ -30,12 +32,15 @@ def parse_server_line(line: str):
         return None
 
     remainder = body[match.end():]
-    if not remainder.startswith("PP_CLOCK_V1"):
+    if OTHER_VERSION_PATTERN.match(remainder):
+        return None
+    if not remainder.startswith(MARKER):
+        if remainder.startswith("PP_CLOCK_V1"):
+            # 截断或缺少 V1 分隔符。
+            raise ValueError(ERROR_MESSAGE)
         return None
 
-    # 从这里开始视为已识别的诊断行；任何截断/嵌套/负载问题都统一报错。
-    if not remainder.startswith(MARKER):
-        raise ValueError(ERROR_MESSAGE)
+    # 从这里开始视为已识别的 V1 诊断行；任何截断/嵌套/负载问题都统一报错。
     if not has_line_ending:
         raise ValueError(ERROR_MESSAGE)
     if "\n" in body or "\r" in body:
@@ -43,5 +48,5 @@ def parse_server_line(line: str):
 
     try:
         return parse_line(remainder)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise ValueError(ERROR_MESSAGE) from None

@@ -1,4 +1,6 @@
+import json
 import unittest
+from unittest.mock import patch
 
 from tools.check_clock import MARKER, parse_line
 from tools.clock_log_adapter import ERROR_MESSAGE, parse_server_line
@@ -9,6 +11,18 @@ PAYLOAD = '{"run":"synthetic","seq":3,"time_raw":1.25}'
 
 def server_line(payload=PAYLOAD, prefix=PREFIX, ending="\n"):
     return prefix + MARKER + payload + ending
+
+
+def split_complete_lines(chunks):
+    """测试用分块器：保留原始行尾，返回完整行字节与残行。"""
+    buffer = b""
+    lines = []
+    for chunk in chunks:
+        buffer += chunk
+        while b"\n" in buffer:
+            raw, buffer = buffer.split(b"\n", 1)
+            lines.append((raw + b"\n").decode("utf-8"))
+    return lines, buffer
 
 
 class ClockLogAdapterTests(unittest.TestCase):
@@ -35,6 +49,79 @@ class ClockLogAdapterTests(unittest.TestCase):
             "[2000-01-02] [03:04:05] [SCRIPT SV] [info]  ",
         ):
             self.assertIsNone(parse_server_line(server_line(prefix=prefix)))
+
+    def test_non_ascii_timestamp_digits_are_unrelated(self):
+        prefix = "[٢٠٠٠-٠١-٠٢] [03:04:05] [SCRIPT SV] [info] "
+        self.assertIsNone(parse_server_line(server_line(prefix=prefix)))
+
+    def test_other_numeric_versions_are_unrelated(self):
+        for version in ("PP_CLOCK_V10 hello", "PP_CLOCK_V11 hello",
+                        "PP_CLOCK_V123 hello"):
+            self.assertIsNone(parse_server_line(PREFIX + version + "\n"))
+
+    def test_v1_missing_separator_still_raises(self):
+        for remainder in (
+            "PP_CLOCK_V1" + PAYLOAD,
+            "PP_CLOCK_V1" + "X" + PAYLOAD,
+        ):
+            with self.assertRaises(ValueError) as context:
+                parse_server_line(PREFIX + remainder + "\n")
+            self.assertEqual(str(context.exception), ERROR_MESSAGE)
+
+    def test_recursion_error_is_converted_to_fixed_error(self):
+        with patch(
+            "tools.clock_log_adapter.parse_line",
+            side_effect=RecursionError("synthetic"),
+        ):
+            with self.assertRaises(ValueError) as context:
+                parse_server_line(server_line())
+        self.assertEqual(str(context.exception), ERROR_MESSAGE)
+
+    def test_unrelated_exception_is_not_swallowed(self):
+        with patch(
+            "tools.clock_log_adapter.parse_line",
+            side_effect=KeyError("synthetic"),
+        ):
+            with self.assertRaises(KeyError):
+                parse_server_line(server_line())
+
+    def test_chunked_crlf_preserves_line_ending(self):
+        line = server_line(ending="\r\n").encode("utf-8")
+        lines, residual = split_complete_lines([line[:-1], line[-1:]])
+        self.assertEqual(residual, b"")
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(parse_server_line(lines[0]), parse_line(MARKER + PAYLOAD))
+
+    def test_chunked_utf8_splits_inside_code_point(self):
+        payload = json.dumps(
+            {"run": "合成批次", "seq": 0, "time_raw": 1.5},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        line = server_line(payload).encode("utf-8")
+        split_at = line.index("合".encode("utf-8")) + 1
+        lines, residual = split_complete_lines(
+            [line[:split_at], line[split_at:]]
+        )
+        self.assertEqual(residual, b"")
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(parse_server_line(lines[0])["run"], "合成批次")
+
+    def test_chunked_multiple_lines(self):
+        first = server_line('{"run":"a","seq":0,"time_raw":1}')
+        second = server_line('{"run":"b","seq":0,"time_raw":2}')
+        lines, residual = split_complete_lines([(first + second).encode("utf-8")])
+        self.assertEqual(residual, b"")
+        self.assertEqual([parse_server_line(line)["run"] for line in lines],
+                         ["a", "b"])
+
+    def test_chunked_trailing_partial_is_not_a_success(self):
+        complete = server_line().encode("utf-8")
+        partial = (PREFIX + MARKER + '{"run":"partial",').encode("utf-8")
+        lines, residual = split_complete_lines([complete + partial])
+        self.assertEqual(len(lines), 1)
+        self.assertNotEqual(residual, b"")
+        self.assertEqual(parse_server_line(lines[0]), parse_line(MARKER + PAYLOAD))
 
     def test_unrelated_and_marker_elsewhere_are_none(self):
         self.assertIsNone(parse_server_line("noise\n"))
