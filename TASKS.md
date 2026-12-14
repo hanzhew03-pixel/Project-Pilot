@@ -34,7 +34,7 @@
 - [x] P2G-14 生成 `reports/002_git_sync.md`。
 - [x] P2G-15 更新 `HANDOFF.md` 的最新提交与同步状态。
 
-## Phase 1 — 环境搭建与最小服务器（任务 003 已批准，待实测报告）
+## Phase 1 — 环境搭建与最小服务器（任务 003 已完成，待 Go/No-Go）
 
 > 以 tasks/003_northstar.md 的授权与验收要求为准。
 
@@ -43,9 +43,9 @@
 - [x] P1-03 通过 Steam 完成 Titanfall 2 安装（约 45 GB 起，实际下载以 Steam 为准）。
 - [x] P1-04 安装 Northstar 当前稳定版（v1.31.16；官方手动包，832/832 校验一致）。
 - [x] P1-05 配置本地专用服务器：`-dedicated`、`-softwared3d11`、本地端口、私有匹配；已禁用主服务器注册。
-- [x] P1-06 启动服务器并执行 `MapSpawn` / `PostEntityInit`；启动参数指定 `mp_angel_city`（未独立读取当前关卡名）。
-- [~] P1-07 用户确认 Northstar 私人天使城正常。待核实真实客户端与独立本机专服的连接。
-- [~] P1-08 专服单开资源采样已完成（16/16，30.23s，CPU 0.03%，峰值 1516.8 MiB）；客户端单开、客户端+专服未测。
+- [x] P1-06 启动服务器并执行 `MapSpawn` / `PostEntityInit`；客户端连接日志确认实际地图 `mp_angel_city`。
+- [x] P1-07 客户端通过 `net_usesocketsforloopback 1` + `connect 127.0.0.1:37016` 连接本轮独立专服；服务端玩家实体初始化，未连接公共服务器。
+- [x] P1-08 资源采样完成：专服单开 16/16、30.23s、CPU 0.03%、峰值 1516.8 MiB；客户端单开 16/16、30.42s、CPU 0.43%、峰值 2670.6 MiB；双开 16/16、30.31s、客户端 17.46%/2705.8 MiB、专服 0.06%/1458.2 MiB。
 - [x] P1-09 更新 `PROGRESS.md`，写 Phase 1 报告（`reports/003_northstar.md`）。
 - [ ] P1-10 通过 Go/No-Go 后，等待批准进入 Phase 2。
 

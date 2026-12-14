@@ -25,3 +25,13 @@
   - 请求 R-003-01（blocked）：请审核安装/专服证据并安排客户端实测；不需要继续等待本机。
 
 - R-003-01 已收到指令 3，来源 92a6f78ce5a1bec60c2c1928e1d9c57dfb2b5018，尚未执行。
+
+- R-003-01 指令 3 执行结果（2026-12-14，Windows 实测）：
+  - 客户端单开采样：16/16、30.42 s、平均 CPU 0.43%、峰值 2670.6 MiB。
+  - 本轮独立专服：PID 20724、实际 UDP 37016、软件渲染；服务端 `MapSpawn`/`PostEntityInit`，无主服务器注册尝试。
+  - 连接：客户端控制台先执行 `net_usesocketsforloopback 1`，再 `connect 127.0.0.1:37016`。未执行时 127.0.0.1/[::1]/localhost 均超时，服务端无连接包。
+  - 证据：客户端日志 16:46:26–30 加载 `mp_angel_city`、`LevelInit`、`MapSpawn`；服务端日志 16:46:31 玩家实体初始化，16:46:47 intro 完成。
+  - 双进程采样：16/16、30.31 s；客户端 17.46%/2705.8 MiB，专服 0.06%/1458.2 MiB。
+  - 退出：客户端 16:49:26 `LevelShutdown: mp_angel_city`，16:49:30 `Disconnect by user.`；本轮专服已停止，无进程残留。
+  - 报告：`reports/003_northstar.md`。
+  - 请求 R-003-02（waiting）：请审核 Phase 1 实测结果并给出 Go/No-Go。

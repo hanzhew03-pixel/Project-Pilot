@@ -5,7 +5,7 @@
 ## 当前状态
 
 - **最后更新**：2026-12-14
-- **当前阶段**：Phase 1 进行中。旧版已清理，Northstar v1.31.16 已安装并通过 832/832 校验；本地-only 专服 `MapSpawn` 与资源采样完成；用户第二次启动看到 Northstar 标识并确认私人天使城运行正常，独立专服连接待核验。
+- **当前阶段**：Phase 1 实测完成，等待 Go/No-Go。Northstar v1.31.16 已安装并通过 832/832 校验；本地-only 专服与客户端独立连接均通过，实际地图 `mp_angel_city`；移动、双进程采样、正常退出均完成。
 - **任务 002 报告提交**：`aa629d9320467996a586f62c4bd85071e02ed6d9`
 - **首次同步提交**：`eb29372278cbc0816463d2ba995900c3ef838173`
 - **远程仓库**：`https://github.com/hanzhew03-pixel/Project-Pilot.git`
@@ -36,15 +36,16 @@
 - 任务 002 报告提交 `aa629d9320467996a586f62c4bd85071e02ed6d9` 已推送。
 - 本地与远程 `main` 一致；生成 `reports/002_git_sync.md`。
 
-### 任务 003 — Northstar 安装与天使城验证（进行中/客户端阻塞）
+### 任务 003 — Northstar 安装与天使城验证（实测完成，待 Go/No-Go）
 
 - 领取 P1-003-01（来源 `5efce0e`），回执 `232e5cb`。
 - 官方 v1.31.16 包 SHA-256 与 GitHub 资产摘要一致；安装后 832/832 文件校验一致。
 - 旧 v1.15.3/1.15.5 残留已按 D-015 清理；保留 Steam/EA 文件、`wsock32.org.dll` 原版备份、`bin/x64_dedi` 与 `r2ds.bat`。
 - 本地-only 配置：`ns_report_server_to_masterserver 0`、`ns_auth_allow_insecure 1`；复测无注册尝试。
 - 单元测试 19/19 通过。
-- 专服：软件渲染，`+map mp_angel_city`，`MapSpawn`/`PostEntityInit`，约 8.2 s/10.2 s；单开采样 16/16、30.23 s、CPU 0.03%、峰值 1516.8 MiB。
-- 003 报告后用户确认 Northstar 私人天使城运行正常。具体动作、退出与独立专服连接未分别确认。
+- 专服：软件渲染，实际 UDP 37016，`+map mp_angel_city`，`MapSpawn`/`PostEntityInit`，约 8.9 s/11.0 s；单开采样 16/16、30.23 s、CPU 0.03%、峰值 1516.8 MiB。
+- 客户端：主菜单/私人天使城正常；控制台需先执行 `net_usesocketsforloopback 1`，再 `connect 127.0.0.1:37016`。客户端日志实际加载 `mp_angel_city`；服务端玩家实体初始化。用户确认出生/移动并正常退出。
+- 双进程采样 16/16、30.31 s：客户端 17.46%/2705.8 MiB，专服 0.06%/1458.2 MiB。本轮专服已停止，无进程残留。
 - 报告：`reports/003_northstar.md`。
 
 ## 本机环境摘要
@@ -78,9 +79,10 @@
 
 ## 下一步
 
-- 无需重复安装。先核实此次对局是否连接了独立本机专服，再补缺项。
-- 需要时重新启动本地-only 专服，验证客户端 `connect 127.0.0.1:37015`。
-- 通过后由 Codex 审核 Phase 1 Go/No-Go；纯无头训练能力仍未证实。
+- 无需重复安装或清理。独立专服连接、地图、移动、采样和退出均已实测。
+- 由 Codex/用户进行 Phase 1 Go/No-Go 审核；未批准前不进入 Phase 2。
+- 后续本地回环测试需在客户端控制台先执行 `net_usesocketsforloopback 1`；本次未写入启动配置。
+- 纯无头训练能力仍未证实；下一步仍以“专服 + 客户端”混合架构为基础。
 
 ## 同步规则（必须遵守）
 
