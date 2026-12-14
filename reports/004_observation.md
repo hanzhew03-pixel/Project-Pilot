@@ -1597,3 +1597,57 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 
 - 未安装、未改系统/配置、未探测、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
 - 仅同步端点核验模块、合成测试、脱敏报告和交接进度。
+
+## 42. UDP 37016 临时入站阻止方案草案（R-004-32 指令 37）
+
+### 42.1 文档方案
+
+新增 `docs/firewall_temp_block_plan.md`，状态为**未执行**；不触发 UAC，不修改防火墙。
+
+- 仅创建一条 `Inbound/Block/UDP/LocalPort 37016/Profile Any` 规则，使用唯一名称和 owner 标记。
+- 远程地址使用显式 CIDR，不使用 `Any`：
+  - IPv4 8 个 CIDR，覆盖除 `127.0.0.0/8` 外的地址空间；
+  - IPv6 128 个 CIDR（`::/128`、`::2/127` 至 `4000::/2`、`8000::/1`），覆盖除 `::1` 外的地址空间；
+  - 总数固定 136，创建前校验，创建后核对完整集合。
+- 创建使用 `PersistentStore`，`ActiveStore` 只读核验；不假定 ActiveStore 可写。策略存储可写性、GPO 覆盖、地址条目上限均标注为未在本机离线核实；不一致即中止并清理。
+- 预检端口占用、同名规则、DisplayName 残留、配置文件可用性。
+- 创建后核对两个存储中的 Direction/Action/Enabled/Profile、协议/本地端口/远端端口、程序/服务、地址、接口过滤条件。
+- `finally` 覆盖部分创建、核验失败、超时；只按精确名称和 owner 标记删除本次新增对象；预检中止时 `createStarted=false`，不删除既有对象。
+- 清理后轮询两个存储确认无残留；通配删除、覆盖和归属不明删除均禁止。
+- 固定输出仅：`OWNER_TOKEN`、`RULE_NAME`、`PLAN_RESULT`、`PLAN_REASON`、`CLEANUP_STATUS`、`RESIDUE`。
+- 文档提供进程被强制终止时的精确恢复片段；`finally` 不覆盖强制终止/断电。
+
+### 42.2 方案长度与语法
+
+- 主 PowerShell 代码块 **8,346** 字符（LF）；CRLF 后编码参数 **22,779** 字符，余量 **9,988**。
+- 主方案与恢复片段均通过 PowerShell 语法解析，**0 错误**。
+- 地址生成仅使用 .NET `BigInteger`/`IPAddress`；未执行任何防火墙 cmdlet。
+
+### 42.3 合成验证
+
+`tests/test_firewall_temp_block_plan.py` 共 **20** 项；纯模拟依赖位于 `tests/firewall_temp_block_sim.py`，不包含系统调用。
+
+覆盖：
+
+- 正常创建、核验、清理。
+- 端口占用、同名冲突、残留、策略不可用。
+- 部分创建后抛错、属性变化、超时。
+- 清理失败、清理后残留、owner 不匹配、ActiveStore 缺失。
+- 精确名称删除，无通配。
+- 固定脱敏输出。
+- 地址边界：IPv4 除 127/8，IPv6 除 ::1；不使用 Any。
+- PowerShell 静态语法、完整启动长度、主方案/恢复片段静态约束。
+- 模拟模块源码不含 `subprocess`、`socket`、`system`、`Get-Net*`、`New-Net*`、`Remove-Net*` 或 PowerShell 启动。
+
+### 42.4 计数与限制
+
+- Windows 15 个当前模块：**196/196 通过**。
+- 全套 discover：**204/204 通过**，含 8 项本机未提交绑定测试。
+- 本轮未执行真实规则创建、查询或清理；模拟结果不等于实测。
+- `finally` 不能覆盖强制终止；精确恢复依赖预先输出的 token/rule name。
+- 方案不启动游戏/专服，不验证真实流量、监听范围或隔离；地址条目上限和存储语义仍需审核/执行前确认。
+
+### 42.5 结果
+
+- 未提权、未改系统/防火墙/配置、未读真实网络状态/策略/日志、未探测、未安装、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
+- 仅同步方案文档、合成测试、脱敏报告和交接进度。
