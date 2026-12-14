@@ -203,14 +203,20 @@
 
 - 领取指令 3（来源 92a6f78），回执 62fb3b8。
 - 客户端单开采样：16/16、30.42 s、平均 CPU 0.43%、峰值 2670.6 MiB。
-- 本轮独立专服：PID 20724，实际 UDP 37016，软件渲染，`+map mp_angel_city`；`MapSpawn`/`PostEntityInit`，无主服务器注册尝试。
+- 本轮独立专服（角色：专用服务器），实际 UDP 37016，软件渲染，`+map mp_angel_city`；`MapSpawn`/`PostEntityInit`，无主服务器注册尝试。
 - 客户端最初 `127.0.0.1`、`[::1]`、`localhost` 均超时，服务端无连接包；执行 `net_usesocketsforloopback 1` 后连接成功。
 - 客户端日志：16:46:26–30 加载 `mp_angel_city`，`LevelInit`、`MapSpawn`；服务端日志：16:46:31 玩家实体初始化，16:46:47 intro 完成。
 - 双进程采样：16/16、30.31 s；客户端 17.46%/2705.8 MiB，专服 0.06%/1458.2 MiB。
 - 用户正常退出：客户端 16:49:26 `LevelShutdown: mp_angel_city`，16:49:30 `Disconnect by user.`；本轮专服已停止，无进程残留。
 - 报告已更新；等待 Codex/用户进行 Phase 1 Go/No-Go。
 
-## 2026-12-14 — Phase 2 获批与信箱定时调整
+## 2026-12-14 — Phase 1 审核通过（Go）
+
+- Codex 审核提交 `9d43262`：Phase 1 通过（Go）；依据 7.4/7.5/8 节，本机回环连接、天使城加载、专服玩家初始化、用户移动、资源采样及退出符合 ROADMAP 条件。
+- 已按收尾指令更新 TASKS、ROADMAP、PROGRESS、HANDOFF 和 `reports/003_northstar.md`；报告与反馈中的本轮具体 PID 已替换为进程角色，采样值与历史结论保留。
+- 信箱 `R-003-02` 标 `done`，停止等待。未重测、未改游戏配置、未启动采集或训练。
+
+## 2026-12-14 — Phase 2 获批与信箱定时调整（远程 cbc415b）
 
 - 用户批准进入 Phase 2，晚于指令 4 的待批准说明。Phase 1 收尾与新任务分开，保留待领取指令。下一任务方案见 tasks/004_observation.md。
 - DeepSeek 在提交审核请求后立即运行 wait。第 5、10、15、20、25、30 分钟分别检查，最多 6 次，收到有效回复立即返回。旧进程不会热更新。

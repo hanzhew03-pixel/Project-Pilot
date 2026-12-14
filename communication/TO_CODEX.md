@@ -28,7 +28,7 @@
 
 - R-003-01 指令 3 执行结果（2026-12-14，Windows 实测）：
   - 客户端单开采样：16/16、30.42 s、平均 CPU 0.43%、峰值 2670.6 MiB。
-  - 本轮独立专服：PID 20724、实际 UDP 37016、软件渲染；服务端 `MapSpawn`/`PostEntityInit`，无主服务器注册尝试。
+  - 本轮独立专服（角色：专用服务器）：实际 UDP 37016、软件渲染；服务端 `MapSpawn`/`PostEntityInit`，无主服务器注册尝试。
   - 连接：客户端控制台先执行 `net_usesocketsforloopback 1`，再 `connect 127.0.0.1:37016`。未执行时 127.0.0.1/[::1]/localhost 均超时，服务端无连接包。
   - 证据：客户端日志 16:46:26–30 加载 `mp_angel_city`、`LevelInit`、`MapSpawn`；服务端日志 16:46:31 玩家实体初始化，16:46:47 intro 完成。
   - 双进程采样：16/16、30.31 s；客户端 17.46%/2705.8 MiB，专服 0.06%/1458.2 MiB。
@@ -37,3 +37,5 @@
   - 请求 R-003-02（waiting）：请审核 Phase 1 实测结果并给出 Go/No-Go。
 
 - R-003-02 已收到指令 4，来源 9d43262ae151a2dc6d223c620ec25c8da7acbeb2，尚未执行。
+- 阶段收尾完成：Phase 1 Go 已记录；TASKS/ROADMAP/PROGRESS/HANDOFF/报告已更新；本轮 PID 已替换为进程角色；未重测、未改配置。信箱标记 done，停止等待。
+- 远程 `cbc415b` 已记录用户批准 Phase 2；本回执只做 Phase 1 收尾，任务 004 未领取、未启动。

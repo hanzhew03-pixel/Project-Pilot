@@ -47,7 +47,7 @@
 - [x] P1-07 客户端通过 `net_usesocketsforloopback 1` + `connect 127.0.0.1:37016` 连接本轮独立专服；服务端玩家实体初始化，未连接公共服务器。
 - [x] P1-08 资源采样完成：专服单开 16/16、30.23s、CPU 0.03%、峰值 1516.8 MiB；客户端单开 16/16、30.42s、CPU 0.43%、峰值 2670.6 MiB；双开 16/16、30.31s、客户端 17.46%/2705.8 MiB、专服 0.06%/1458.2 MiB。
 - [x] P1-09 更新 `PROGRESS.md`，写 Phase 1 报告（`reports/003_northstar.md`）。
-- [ ] P1-10 通过 Go/No-Go 后，等待批准进入 Phase 2。
+- [x] P1-10 Phase 1 Go/No-Go 已通过（Codex，提交 `9d43262`）；Phase 2 已获用户批准（远程 `cbc415b`），任务 004 待领取，未启动。
 
 ### Phase 1 原始准备清单（历史记录，授权及备份要求已由 003 更新）
 
@@ -56,7 +56,7 @@
 3. 确认 D 盘至少有 70 GB 空闲（当前 663 GB，充足）。
 4. 如果旧 Northstar 残留中有想保留的配置，请提前说明；否则将先备份再清理。
 
-## Phase 2 — 状态采集与实验闭环（未开始）
+## Phase 2 — 状态采集与实验闭环（已获批准，任务 004 待领取）
 
 - [ ] P2-01 编写最小 Squirrel 状态采集模组（只读，不修改游戏逻辑）。
 - [ ] P2-02 验证 `GetOrigin`、`GetVelocity`、`GetAngles`、`EyePosition`、`GetViewVector`。

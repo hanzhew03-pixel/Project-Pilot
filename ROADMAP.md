@@ -12,8 +12,8 @@
 | 阶段 | 名称 | 目标 | 状态 |
 |---|---|---|---|
 | Phase 0 | 初始化与只读调查 | 目录、文档、环境、Northstar/AMD 资料 | 已完成（2026-12-14） |
-| Phase 1 | 环境搭建与最小服务器 | 安装游戏/Northstar，启动本地服务器 | 已完成实测，待 Go/No-Go |
-| Phase 2 | 状态采集与实验闭环 | 采集铁驭运动状态，验证重置与时间加速 | 未开始 |
+| Phase 1 | 环境搭建与最小服务器 | 安装游戏/Northstar，启动本地服务器 | 已完成（Codex Go，9d43262） |
+| Phase 2 | 状态采集与实验闭环 | 采集铁驭运动状态，验证重置与时间加速 | 已获用户批准，任务 004 待领取 |
 | Phase 3 | 动作接口与基线训练 | 建立动作接口，训练 CPU 基线策略 | 未开始 |
 | Phase 4 | 天使城移动课程 | 墙跑、滑铲、跳跃、导航的分阶段训练 | 未开始 |
 | Phase 5 | 离子泰坦 | 泰坦驾驶与战斗基础 | 未开始 |
@@ -49,7 +49,7 @@ Phase 0 已完成。进入 Phase 1 需要用户明确同意安装游戏/Northsta
 
 ## Phase 1 — 环境搭建与最小服务器
 
-**当前状态**：旧版已清理；Northstar v1.31.16 已安装并通过 832/832 文件校验；本地-only 专服已完成 `MapSpawn` / `PostEntityInit`；客户端通过 `net_usesocketsforloopback 1` + `connect 127.0.0.1:37016` 连接独立专服，实际加载 `mp_angel_city`，完成移动、双进程采样和正常退出。等待 Codex/用户进行 Phase 1 Go/No-Go。
+**当前状态**：**已完成（Codex Go，`9d43262`）**。旧版已清理；Northstar v1.31.16 已安装并通过 832/832 文件校验；本地-only 专服已完成 `MapSpawn` / `PostEntityInit`；客户端通过 `net_usesocketsforloopback 1` + `connect 127.0.0.1:37016` 连接独立专服，实际加载 `mp_angel_city`，完成移动、双进程采样和正常退出。Phase 2 待用户批准，未启动。
 
 ### 目标
 
@@ -224,4 +224,4 @@ Phase 0 已完成。进入 Phase 1 需要用户明确同意安装游戏/Northsta
 
 ## 当前下一步
 
-Phase 1 已批准，Steam 原版已由用户确认可启动。等待 003 实测报告，审核通过并获用户确认后才进入 Phase 2。
+Phase 1 已通过 Codex Go（`9d43262`）；用户随后批准 Phase 2（远程 `cbc415b`）。任务 004 方案见 `tasks/004_observation.md`，尚未领取/启动。
