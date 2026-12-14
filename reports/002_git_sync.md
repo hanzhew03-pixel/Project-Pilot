@@ -19,7 +19,9 @@
 | 远程 `origin` | 已配置 |
 | GitHub 认证 | 已通过浏览器完成（GCM） |
 | 首次推送 | 成功 |
-| 本地/远程一致性 | 一致，均为 `eb29372278cbc0816463d2ba995900c3ef838173` |
+| 首次同步提交 | `eb29372278cbc0816463d2ba995900c3ef838173` |
+| 任务报告提交 | `aa629d9320467996a586f62c4bd85071e02ed6d9` |
+| 本地/远程一致性 | 任务报告提交时一致；后续文档修订见 `git log -1` |
 | 强制推送 | 未使用 |
 | 敏感信息 | 未发现 Token/API Key/私钥/真实用户目录路径 |
 | 无关文件 | 已通过 `.gitignore` 排除，未上传 |
@@ -186,7 +188,19 @@ tools/.gitkeep
 training/.gitkeep
 ```
 
-本次任务报告 `reports/002_git_sync.md` 以及 `HANDOFF.md`、`PROGRESS.md`、`TASKS.md` 的最终更新，将随任务报告提交一起推送；最终提交哈希见用户完成通知或 `git log -1`。
+本次任务报告 `reports/002_git_sync.md` 以及 `HANDOFF.md`、`PROGRESS.md`、`TASKS.md` 的更新，已随任务报告提交推送。
+
+### 5.5 任务报告提交
+
+| 项目 | 值 |
+|---|---|
+| 提交哈希 | `aa629d9320467996a586f62c4bd85071e02ed6d9` |
+| 提交信息 | `docs: record task 002 GitHub sync and handoff` |
+| 新增文件 | `reports/002_git_sync.md` |
+| 修改文件 | `HANDOFF.md`、`PROGRESS.md`、`TASKS.md`、`docs/README.md` |
+| 远程分支 | `main` |
+
+说明：本报告在 `aa629d9` 中首次提交；之后的文档修订提交见 `git log -1`。
 
 ---
 
@@ -234,6 +248,7 @@ training/.gitkeep
 - 是否成功连接：**是**（GitHub 私有仓库可访问）。
 - 是否成功推送：**是**。
 - 首次同步提交哈希：`eb29372278cbc0816463d2ba995900c3ef838173`。
+- 任务报告提交哈希：`aa629d9320467996a586f62c4bd85071e02ed6d9`。
 - 远程分支：`main`。
-- 已上传：项目文档、任务 001 四份报告、HANDOFF、占位文件等共 20 个文件。
-- 本报告和最终文档更新将在随后的任务报告提交中上传。
+- 已上传：项目文档、任务 001 四份报告、任务 002 报告、HANDOFF、占位文件等共 21 个文件。
+- 本报告已上传；最终文档修订提交见 `git log -1`。

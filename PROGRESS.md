@@ -94,9 +94,10 @@
 - 检查待提交文件与敏感信息：未发现 Token/API Key/私钥/真实用户目录路径。
 - 首次提交：`eb29372278cbc0816463d2ba995900c3ef838173`（20 个文件）。
 - 推送：`git push -u origin main` 成功；首次尝试因 GitHub 连接超时失败，使用 HTTP/1.1 重试成功。
-- 远程一致性：远程 `refs/heads/main` 与本地 `HEAD` 均为 `eb29372278cbc0816463d2ba995900c3ef838173`。
-- 生成 `reports/002_git_sync.md`。
+- 远程一致性：首次同步后，远程 `refs/heads/main` 与本地 `HEAD` 均为 `eb29372278cbc0816463d2ba995900c3ef838173`。
+- 生成 `reports/002_git_sync.md`；任务报告提交 `aa629d9320467996a586f62c4bd85071e02ed6d9`。
 - 本仓库设置 `http.version=HTTP/1.1`（仅本地仓库，不改全局网络配置）。
+- 最终文档修订提交见 `git log -1`。
 
 ### 问题/风险
 
