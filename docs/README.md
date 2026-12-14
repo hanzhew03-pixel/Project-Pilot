@@ -18,6 +18,7 @@
 - [`../reports/001_northstar_research.md`](../reports/001_northstar_research.md)：Northstar 官方资料与源码调研。
 - [`../reports/001_amd_research.md`](../reports/001_amd_research.md)：AMD RX 6800 的 ML 环境兼容性。
 - [`../reports/001_summary.md`](../reports/001_summary.md)：给架构审核 AI 的汇总。
+- [`../reports/002_git_sync.md`](../reports/002_git_sync.md)：GitHub 同步机制与首次推送记录。
 
 ## 后续建议新增
 

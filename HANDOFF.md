@@ -5,12 +5,12 @@
 ## 当前状态
 
 - **最后更新**：2026-12-14
-- **当前阶段**：Phase 0 已完成；任务 002（GitHub 同步机制）进行中
-- **最新提交**：PENDING（首次推送后填写）
+- **当前阶段**：Phase 0 已完成；任务 002（GitHub 同步机制）已完成
+- **最新已验证提交**：`eb29372278cbc0816463d2ba995900c3ef838173`
 - **远程仓库**：`https://github.com/hanzhew03-pixel/Project-Pilot.git`
 - **默认分支**：`main`
 - **本地项目根目录**：当前工作目录（Project Pilot）
-- **同步状态**：首次提交/推送待完成
+- **同步状态**：首次同步成功；任务 002 报告与最终文档更新随后推送
 
 ## 已完成
 
@@ -23,16 +23,16 @@
 - 完成 AMD RX 6800 的 ML 环境调研。
 - 生成四份报告：`reports/001_environment.md`、`reports/001_northstar_research.md`、`reports/001_amd_research.md`、`reports/001_summary.md`。
 
-### 任务 002 — GitHub 同步机制（进行中）
+### 任务 002 — GitHub 同步机制（已完成）
 
-- 安装 Git for Windows 2.56.1（当前用户/系统安装器）。
-- 确认 Git Credential Manager 3.1.0 可用。
+- 安装 Git for Windows 2.56.1（含 Git Credential Manager 3.1.0）。
 - 初始化本地 Git 仓库，默认分支 `main`。
 - 配置远程 `origin`。
-- 通过 Git Credential Manager 完成 GitHub 交互式认证。
+- 通过 Git Credential Manager 完成 GitHub 浏览器授权。
 - 扩展 `.gitignore`，排除无关本地内容、游戏文件、模型、数据、日志、录像、凭据等。
 - 在 `AGENTS.md` 中加入长期同步规则。
-- 待完成：首次提交、推送、远程一致性验证、任务 002 报告。
+- 首次提交 `eb29372278cbc0816463d2ba995900c3ef838173` 已推送；本地与远程一致。
+- 生成 `reports/002_git_sync.md`；报告与最终文档更新随后推送。
 
 ## 本机环境摘要
 
@@ -65,9 +65,7 @@
 
 ## 下一步
 
-- 完成首次 Git 提交与推送。
-- 验证本地与远程 `main` 提交一致。
-- 生成 `reports/002_git_sync.md`。
+- 推送任务 002 报告与最终文档更新，并验证远程最新提交。
 - 等待用户确认进入 Phase 1（安装游戏/Northstar）。
 
 ## 同步规则（必须遵守）
