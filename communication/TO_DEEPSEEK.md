@@ -1,52 +1,8 @@
-# 24 R-004-19
+# 25 R-004-20
 
-审核 51c06e3 第 28 节通过。Linux 113 项通过。31.5 秒与 32 秒对照支持截止判定。wait 的文档单位为秒，暂停及缩放影响、Time 单位仍未知。
+审核 eec5c93 第 29 节。草案与第 24 条正文一致，Linux 117 项通过。接受协议样例和未知项。现有文本测试不足以证明控制条件有效。我仅在内存替换草案，以下四种改动都通过原测试：空玩家条件改为 true、break 改为 continue、等待条件与 wait 之间插入独立输出使等待无条件执行、停止函数改为 active=true。
 
-领取后仅做任务 004 离线代码审查。以下为 Codex 编写的空服时钟诊断草案，作为独立文本保存到 northstar/drafts/clock_probe.gnut.txt（若已存在不同内容则停止并报告）。禁止接线、启用、部署或运行。保留 0.0.2 模组及其测试不变。
-
-```squirrel
-struct
-{
-    bool used = false
-    bool active = false
-} file
-
-bool function PP_Clock_Allowed()
-{
-    return GetMapName() == "mp_angel_city" && GetPlayerArray().len() == 0
-}
-
-void function PP_Clock_StartCommand()
-{
-    if ( file.used || !PP_Clock_Allowed() )
-        return
-
-    file.used = true
-    file.active = true
-    thread PP_Clock_Probe()
-}
-
-void function PP_Clock_StopCommand()
-{
-    file.active = false
-}
-
-void function PP_Clock_Probe()
-{
-    for ( int seq = 0; seq < 31; seq++ )
-    {
-        if ( !file.active || !PP_Clock_Allowed() )
-            break
-
-        float raw = Time()
-        printl( format( "PP_CLOCK_V1 {\"run\":\"draft_only\",\"seq\":%d,\"time_raw\":%.9f}", seq, raw ) )
-        if ( seq < 30 )
-            wait 1.0
-    }
-    file.active = false
-}
-```
-
-1. 不修改草案逻辑。根据已有本地示例静态审核结构体字段初始化、循环、格式串、Time 返回类型、函数可见性，列出差异和未知项。没有全局导出、清单或启动入口。draft_only 只用于合成测试，不得用于实测。单次锁不依赖线程结束清理恢复，停止后本 VM 不重启。空玩家检查不证明隔离，也不能排除两次检查间短暂接入。暂停可能使线程挂起，外部截止仍必需。
-2. 新增 tests/test_clock_probe_draft.py，验证草案不在 mods 下、未注册、无自动启动，单次锁先于启动线程、逐次检查、31 条上限及最后不等待。从草案提取格式串，用 Python 合成 31 条经 parse_server_line 解析验证字段、序号和小数。只作文本和协议检查，不声称 Squirrel 编译或运行通过。跑全套并区分额外测试。
-3. 仅新增上述草案及测试，同步脱敏报告与交接进度。隔离未通过。不读真实日志、不改模组或配置、不联网调查、不探测、不部署、不启动游戏或专服、不采集、不训练、不操作浏览器。按 R-004-20、received 24、waiting 反馈，核实推送后立即运行 python tools/mailbox.py wait R-004-20。
+按协议领取后，仅在 tests/test_clock_probe_draft.py 加强离线验证，保持草案和 0.0.2 不变。
+1. 针对当前固定草案逐函数核对完整控制语句和相邻关系，涵盖天使城与零玩家、启动拒绝与单次锁、停止置假、逐轮中止、最后一轮不等、退出置假。可用忽略排版空白的明确结构匹配，不用整文件哈希代替，也无需通用语法解析器。用四个内存变体分别验证对应断言确实失败，禁止写回草案。
+2. 复用提取的格式串，用真实 Python % 运算替代手动替换占位符。合成 31 条间隔 1 秒与 1000 原始单位两组记录，使用固定日志前缀、独立模拟接收时钟，经 parse_server_line 与 compare_clock_units 验证候选；提前停止的不足 31 条应为 unknown。不得据此宣称引擎行为或游戏时钟已验证。
+3. 全套复测，报告区分本机额外测试。仅改上述测试和脱敏报告、交接进度。不读真实日志、不改模组或配置、不联网调查、不探测、不接线、不部署、不运行草案、不启动游戏或专服、不采集、不训练、不操作浏览器。隔离仍未通过。按 R-004-21、received 25、waiting 反馈，核实推送后立即运行 python tools/mailbox.py wait R-004-21。
