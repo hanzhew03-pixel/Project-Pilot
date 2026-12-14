@@ -1,0 +1,80 @@
+# HANDOFF.md — Project Pilot 交接摘要
+
+> 每次正式编号任务完成后更新本文件。不要写入密码、Token、账号凭据或与项目无关的私人信息。
+
+## 当前状态
+
+- **最后更新**：2026-12-14
+- **当前阶段**：Phase 0 已完成；任务 002（GitHub 同步机制）进行中
+- **最新提交**：PENDING（首次推送后填写）
+- **远程仓库**：`https://github.com/hanzhew03-pixel/Project-Pilot.git`
+- **默认分支**：`main`
+- **本地项目根目录**：当前工作目录（Project Pilot）
+- **同步状态**：首次提交/推送待完成
+
+## 已完成
+
+### 任务 001 — 初始化与只读调查
+
+- 建立目录：`docs/`、`northstar/`、`training/`、`models/`、`datasets/`、`tests/`、`logs/`、`reports/`、`tools/`。
+- 创建根文档：`AGENTS.md`、`PROJECT.md`、`ROADMAP.md`、`PROGRESS.md`、`DECISIONS.md`、`TASKS.md`、`.gitignore`。
+- 完成本机环境调查。
+- 完成 Northstar 官方资料与源码调研。
+- 完成 AMD RX 6800 的 ML 环境调研。
+- 生成四份报告：`reports/001_environment.md`、`reports/001_northstar_research.md`、`reports/001_amd_research.md`、`reports/001_summary.md`。
+
+### 任务 002 — GitHub 同步机制（进行中）
+
+- 安装 Git for Windows 2.56.1（当前用户/系统安装器）。
+- 确认 Git Credential Manager 3.1.0 可用。
+- 初始化本地 Git 仓库，默认分支 `main`。
+- 配置远程 `origin`。
+- 通过 Git Credential Manager 完成 GitHub 交互式认证。
+- 扩展 `.gitignore`，排除无关本地内容、游戏文件、模型、数据、日志、录像、凭据等。
+- 在 `AGENTS.md` 中加入长期同步规则。
+- 待完成：首次提交、推送、远程一致性验证、任务 002 报告。
+
+## 本机环境摘要
+
+- Windows 10 Pro 22H2，Build 19045，64 位（注意：Windows 10 已结束支持）。
+- AMD Ryzen 5 5600，6C/12T。
+- 15.95 GiB RAM。
+- AMD Radeon RX 6800，15.98 GB 显存。
+- Python 3.11.9；未安装 PyTorch/ONNX Runtime。
+- 未安装 Visual Studio Build Tools。
+- Steam 位于 `D:\steam`。
+- Titanfall 2 未完成安装；游戏目录存在旧版 Northstar v1.15.3 残留。
+
+## 关键技术结论
+
+1. Northstar 最新稳定版为 v1.31.16（2026-11-17）。
+2. 专用服务器可用 `-softwared3d11` 无画面运行，但不能独立模拟铁驭移动；源码明确 bots 在零售版不工作。
+3. 纯无头服务器训练当前不可行；至少需要“服务器 + 一个真实客户端”的混合架构。
+4. Squirrel 可读取运动状态与输入，但没有公开的输入注入 API；闭环动作接口需要 C++ 插件/客户端 hook，未验证。
+5. 回合重置以 `GameRules_ChangeMap` 地图重载为可靠基线；`SetGameState` 未文档化。
+6. `host_timescale` 可加速，但高倍率稳定性未知。
+7. AMD RX 6800 在 Windows 10 上的 PyTorch GPU 支持不是官方稳定组合；建议先用 PyTorch CPU。
+
+## 待用户/审核 AI 决定
+
+1. 是否接受“无头服务器 + 客户端”的混合架构。
+2. 是否接受 PyTorch CPU 作为 Phase 3 基线。
+3. 是否允许后续做 C++ 插件/输入注入实验。
+4. 是否接受地图重载作为回合重置基线。
+5. 是否长期保留 Windows 10，是否考虑升级系统或增加内存。
+
+## 下一步
+
+- 完成首次 Git 提交与推送。
+- 验证本地与远程 `main` 提交一致。
+- 生成 `reports/002_git_sync.md`。
+- 等待用户确认进入 Phase 1（安装游戏/Northstar）。
+
+## 同步规则（必须遵守）
+
+- 每次完成正式编号任务后：更新 `PROGRESS.md`、更新 `HANDOFF.md`、生成对应报告、检查敏感信息、提交并推送、验证推送结果。
+- 禁止强制推送。
+- 禁止覆盖其他 AI 的未合并修改。
+- 遇到冲突时停止同步并报告。
+- 不得将任何身份验证凭据写入仓库。
+- 不得上传与项目无关的文件。

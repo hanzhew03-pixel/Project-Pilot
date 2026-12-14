@@ -1,0 +1,34 @@
+# docs/ — 项目文档索引
+
+本目录用于长期维护的说明文档、数据格式、接口约定和实验规范。阶段性的调查报告放在 `reports/`。
+
+## 根文档
+
+- [`../AGENTS.md`](../AGENTS.md)：AI 代理协作约定与安全边界。
+- [`../PROJECT.md`](../PROJECT.md)：项目目标、范围、环境与当前理解。
+- [`../ROADMAP.md`](../ROADMAP.md)：阶段路线图与 go/no-go 条件。
+- [`../PROGRESS.md`](../PROGRESS.md)：按日期追加的进展记录。
+- [`../HANDOFF.md`](../HANDOFF.md)：给下一名 AI/下一次会话的交接摘要。
+- [`../DECISIONS.md`](../DECISIONS.md)：决策记录与待审核事项。
+- [`../TASKS.md`](../TASKS.md)：任务清单。
+
+## 阶段报告
+
+- [`../reports/001_environment.md`](../reports/001_environment.md)：本机环境调查。
+- [`../reports/001_northstar_research.md`](../reports/001_northstar_research.md)：Northstar 官方资料与源码调研。
+- [`../reports/001_amd_research.md`](../reports/001_amd_research.md)：AMD RX 6800 的 ML 环境兼容性。
+- [`../reports/001_summary.md`](../reports/001_summary.md)：给架构审核 AI 的汇总。
+
+## 后续建议新增
+
+- `docs/data_schema.md`：状态/动作/奖励字段定义。
+- `docs/experiment_protocol.md`：实验流程、随机种子、评估指标。
+- `docs/modding_notes.md`：Squirrel/插件接口笔记。
+- `docs/troubleshooting.md`：安装与运行问题。
+
+## 写作约定
+
+- 技术结论标注【已验证】/【源码推断】/【未知】。
+- 外部资料附完整 URL 和访问日期。
+- 不写入密码、API Key、账号凭据等敏感信息。
+- 中文为主，保留必要的英文 API/函数名。

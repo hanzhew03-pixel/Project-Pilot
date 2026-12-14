@@ -1,0 +1,129 @@
+# PROGRESS.md — Project Pilot 进展记录
+
+> 规则：按日期追加；不删除历史记录；敏感信息脱敏。
+
+## 2026-12-14 — Phase 0 初始化与只读调查
+
+### 已完成
+
+- [x] 建立项目目录：`docs/`、`northstar/`、`training/`、`models/`、`datasets/`、`tests/`、`logs/`、`reports/`、`tools/`。
+- [x] 创建根文档：`AGENTS.md`、`PROJECT.md`、`ROADMAP.md`、`PROGRESS.md`、`DECISIONS.md`、`TASKS.md`、`.gitignore`。
+- [x] 完成本机只读环境调查（Windows/CPU/GPU/内存/磁盘/Python/pip/Git/VS Build Tools/Steam/Titanfall 2）。
+- [x] 完成 Northstar 官方资料调研（GitHub、官方文档、release、源码快照）。
+- [x] 完成 AMD RX 6800 在 Windows 10 下的 ML 环境调研（PyTorch CPU、DirectML、ROCm、ONNX Runtime）。
+- [x] 生成四份报告：
+  - `reports/001_environment.md`
+  - `reports/001_northstar_research.md`
+  - `reports/001_amd_research.md`
+  - `reports/001_summary.md`
+
+### 本机关键事实
+
+- Windows 10 Pro 22H2，Build 19045，64 位。
+- Ryzen 5 5600（6C/12T），15.95 GiB RAM，RX 6800 16 GB。
+- GPU 驱动 32.0.21045.29003（版本号与 Adrenalin 26.11.2 的 RDNA1/2 分支一致，驱动日期 2026-11-17）。
+- C: 剩余 51.39 GB；D: 剩余 663.31 GB。
+- Python 3.11.9，pip 24.0；未检测到 Git、Visual Studio Build Tools。
+- Steam 位于 `D:\steam`；Titanfall 2 **未完成安装**。
+- 游戏目录存在 2023 年的旧版 Northstar v1.15.3 残留（约 0.14 GB，含 132.4 MB 的 `R2Northstar` profile），缺少 `Titanfall2.exe`。
+- 当前 Python 环境只有 `numpy 2.4.6`，没有 PyTorch/ONNX Runtime。
+
+### Northstar 关键结论
+
+- 最新稳定版：`v1.31.16`，2026-11-17 发布。
+- 安装方式：FlightCore（推荐）或手动 zip；专用服务器用 `-dedicated`，无头用 `-softwared3d11`。
+- 官方最低系统：Windows 8.1；《泰坦陨落 2》Steam 版支持 Windows 10 64 位。
+- 专用服务器可无画面运行，但**不能独立模拟铁驭移动**；源码明确“bots don't work in retail at all”，且无公开 Bot 生成 API。
+- Squirrel 可读位置、速度、朝向、视角、地面、蹲下、墙跑、输入按键/轴；有跳跃/落地/墙跑等回调。
+- 没有公开的输入注入 API；闭环动作接口需要 C++ 插件/客户端 hook，未验证。
+- 没有公开的一键回合重置 API；`GameRules_ChangeMap` 是可靠的地图重载方式；`SetGameState` 存在但未文档化。
+- `host_timescale` 是官方开发测试文档给出的时间加速方式；稳定性和 `sv_cheats` 限制需实测。
+
+### AMD 关键结论
+
+- **PyTorch CPU**：官方 Windows CPU 轮子可用；`torch 2.15.0` 要求 Python >= 3.11；本机 3.11.9 可用。
+- **DirectML**：`torch-directml` 最后更新 2024-09，锁定 `torch==2.4.1`；DirectML 已进入维护模式；可作为实验/推理路径，不作为训练基线。
+- **ROCm**：HIP SDK 支持 RX 6800 + Windows 10 22H2；但官方 PyTorch on Windows 支持矩阵仅 Windows 11 + 特定 RDNA3/4/Ryzen AI，RX 6800 不在其中。TheRock 开发分支将 gfx1030 Windows 标为 Release Ready，但项目未稳定，需单独验证。
+- **ONNX Runtime**：CPU 1.32.0 可用；DirectML EP 1.24.4 面向推理，要求 Windows 10 1903+、DX12、AMD GCN+；不作为训练主路径。
+- 结论：以 PyTorch CPU 为基线；GPU 加速暂不作为项目依赖。
+
+### 阻塞与风险
+
+- Phase 1 需要用户明确同意安装游戏/Northstar；本阶段未安装任何软件。
+- 旧 Northstar v1.15.3 残留未清理；需先备份再处理，避免覆盖/冲突。
+- Windows 10 22H2 已于 2025-10-14 结束支持；本地私人使用可降低风险，但不应暴露公网。
+- 16 GB 内存对“客户端 + 服务器 + 训练”并发偏紧。
+- 纯无头服务器训练在公开 API 范围内不可行；需验证“无头服务器 + 客户端”混合架构。
+
+### 下一步
+
+- 等待用户确认 `TASKS.md` 中的 Phase 1。
+- 用户确认后：备份旧残留 → 安装游戏 → 安装 Northstar v1.31.16 → 启动本地服务器 → 验证 `mp_angel_city`。
+- 不自行进入 Phase 2。
+
+---
+
+## 2026-12-14 — 任务 002：建立 GitHub 同步机制
+
+### 已完成
+
+- 安装 Git for Windows **2.56.1**（含 Git Credential Manager 3.1.0）。
+- 确认 Git 可用路径：`C:\Program Files\Git\cmd\git.exe`。
+- 初始化本地 Git 仓库，默认分支 `main`。
+- 配置本地提交身份（使用 GitHub noreply 邮箱，不暴露私人邮箱）。
+- 添加远程 `origin`：`https://github.com/hanzhew03-pixel/Project-Pilot.git`。
+- 配置 `credential.helper=manager`，通过 Git Credential Manager 完成 GitHub 浏览器授权。
+- 远程仓库当前为空（无 `main` 提交），可以安全首次推送。
+- 扩展 `.gitignore`：排除无关本地内容、游戏文件、模型、数据、日志、录像、压缩包、凭据等。
+- 在 `AGENTS.md` 加入长期同步规则。
+- 创建 `HANDOFF.md` 交接摘要。
+
+### 网络与代理检查
+
+- DNS 解析 `github.com` 成功（本次解析到 `57.155.223.240`）。
+- `Test-NetConnection github.com -Port 443`：TCP 成功。
+- `https://github.com` 网页 HEAD 请求：HTTP 200。
+- 公开仓库 `https://github.com/git/git.git` 的 `git ls-remote`：成功。
+- 私有仓库 `Project-Pilot` 在禁用交互提示时返回“需要用户名/登录”，说明需要身份验证；GCM 授权后远程查询成功。
+- Git 全局 `http.proxy` / `https.proxy` / `core.gitproxy`：未设置。
+- 环境变量 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` / `GIT_PROXY_COMMAND`：未设置；`NO_PROXY` 有值（未记录具体值）。
+- 观察：GitHub 连接存在间歇性超时/重置；公开仓库与网页访问正常，私有仓库授权后可用。未修改任何全局网络配置。
+
+### 待完成
+
+- 检查待提交文件与敏感信息。
+- 首次提交并推送至 `origin/main`。
+- 验证本地与远程提交一致。
+- 生成 `reports/002_git_sync.md`。
+- 更新 `HANDOFF.md` 的最新提交与同步状态。
+
+### 问题/风险
+
+- GitHub 连接偶发超时；推送失败时按“先重试、再报告”处理，不强制推送。
+- 旧 Northstar v1.15.3 残留仍未清理（Phase 1 处理）。
+- Windows 10 已结束支持；本地实验继续，但不暴露公网。
+
+### 下一步
+
+- 完成首次提交/推送与验证。
+- 等待用户批准 Phase 1。
+
+---
+
+## 模板（后续追加）
+
+```
+## YYYY-MM-DD — <阶段/任务>
+
+### 已完成
+- ...
+
+### 发现
+- ...
+
+### 问题/风险
+- ...
+
+### 下一步
+- ...
+```

@@ -1,0 +1,107 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Machine learning artifacts
+models/*
+!models/.gitkeep
+datasets/*
+!datasets/.gitkeep
+logs/*
+!logs/.gitkeep
+*.pt
+*.pth
+*.onnx
+*.ort
+*.engine
+*.npz
+*.npy
+*.h5
+*.ckpt
+*.safetensors
+
+# Northstar runtime / game files
+northstar/game/
+northstar/runtime/
+northstar/**/bin/
+northstar/**/r2/
+northstar/**/R2Northstar/
+northstar/**/logs/
+northstar/**/*.dll
+northstar/**/*.exe
+northstar/**/*.vpk
+northstar/**/*.rpak
+northstar/**/*.starpak
+northstar/**/*.bsp
+northstar/**/*.mdl
+northstar/**/*.pdata
+northstar/**/*.zip
+
+# Game / engine binaries (if ever mirrored)
+*.dll
+*.exe
+*.vpk
+*.rpak
+*.starpak
+*.bsp
+*.mdl
+*.pdata
+
+# Secrets and credentials
+.env
+.env.*
+secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+credentials*
+token*
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Temp
+tmp/
+temp/
+*.tmp
+
+# Logs (keep directory placeholder only)
+*.log
+!logs/.gitkeep
+
+# Game recordings / large media
+*.mp4
+*.mkv
+*.avi
+*.webm
+*.mov
+*.wmv
+
+# Archives (release packages, datasets, backups)
+*.7z
+*.rar
+
+# Local unrelated content (must not be uploaded)
+.opencode/
+opencode.jsonc
+prompt-injection-lab/
+仙侠小说/
+修仙小说/
+凡人流白描_Gems提示词.md
