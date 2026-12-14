@@ -1,0 +1,12 @@
+// Project Pilot observation scaffold.
+// Intentionally empty: Codex will add the server-only sampling core.
+// This file must not start threads, timers, sampling, input control, or file output.
+// It is not deployed to the game directory.
+
+global function PP_Observation_Init
+
+void function PP_Observation_Init()
+{
+	// Placeholder server entry, invoked after map spawn.
+	// No sampling or auto-start here.
+}

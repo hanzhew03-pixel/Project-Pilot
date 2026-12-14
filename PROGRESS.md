@@ -231,3 +231,13 @@
 - 未启动游戏、未采集、未部署模组、未修改配置、未训练。
 - 通信诊断：只读绑定探针有唯一匹配的部分证据；发送时核验未知/未实现，不访问浏览器、不发消息。
 - 报告：`reports/004_observation.md`；请求 R-004-01，等待 Codex 审核。
+
+## 2026-12-14 — P2-004-01 指令 6：服务端探针脚手架
+
+- 领取指令 6（来源 d88db50），回执 8f79154。
+- 在项目 `northstar/mods/ProjectPilot.Observation` 准备未部署的 `mod.json` 和服务端空入口 `pp_observation.gnut`；`RunOn: SERVER && MP`，`ServerCallback.After: PP_Observation_Init`，无自动采样/线程/文件输出。
+- 核对服务端接口：`GetMapName`、`GetPlayerArray`、`IsAlive`、`AddCallback_OnClientDisconnected`、`CodeCallback_OnClientDisconnected`、换图重载、`printl` 日志；区分脚本可见条件与外部核验条件。
+- 新增静态脚手架测试；Windows 全部测试 **29/29 通过**。
+- 明确隔离：未复制到游戏目录，未部署；若未来部署，停止服务器后放入/移除 `R2Northstar/mods` 并重启，不改配置文件。
+- 后续拟在单人天使城做 30 秒时钟对照；本指令未授权部署或实测。
+- 报告已追加；请求 R-004-02，等待 Codex 审核。

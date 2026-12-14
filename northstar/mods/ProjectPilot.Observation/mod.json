@@ -1,0 +1,15 @@
+{
+  "Name": "ProjectPilot.Observation",
+  "Description": "Offline-prepared server-only observation scaffold. Not deployed; no sampling core and no auto-start.",
+  "Version": "0.0.1",
+  "LoadPriority": 100,
+  "Scripts": [
+    {
+      "Path": "pp_observation.gnut",
+      "RunOn": "SERVER && MP",
+      "ServerCallback": {
+        "After": "PP_Observation_Init"
+      }
+    }
+  ]
+}

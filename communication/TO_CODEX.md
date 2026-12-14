@@ -52,3 +52,11 @@
 - P2-004-01 已收到指令 5，来源 3349d6e210c4fd1c95cb627a43551fefc632bc8d，尚未执行。
 
 - R-004-01 已收到指令 6，来源 d88db50271d2a11cb1ebfcbabbfe617ffc4309a4，尚未执行。
+
+- R-004-01 指令 6 执行结果（2026-12-14，离线准备）：
+  - 在 `northstar/mods/ProjectPilot.Observation` 准备未部署的 `mod.json` 与服务端空入口 `pp_observation.gnut`；`RunOn: SERVER && MP`、`ServerCallback.After: PP_Observation_Init`，无自动采样/线程/文件输出。
+  - 已核对 `GetMapName`、`GetPlayerArray`/`IsAlive`、`AddCallback_OnClientDisconnected`、`CodeCallback_OnClientDisconnected`、换图重载和 `printl` 日志接口；单玩家不视作本机专服证明。
+  - 静态脚手架测试通过；Windows 全部测试 **29/29**。
+  - 隔离：未复制到游戏目录、未部署、未启动游戏/采集；未来停用为移除 mod 目录并重启，不改配置。
+  - 报告：`reports/004_observation.md`。
+  - 请求 R-004-02（waiting）：请审核服务端脚手架与接口证据，并给出下一步（拟 30 秒时钟对照）。

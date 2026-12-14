@@ -103,7 +103,56 @@
 - 字段的 API 调用在已安装 v1.31.16 脚本中有证据，但普通铁驭的客户端/服务器实际可用性、时钟单位和跳跃事件语义仍需实测。
 - 本轮未启动游戏、未采集、未部署、未修改配置、未训练。
 
-## 8. 证据路径
+## 8. 第二轮离线准备（服务端最小探针脚手架）
+
+### 8.1 已准备的未部署文件
+
+```text
+northstar/mods/ProjectPilot.Observation/mod.json
+northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
+```
+
+- `mod.json`：
+  - `Name`: `ProjectPilot.Observation`
+  - `Version`: `0.0.1`
+  - `LoadPriority`: `100`
+  - 仅一个脚本入口：`pp_observation.gnut`
+  - `RunOn`: `SERVER && MP`（仅服务端多人）
+  - `ServerCallback.After`: `PP_Observation_Init`
+  - 没有 `ConCommands`，不会自动启动采样
+- `pp_observation.gnut`：空入口，只声明 `PP_Observation_Init()`；没有线程、计时器、采样、输入控制或文件输出。供 Codex 编写采样核心。
+- 未复制任何游戏源码；未放入游戏安装目录；未部署。
+
+### 8.2 服务端接口核对
+
+| 需求 | 已核实接口/证据 | 脚本可见条件 | 需外部核验 |
+|---|---|---|---|
+| 脚本入口 | `docs/Modding/guides/gettingstarted.md` 的 `Scripts`/`ServerCallback`；`northstar/.../mod.json` | `RunOn: SERVER && MP`、`ServerCallback.After` | 实际加载顺序、回调时机 |
+| 手动触发 | `docs/Modding/guides/gettingstarted.md:201-215` 的 `ConCommands`（`Context`） | 可定义 `SERVER` 命令 | 脚手架未接命令；触发后行为未验证 |
+| 地图判断 | `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/ai/_ai_spawn_content.gnut:414`：`GetMapName() == "sp_enemies"`；官方 usefulfuncs 文档 | 可读取当前地图名 | 换图后的实际值/时机 |
+| 唯一存活铁驭 | `GetPlayerArray()`（如 `ai/_ai_chatter.gnut:29`）与 `IsAlive()`（如 `ai/_ai_drone.gnut:80`） | 可枚举玩家并判断存活 | **单玩家不证明本机专服**；需进程/端口/日志外部证据 |
+| 断开停止 | `docs/Modding/reference/respawn/callbacks.md:33` `AddCallback_OnClientDisconnected`；`codecallback.md:46` `CodeCallback_OnClientDisconnected` | 服务器回调可见 | 回调触发顺序与采样停止行为 |
+| 换图停止 | `SERVER` 脚本在换图时重新编译（`gettingstarted.md` 的 RunOn 表）；`ServerCallback.After` 在地图生成后执行 | 换图会重新初始化脚本 | 旧采样线程是否被清理、文件是否关闭 |
+| 日志输出 | 已安装脚本使用 `printl`/`printt`，例如 `ai/_ai_soldiers.gnut:592`；日志相对路径 `R2Northstar/logs/nslogYYYY-MM-DD HH-MM-SS.txt` | 服务器日志可见 | JSONL 输出、文件轮转/截断/刷新 |
+| 时钟 | `Time()` 在已安装脚本中广泛使用（如 `_utility_shared.nut`、`_rodeo_titan.gnut:2294`） | 脚本可读 | 单位、精度、换图重置、跨端对齐 |
+
+### 8.3 关键限制
+
+- `GetPlayerArray().len() == 1` 只是脚本可见条件，**不能**证明当前进程是本机独立专服；必须同时核对游戏目录、专服进程、实际 UDP 端口和日志。
+- `GetMapName()` 可读地图名，但换图后是否立即可见、是否与客户端一致，未验证。
+- `AddCallback_OnClientDisconnected` 可停止采样，但“换图”更可靠的做法是让 `ServerCallback.After` 重新初始化/停止旧任务；旧线程是否被自动清理未知。
+- `printl` 输出的是服务器日志，不是结构化 JSONL；正式采样核心的输出方式需由 Codex 决定，本轮未实现。
+- 手动触发接口已核实，但脚手架没有 `ConCommands`；Codex 可决定是否加入 `pp_observation_start`/`stop`。
+- `Time()` 的文档单位与脚本按秒比较存在不一致，必须实测校准；不得直接把原始值写成 `time_s`。
+
+### 8.4 隔离与停用
+
+- 脚手架位于项目 `northstar/` 下，不是游戏安装目录；**不会影响现有 Northstar 安装**。
+- 当前没有复制到 `D:\steam\steamapps\common\Titanfall2\R2Northstar\mods`，因此没有部署、没有启动采样。
+- 若未来部署：服务器停止后，将 `ProjectPilot.Observation` 放入 `R2Northstar/mods`，重启服务器；停用时移除该目录并重启，不需要修改游戏配置文件。
+- 本轮未部署；不需要停止任何游戏进程。
+
+## 9. 证据路径
 
 - `docs/OBSERVATIONS.md`
 - `tools/check_observations.py`
