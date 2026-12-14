@@ -158,3 +158,13 @@
   - **撤回** 136/101 作为已确认例外数量的结论，改称“未验证假设下的文本候选”；实际有效防火墙范围未知，不能认定安全；`::` 只是 IPv6 通配，不等于仅回环。
   - 保留第 19.4 节中止条件；不建议关闭防火墙或批量禁用规则；未重新查询系统、未获取/上传原始规则、未部署/启动/探测/采集/训练/操作网页/改配置。
   - 仓库测试 **70/70**；已提交模块 **62/62**；请求 R-004-11（waiting）：请审核解析勘误与撤回结论。此轮无新部署授权。
+
+- R-004-11 已收到指令 16，来源 fd291a1aa7df3f9a5dc6282107d551486903683b，回执 7dc155e，已完成只读离线核查。
+
+- R-004-11 指令 16 核查结果（2026-12-14，仅本地只读）：
+  - 线程：`thread`（`async.md:17`；服务端 `_ai_drone.gnut:67` 等）、`WaitFrame()`（`async.md:52`；服务端 `_ai_drone.gnut:646` 等）、`waitthread`（`async.md:56`；服务端 `_ai_cloak_drone.gnut:280` 等）、`IsNewThread()`（`async.md:9`；`_ai_drone.gnut:963`）、`OnThreadEnd`（`async.md:73`；`_ai_drone.gnut:265` 等）。
+  - 停止：`EndSignal`（服务端 `_ai_drone.gnut:83-84` 等）、`FlagEnd`（`_ai_marvins.gnut:21`）、`WaitForever`（`_ai_drone.gnut:1098`）有示例；未找到 `thread.kill`/`StopThread`，直接 kill 未知；异常是否触发 `OnThreadEnd` 未知。
+  - 换图清理：`ServerCallback.Destroy` 由 `mod.cpp:294-300` 解析；`mod.h:33` 注明 VM 销毁前调用；`squirrel.cpp:223-242` 执行；任务003日志见 MapSpawn/DestroyVM 交替，支持换图清理点，但每次换图必触发仍属推断/未知。
+  - 浮点：服务端有 `printl`/`printt` 拼接 `Time()`（`cplayer.nut:76` 等）和 `format("%.1f"/"%.2f")`（`_ai_marvin_jobs.gnut:548`、`_items.nut:4591/4611`）；解析器要求行首 `PP_CLOCK_V1 `、严格 JSON、整数 `seq`、有限数字。日志前缀、精度损失、字符串数字、换行与 JSON 格式均可能不兼容。
+  - 未改模组/工具、未联网、未启动游戏/专服、未采集、未训练、未操作浏览器、未修改配置；仓库测试 **70/70**，已提交模块 **62/62**。
+  - 请求 R-004-12（waiting）：请审核线程/清理依据、浮点兼容风险和未知项。

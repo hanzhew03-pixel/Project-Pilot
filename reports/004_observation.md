@@ -644,3 +644,74 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - 在隔离条件未验证前，继续禁止部署和启动专服。
 - 本轮仅做离线逻辑复核：未重新查询系统、未获取/上传原始规则、未部署、未启动、未探测、未采集、未训练、未操作浏览器、未修改配置。
 - 仓库测试：**70/70 通过**；已提交模块 **62/62 通过**。
+
+## 21. 服务端线程与浮点输出离线核查（R-004-11 指令 16）
+
+### 21.1 线程启动、逐帧让出与停止
+
+| 能力 | 准确写法 | 依据与适用端 | 状态 |
+|---|---|---|---|
+| 启动线程 | `thread MyFunction()` | `docs/Modding/squirrel/async.md:17`；服务端示例 `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/ai/_ai_drone.gnut:67`、`ai/_ai_cloak_drone.gnut:72` | 【已验证】写法/服务端示例 |
+| 取得线程对象 | `newthread( Function )` | `docs/Modding/squirrel/async.md:24`；未找到服务端实际使用示例 | 【示例/未知】可写，但服务端行为未验证 |
+| 逐帧让出 | `WaitFrame()` | `docs/Modding/squirrel/async.md:52`；服务端示例 `ai/_ai_drone.gnut:646,672,882,1293,1357`、`ai/_ai_marvin_jobs.gnut:125,144,148` | 【已验证】大小写与服务端示例 |
+| 等待子线程 | `waitthread ChildFunction()` | `docs/Modding/squirrel/async.md:56`；服务端示例 `ai/_ai_cloak_drone.gnut:280`、`ai/_ai_drone.gnut:1068,1291` | 【已验证】服务端示例 |
+| 判断是否线程化 | `IsNewThread()` | `docs/Modding/squirrel/async.md:9`；服务端示例 `ai/_ai_drone.gnut:963` 的 `Assert( IsNewThread(), ... )` | 【已验证】 |
+| 线程结束清理 | `OnThreadEnd( callback )` | `docs/Modding/squirrel/async.md:73`；服务端示例 `ai/_ai_drone.gnut:265`、`ai/_ai_cloak_drone.gnut:333`、`ai/_ai_marvin_jobs.gnut:132` | 【已验证】正常结束/信号结束的清理示例 |
+| 主动停止（实体信号） | `entity.EndSignal( "SignalName" )` + 另一处 `entity.Signal( "SignalName" )` | `docs/Modding/squirrel/async.md` 的 Signals 段；服务端示例 `ai/_ai_drone.gnut:83-84`、`ai/_ai_cloak_drone.gnut:111-112` | 【已验证】模式示例 |
+| 主动停止（全局 flag） | `FlagEnd( "flag" )` | `docs/Modding/squirrel/async.md` 的 Flags 段；服务端示例 `ai/_ai_marvins.gnut:21` | 【已验证】服务端示例 |
+| 保持线程存活 | `WaitForever()` | 服务端示例 `ai/_ai_drone.gnut:1098`；常用于配合 `EndSignal` | 【示例】 |
+| 直接 kill 线程对象 | — | 未找到 `thread.kill`、`StopThread` 或其他直接终止示例 | 【未知】不要假定存在 |
+
+- `WaitFrame()` 表示等待一个游戏帧；**不能**把它等同固定 tick 或固定秒数。文档只说明等待单帧，没有给出固定帧长。
+- 文档明确建议无限循环使用 `wait`/逐帧让出，避免冻结：`docs/Modding/squirrel/async.md:54`。
+- `OnThreadEnd` 可用于正常结束、`EndSignal`/`FlagEnd` 结束后的清理；**未找到**未捕获异常是否也触发它的证据，异常清理行为记为未知。
+- 未找到 `thread.kill`/`StopThread` 的本地示例；主动停止应以 `EndSignal`/`FlagEnd` 等协作机制为主，不能假定可直接 kill。
+
+### 21.2 换图/VM 销毁清理
+
+- 【源码已验证】`ModScriptCallback` 含 `DestroyCallback`，注释为“called right before the vm is destroyed”：`launcher/primedev/mods/mod.h:33`。
+- 【源码已验证】`ServerCallback.Destroy` 会被解析：`launcher/primedev/mods/mod.cpp:294-300`。
+- 【源码已验证】`SquirrelManager::VMDestroyed()` 在销毁 VM 前调用所有已注册 mod 的 Destroy 回调：`launcher/primedev/squirrel/squirrel.cpp:223-242`。
+- 【源码已验证】`DestroyVMHook` 调用 `VMDestroyed()` 后再销毁 VM：`launcher/primedev/squirrel/squirrel.cpp:444-460`。
+- 【本机日志观察】已有任务 003 日志中可见多次 `SERVER CodeCallback_MapSpawn` 与 `DestroyVM SERVER` 交替出现；例如一份日志包含 4 次服务端 MapSpawn 和 4 次 DestroyVM，说明换图过程中存在 VM 销毁/重建。
+- 【源码推断】因此 `ServerCallback.Destroy` 可作为换图/销毁前的清理点；但“每次换图都必然触发、且所有线程资源都自动回收”未找到直接文档确认，仍属未知。
+- 当前脚手架只有 `ServerCallback.After`，未添加 `Destroy`；本轮未修改模组。
+
+### 21.3 服务端浮点输出与解析器兼容性
+
+服务端示例：
+
+- `printl( "\nTime " + Time() + " Ent " + ent )`：`R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/class/cplayer.nut:76`；默认浮点转字符串，精度/格式未在文档中说明。
+- `printt( "expired event:", ..., "time:", Time() - event.time )`：`ai/_grunt_chatter.gnut:360`。
+- `printt( "SniperLocationsInit() took ", Time() - time, " seconds to complete" )`：`mp/_sniper_spectres.nut:381`。
+- `format( "%.1f", timeTillNextUse )`：`ai/_ai_marvin_jobs.gnut:548`；固定 1 位小数。
+- `format( "%.2f", GetPlayerStatFloat(...) )`：`_items.nut:4591,4611`；固定 2 位小数。
+- `printt( "function ended at: " + Time() )`：`_codecallbacks_player_input.gnut:207`。
+
+仓库解析器要求（`tools/check_clock.py:8-9,41-64`）：
+
+- 行必须以 `PP_CLOCK_V1 ` 开头；否则 `parse_line` 返回 `None`。
+- JSON 字段集合必须严格为 `run`、`seq`、`time_raw`。
+- `run` 必须是非空字符串；`seq` 必须是 JSON 整数且非负；`time_raw` 必须是有限 JSON 数字。
+- 非有限常量、重复键、字符串形式的数字均被拒绝。
+
+可能不兼容处：
+
+1. **日志前缀**：本机 R-004-08 测试日志中，服务端 `printl` 行带有时间戳、`[SCRIPT SV]`、`[info]` 前缀（仅记录格式观察，未上传日志）；`parse_line` 要求标记位于行首，直接写日志会被忽略。需要单独的原始输出文件、无前缀通道，或在读取端明确剥离前缀；当前读取器没有剥离逻辑。
+2. **数字被格式化后精度降低**：`format("%.1f")`/`"%.2f"` 会固定小数位；如果用于 `time_raw`，会丢失原始精度。示例没有证明存在全精度输出方式。
+3. **字符串与数字**：`format`/字符串拼接产生字符串；若 JSON 中 `time_raw` 被引号包围，解析器拒绝。`seq` 若输出为 `0.0`（浮点形式）也会被拒绝，必须是整数字面量。
+4. **小数点/科学计数法**：解析器可用 Python JSON 解析科学计数法；但本地化逗号小数点或非标准 JSON 会失败。未找到服务端格式与 locale 关系的证据，记为未知。
+5. **`printl` 与 `printt` 的换行**：`printl` 示例是行输出；`printt` 的换行/分隔行为没有明确文档，读取器需要完整换行记录，不能依赖未验证的 `printt` 行为。
+6. **NaN/Infinity**：解析器拒绝非有限常量；若服务端输出 `nan`/`inf` 或非数字，整行无效。
+7. **JSON 序列化器**：未取得服务端 JSON 写入函数的浮点格式证据；`NS_WriteJSONFile` 等输出精度/键顺序/数字表示未知。
+
+- 不把 `WaitFrame` 的帧数换算为固定 tick 或固定秒数；时钟单位仍需另行验证。
+
+### 21.4 未知项与限制
+
+- 【未知】`thread` 对象的直接 kill/stop API；`newthread` 在服务端的实际可用性。
+- 【未知】未捕获异常是否触发 `OnThreadEnd`/`Destroy` 清理。
+- 【未知】每次换图是否必然销毁 VM、Destroy 回调的准确时序。
+- 【未知】Squirrel 默认浮点转字符串的精度、locale、指数形式；`NS_WriteJSONFile` 等 JSON 输出格式。
+- 本轮仅只读查阅安装脚本、已取得源码和文档；未联网检索、未修改模组/工具、未启动游戏或专服、未采集、未训练、未操作浏览器、未修改配置。
+- 仓库测试：**70/70 通过**；已提交模块 **62/62 通过**。
