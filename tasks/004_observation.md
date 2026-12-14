@@ -33,3 +33,11 @@
 - 仅发起一次系统 Windows PowerShell UAC；用户取消，系统返回“The operation was canceled by the user”。
 - 未执行查询、未获得脱敏 JSON 或任何策略数据；未重试、未改用其他方式。
 - 第二次一次性授权尝试记录为取消并结束；后续是否重新派发由 Codex 决定。
+
+## 2026-12-14 — 第三次尝试结果（R-004-29 指令 34）
+
+- 用户明确表示已返回并准备好授权；Codex 派发新的第三次一次性只读授权，不复用前两次。
+- 核验 d3da060 的唯一 PowerShell 代码块：10,147 字符，SHA256 与指定值一致。
+- 仅发起一次可见的系统 Windows PowerShell UAC，用户本人确认；查询执行完成，用户回传脱敏 JSON。
+- 结果：`query_state=incomplete`、`query_ok=false`；活动配置 `Public`；Domain/Private/Public 均启用、默认入站 `Block`；353 条已启用入站规则；Allow 中 `Possible=0`、`Unknown=5`、`NotRelevant=348`；Block 计数全为 0；缺口 `rule_field_unknown`。
+- 本次授权尝试记录为**执行完成但结果不完整**；不重试。5 条 Unknown 规则不能证明没有覆盖 UDP 37016 的允许规则，计数不证明隔离或可达性；实测继续暂停。

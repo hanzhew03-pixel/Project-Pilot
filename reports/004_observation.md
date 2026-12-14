@@ -1443,3 +1443,43 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 
 - 未安装、未改系统/游戏配置、未探测、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
 - 仅同步共用校验、质量摘要、测试、文档和脱敏交接。
+
+## 39. 第三次管理员只读查询（R-004-29 指令 34）
+
+### 39.1 授权与核验
+
+- 用户明确表示已返回并准备好授权；本次为新的第三次一次性只读授权，不复用前两次。
+- 领取指令 34（来源 `7d7df2e`），回执 `71766dd`；先确认本条尚未执行。
+- 仅使用 `d3da0607bf6e6bf582e7e274963a551f6500e808` 的 `docs/firewall_query_draft.md` 唯一 PowerShell 代码块。
+- 正文 LF、去首尾空白、UTF-8 无 BOM：**10,147** 字符；SHA256 **2fd1cda7faec92fd8336b5ee730c739e4f4612266f1267c2584f122229c0a595**。
+- 正文原样嵌入独立脚本块；块外仅固定提示和等待回车。完整启动命令 **27,671** 字符，余量 **5,096**。
+- 仅发起一次可见的系统 Windows PowerShell UAC；用户本人确认；父进程保持普通权限。管理员进程退出码 **0**。
+
+### 39.2 脱敏结果
+
+用户回传的 JSON 通过字段与枚举检查，未含规则名、路径、地址、账号或异常原文：
+
+- `query_ok`: `false`
+- `query_state`: `incomplete`
+- `active_profiles`: `["Public"]`
+- `profiles`: Domain、Private、Public 均为 `enabled=Enabled`、`default_inbound=Block`
+- `enabled_inbound_rules`: **353**
+- `allow`: `possible=0`、`unknown=5`、`not_relevant=348`（合计 353）
+- `block`: `possible=0`、`unknown=0`、`not_relevant=0`
+- `gaps`: `["rule_field_unknown"]`
+- `notes`: `["Candidates only; not reachability."]`
+
+### 39.3 解释与缺口
+
+- 348 条 Allow 规则被明确排除；5 条 Allow 规则存在无法完整分类的字段，因此本次结果标记为 `incomplete`。
+- `possible=0` 只表示没有规则满足当前候选口径；**不能**据此证明没有允许规则覆盖 UDP 37016。
+- 本次返回的 353 条已启用入站规则中，Block 分类计数为 0；这不覆盖已禁用规则或其他策略存储。
+- 三个配置文件均启用且默认入站为 `Block`，但存在 5 条未知 Allow 规则；不能据此证明端口实际关闭、仅回环或可达。
+- 计数只是策略候选，不是网络可达性、回环隔离或历史状态证明；实测继续暂停。
+- 本次授权尝试记录为**执行完成但结果不完整**；不重试、不改用其他方式。
+
+### 39.4 结果
+
+- 本次未改代码；仓库测试保持 13 个跟踪模块 **154/154**，discover **162/162**。
+- 未读取原始规则或真实日志；未写临时结果文件、未读剪贴板。
+- 未修改系统、防火墙或配置，未探测、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
