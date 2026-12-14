@@ -14,7 +14,7 @@ STATUS = BOX + "STATUS.json"
 INBOX = BOX + "TO_DEEPSEEK.md"
 OUTBOX = BOX + "TO_CODEX.md"
 REQUEST = r"[A-Z][A-Z0-9-]{0,47}"
-DELAYS = range(300, 1801, 300)
+DELAYS = range(120, 1801, 120)
 
 
 class Stop(Exception):
@@ -33,7 +33,7 @@ def read(commit, path):
     return git("show", f"{commit}:{path}")
 
 
-def inspect(request):
+def inspect(request, cache=None):
     git("fetch", "--quiet", "--no-tags", "origin",
         "refs/heads/main:refs/remotes/origin/main", timeout=20)
     tip = git("rev-parse", "refs/remotes/origin/main").strip()
@@ -44,6 +44,11 @@ def inspect(request):
         raise Stop("请求已切换，停止旧轮询")
     if status.get("state") != "waiting":
         raise Stop("当前请求不在等待中，请检查已有回执")
+    # 回复只改正文，不能仅凭 STATUS 未变就跳过新指令。
+    if cache is not None:
+        key = (request, status["received"], git("rev-parse", f"{tip}:{INBOX}").strip())
+        if cache.get("seen") == key:
+            return None
     body = read(tip, INBOX)
     header, _, message = body.partition("\n")
     match = re.fullmatch(r"# ([1-9][0-9]{0,8}) (" + REQUEST + ")", header)
@@ -51,6 +56,8 @@ def inspect(request):
         raise Stop("指令为空或格式错误")
     seq = int(match[1])
     if seq <= status["received"]:
+        if cache is not None:
+            cache["seen"] = key
         return None
     if match[2] != request or seq != status["received"] + 1:
         raise Stop("指令与请求不匹配或编号跳跃")
@@ -60,14 +67,15 @@ def inspect(request):
 def poll(request, once=False):
     start = time.monotonic()
     failures = 0
+    cache = {}
     if not once:
-        print("已开始等待，首次检查在 5 分钟后，最多检查 6 次。", flush=True)
+        print(f"已开始等待，每 {DELAYS.step // 60} 分钟检查一次，最多 {len(DELAYS)} 次。", flush=True)
     for index, offset in enumerate([0] if once else DELAYS, 1):
         time.sleep(max(0, start + offset - time.monotonic()))
         if not once:
             print(f"第 {offset // 60} 分钟，检查信箱 {index}/{len(DELAYS)}", flush=True)
         try:
-            result = inspect(request)
+            result = inspect(request) if once else inspect(request, cache)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             failures += 1
             print("本次 Git 查询失败。", flush=True)

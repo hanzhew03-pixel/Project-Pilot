@@ -73,16 +73,16 @@ class MailboxTests(unittest.TestCase):
         with patch.object(box.time, "monotonic", lambda: clock[-1]), \
              patch.object(box.time, "sleep", lambda delay: clock.append(clock[-1]+delay)):
             self.assertEqual(box.poll("T-1"), 1)
-        self.assertEqual(clock[1:], [300, 600, 900, 1200, 1500, 1800])
-        self.assertEqual(inspect.call_count, 6)
+        self.assertEqual(clock[1:], list(range(120, 1801, 120)))
+        self.assertEqual(inspect.call_count, 15)
 
     def test_reply_stops_wait_even_at_last_check(self):
-        for attempt in (1, 2, 3, 6):
+        for attempt in (1, 2, 3, 15):
             with self.subTest(attempt=attempt):
                 clock = [0.0]
                 checks = []
 
-                def inspect(request):
+                def inspect(request, cache):
                     checks.append(clock[0])
                     clock[0] += 7.5  # Git 耗时不应累积到下个检查点
                     if len(checks) == attempt:
@@ -97,7 +97,7 @@ class MailboxTests(unittest.TestCase):
                     self.assertEqual(box.poll("T-1"), 0)
                 self.assertEqual(len(checks), attempt)
                 for index, timestamp in enumerate(checks, 1):
-                    self.assertAlmostEqual(timestamp, index * 300 + 0.05)
+                    self.assertAlmostEqual(timestamp, index * 120 + 0.05)
 
     @patch("tools.mailbox.time.sleep")
     @patch("tools.mailbox.inspect", return_value=None)
@@ -112,3 +112,18 @@ class MailboxTests(unittest.TestCase):
         inspect.side_effect = [subprocess.TimeoutExpired("git", 20), ("abc", {}, "ok")]
         self.assertEqual(box.poll("T-1"), 0)
         self.assertEqual(inspect.call_count, 2)
+
+    def test_status_first_and_reply_without_status_change(self):
+        self.publish("# 1 T-1\nold", received=1)
+        cache = {}
+        with patch.object(box, "read", wraps=box.read) as read:
+            self.assertIsNone(box.inspect("T-1", cache))
+            self.assertIsNone(box.inspect("T-1", cache))
+            self.publish("# 2 T-1\nnew", received=1)
+            self.assertIn("new", box.inspect("T-1", cache)[2])
+            self.publish("# 2 T-1\nnew", received=2, request="T-2")
+            with self.assertRaises(box.Stop):
+                box.inspect("T-1", cache)
+            self.assertEqual([call.args[1] for call in read.call_args_list], [
+                box.STATUS, box.INBOX, box.STATUS, box.STATUS, box.INBOX, box.STATUS,
+            ])
