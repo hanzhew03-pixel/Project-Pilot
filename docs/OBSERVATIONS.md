@@ -18,6 +18,17 @@
 
 在项目根目录执行 `python tools/check_observations.py logs/demo.jsonl`。退出码 0 表示格式、序号与时间顺序合格，1 表示数据无效，2 表示文件读取或命令参数问题。输出含样本数、端、时间跨度、疑似落地次数和缺失计数。相邻样本从明确离地变为接地才计一次候选落地。事件仍需回调或人工记录验证。采样频率未定，连续序号无法排除采样器卡顿或文件末尾截断。不同端时钟未对齐前，不按序号或游戏秒数直接合并。
 
+## 质量摘要接口（离线）
+
+`tools/observation_quality.py` 提供内存函数 `summarize_quality(lines)`，不读取文件、不提供 CLI。它与 `check` 的差异：
+
+- `check` 仍要求至少两条样本；质量摘要允许单样本，单样本的间隔最小值/中位数/最大值均为 `None`。
+- 两者共用逐行校验：格式、序号连续、单会话单端、时间严格递增；错误只带行号和固定说明，不回显内容。
+- 相邻 `time_s` 差和总跨度必须有限且严格为正；混合整数/浮点等导致差值无法可靠表示时拒绝，不自动补值。
+- 摘要单遍累计缺失、状态转移和计数，只为精确中位数保留间隔列表，不缓存完整轨迹。
+- 输出含样本数、端、相邻时间差的最小/中位/最大值、五个可空字段各自最长连续缺失、落地和墙跑开始/结束候选、`jump_pressed=True` 样本数。
+- 不输出会话名、轨迹、原始行或账号信息；不假设固定帧率，不推断漏样，不把按下当作实际起跳。
+
 ## 接口证据
 
 2026-12-14 核对 Northstar v1.31.16 [官方脚本](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.Custom/mod/scripts/vscripts/rodeo/_rodeo_titan.gnut)。第 426–427 行调用 GetInputAxisRight 和 GetInputAxisForward，第 619、1414 行使用 GetOrigin 和 GetVelocity，第 2294 行在条件中使用 Time、IsOnGround 和 IsWallRunning。仅确认这些调用在该脚本中出现。普通铁驭在客户端与服务器的实际可用性、时间精度、跳跃事件和输入语义均待验证。当前工具不启动游戏，不验证连接安全，不改变游戏行为。

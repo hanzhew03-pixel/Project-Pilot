@@ -51,32 +51,55 @@ def parse(line):
     return row
 
 
-def check(lines):
+def iter_validated(lines):
+    """逐行校验并产出单会话单端记录；错误只带行号和固定说明。"""
     previous = None
-    missing = Counter()
-    landings = 0
     for index, line in enumerate(lines):
         try:
             row = parse(line)
-            if row["seq"] != index:
-                raise ValueError("序号缺失、重复或乱序")
-            if previous is not None:
-                if any(row[k] != previous[k] for k in ("source", "session")):
-                    raise ValueError("混入其他会话或采样端")
-                if row["time_s"] <= previous["time_s"]:
-                    raise ValueError("游戏时间倒退或重复")
-                if previous["grounded"] is False and row["grounded"] is True:
-                    landings += 1
-            else:
-                start = row["time_s"]
-            missing.update(k for k in (*FLAGS, *AXES) if row[k] is None)
-            previous = row
-        except ValueError as error:
-            raise ValueError(f"第 {index + 1} 行：{error}") from None
-    if previous is None or previous["seq"] == 0:
+        except (ValueError, TypeError, OverflowError, RecursionError):
+            raise ValueError(f"第 {index + 1} 行：格式或字段值无效") from None
+        if row["seq"] != index:
+            raise ValueError(f"第 {index + 1} 行：序号缺失、重复或乱序")
+        if previous is not None:
+            if any(row[k] != previous[k] for k in ("source", "session")):
+                raise ValueError(f"第 {index + 1} 行：混入其他会话或采样端")
+            if row["time_s"] <= previous["time_s"]:
+                raise ValueError(f"第 {index + 1} 行：游戏时间倒退或重复")
+            delta = row["time_s"] - previous["time_s"]
+            if not math.isfinite(delta) or delta <= 0:
+                raise ValueError(
+                    f"第 {index + 1} 行：时间间隔无法可靠表示"
+                )
+        yield row
+        previous = row
+
+
+def validated_span(first, last):
+    span = last["time_s"] - first["time_s"]
+    if not math.isfinite(span) or span <= 0:
+        raise ValueError("时间跨度无法可靠表示")
+    return span
+
+
+def check(lines):
+    previous = None
+    first = None
+    count = 0
+    missing = Counter()
+    landings = 0
+    for row in iter_validated(lines):
+        if first is None:
+            first = row
+        elif previous["grounded"] is False and row["grounded"] is True:
+            landings += 1
+        missing.update(k for k in (*FLAGS, *AXES) if row[k] is None)
+        previous = row
+        count += 1
+    if previous is None or count < 2:
         raise ValueError("至少需要两条样本")
-    return {"samples": previous["seq"] + 1, "source": previous["source"],
-            "duration_s": previous["time_s"] - start,
+    return {"samples": count, "source": previous["source"],
+            "duration_s": validated_span(first, previous),
             "landing_candidates": landings, "missing": dict(missing)}
 
 

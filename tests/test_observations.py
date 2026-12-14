@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from tools.check_observations import check
+from tools.check_observations import check, validated_span
 
 
 def sample(i, **changes):
@@ -40,3 +40,23 @@ class ObservationTests(unittest.TestCase):
                      [sample(0), '{"seq":1,' + sample(1)[1:]]]:
             with self.assertRaises(ValueError):
                 check(rows)
+
+    def test_unreliable_interval_and_span_rejected(self):
+        lines = [
+            sample(0, time_s=9007199254740992.0),
+            sample(1, time_s=9007199254740993),
+        ]
+        with self.assertRaisesRegex(ValueError, "时间间隔无法可靠表示"):
+            check(lines)
+        with self.assertRaisesRegex(ValueError, "时间跨度无法可靠表示"):
+            validated_span(
+                {"time_s": 9007199254740992.0},
+                {"time_s": 9007199254740993},
+            )
+
+    def test_large_integer_interval_is_representable(self):
+        report = check([
+            sample(0, time_s=9007199254740992),
+            sample(1, time_s=9007199254740994),
+        ])
+        self.assertEqual(report["duration_s"], 2)

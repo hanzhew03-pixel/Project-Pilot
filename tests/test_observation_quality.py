@@ -79,6 +79,69 @@ class ObservationQualityTests(unittest.TestCase):
         self.assertEqual(report["wall_run_end_candidates"], 0)
         self.assertEqual(report["jump_pressed_true_samples"], 0)
 
+    def test_unreliable_mixed_precision_interval_rejected(self):
+        lines = [
+            sample(0, time_s=9007199254740992.0),
+            sample(1, time_s=9007199254740993),
+        ]
+        for function in (summarize_quality, check):
+            with self.subTest(function=function.__name__):
+                with self.assertRaisesRegex(
+                    ValueError, "时间间隔无法可靠表示"
+                ) as context:
+                    function(lines)
+                self.assertNotIn("9007199254740992", str(context.exception))
+                self.assertNotIn("9007199254740993", str(context.exception))
+
+    def test_large_integer_interval_is_representable(self):
+        lines = [
+            sample(0, time_s=9007199254740992),
+            sample(1, time_s=9007199254740994),
+        ]
+        report = summarize_quality(lines)
+        self.assertEqual(report["time_delta_s"]["min"], 2)
+        self.assertEqual(report["time_delta_s"]["median"], 2)
+        self.assertEqual(report["time_delta_s"]["max"], 2)
+        self.assertEqual(check(lines)["duration_s"], 2)
+
+    def test_one_shot_iterator(self):
+        lines = (
+            sample(i, grounded=(i % 2 == 0))
+            for i in range(3)
+        )
+        report = summarize_quality(lines)
+        self.assertEqual(report["samples"], 3)
+        self.assertEqual(report["landing_candidates"], 1)
+
+    def test_single_sample_quality_allows_but_check_requires_two(self):
+        line = sample(0)
+        report = summarize_quality([line])
+        self.assertEqual(report["samples"], 1)
+        self.assertEqual(
+            report["time_delta_s"],
+            {"min": None, "median": None, "max": None},
+        )
+        with self.assertRaisesRegex(ValueError, "至少需要两条样本"):
+            check([line])
+
+    def test_validation_errors_match_check(self):
+        cases = (
+            [sample(0), sample(2)],
+            [sample(0), sample(1, time_s=0.0)],
+            [sample(0), sample(1, source="client")],
+            [sample(0), sample(1, session="other")],
+            [sample(0), sample(1, forward=True)],
+        )
+        for lines in cases:
+            with self.subTest(lines=lines):
+                with self.assertRaises(ValueError) as expected:
+                    check(lines)
+                with self.assertRaises(ValueError) as actual:
+                    summarize_quality(lines)
+                self.assertEqual(
+                    str(expected.exception), str(actual.exception)
+                )
+
     def test_static_uniform_and_whole_missing(self):
         lines = [
             sample(0, jump_pressed=None),
