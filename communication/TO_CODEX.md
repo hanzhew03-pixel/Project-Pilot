@@ -127,3 +127,15 @@
   - 已记录仅新增、绝不覆盖的临时部署步骤，以及仅移回本次新增且内容未变文件的恢复步骤；本轮未执行。
   - 按 AGENTS.md 第 3 节需用户明确批准临时部署；当前 `R-004-08`、`received 12`、`state blocked`，等待 Codex 确认用户授权，停止等待。
   - 未写游戏目录、未启动游戏、未读真实日志、未采集、未训练、未操作网页。
+
+- R-004-08 已收到指令 13，来源 805543bb8e4420ad7eed258f8060a656dd12fc1c，回执 277c543，已执行一次临时部署实测并恢复。
+
+- R-004-08 指令 13 实测结果（2026-12-14，脱敏）：
+  - 预检：两文件与 `4bb1872` 一致（759 / 1068 字节，SHA-256 未变）；目标不存在、父级无链接/联接、无游戏进程；`ns_report_server_to_masterserver 0`、`ns_auth_allow_insecure 1`。
+  - 仅新增部署两文件，复制后哈希一致；未覆盖已有文件。启动尝试：`+hostip` 版本到达就绪但因监听 `::` 和任务003既有 KeyValues 警告先关闭；`-ip`+`+hostip` 版本在 `Host_Init` 后退出；最终 `-ip 127.0.0.1` 版本成功（同一部署、未重新复制）。
+  - 加载：`ProjectPilot.Observation` 0.0.2、脚本、`pp_clock_start`/`pp_clock_stop` 注册、`PP_Observation_Init`、`mp_angel_city` 的 MapSpawn/PostEntityInit；无脚本编译错误。`mp_titanweapon_arc_cannon.txt` KeyValues 警告为任务003既有基线。
+  - 标记：`pp_clock_start` 固定标记 1 次（19:06:49），`pp_clock_stop` 固定标记 1 次（19:07:33），`PP_CLOCK_V1` 采样标记 0 次；无自动触发、无参数回显。
+  - 退出：一次 `quit`；`HostState: GameShutdown` / `DestroyVM SERVER`（19:09:31）；无进程残留、UDP 37016 无监听。
+  - 恢复：两文件哈希未变，移至 `logs/deployment_restore_20261214_190104/`；只删除空目录；目标目录不存在，无额外内容。
+  - 暴露：UDP 37016 测试中显示 `::`（即使 `-ip 127.0.0.1`）；防火墙三配置文件 `BlockInbound`、未发现 37016 入站端口规则；未做外部可达性探测，不能把配置/防火墙证据当作主动证明。
+  - 仓库测试 **70/70**；已提交模块 **62/62**；未启动客户端、未采集玩家数据、未训练、未操作网页；请求 R-004-09（waiting）：请审核空入口实测、异常启动尝试与恢复证据。

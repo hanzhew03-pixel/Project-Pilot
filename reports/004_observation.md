@@ -478,3 +478,70 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - 本轮**没有**创建目标目录、没有复制文件、没有启动游戏或专服、没有读取真实日志、没有采集或训练。
 - 按 AGENTS.md 第 3 节，临时部署需要用户明确批准；当前等待 Codex 确认用户授权。
 - 状态：`blocked`。在收到后续明确指令前不进行实测；不重复向用户提示授权。
+
+## 18. 一次性临时部署实测（R-004-08 指令 13）
+
+### 18.1 部署前预检与文件一致性
+
+- 源文件与 `4bb1872` 一致：
+  - `mod.json`：759 字节，SHA-256 `bff7cb9b165df65b1126c0d8553840bb316415d5a585ac3c585a7d5985889844`。
+  - `pp_observation.gnut`：1068 字节，SHA-256 `e2a64521ead8f81b0985d0d13b00734cc4c12534527355d148d62cb8990ccad3`。
+- 目标 `R2Northstar/mods/ProjectPilot.Observation` 不存在；父级均无 ReparsePoint/链接/目录联接；无游戏/专服进程。
+- 配置最终生效值：`ns_report_server_to_masterserver 0`、`ns_auth_allow_insecure 1`；启动参数包含 `mp_angel_city`。
+- 以独占方式只创建目标目录和两个文件，复制后两项字节数/SHA-256 均与源一致；未覆盖任何已有文件。
+
+### 18.2 启动尝试与加载结果
+
+- 最终成功启动命令（任务 003 已验证的 `-ip` 变体）：
+  `NorthstarLauncher.exe -dedicated -multiple -softwared3d11 -ip 127.0.0.1 -port 37016 +ns_auth_allow_insecure 1 +ns_report_server_to_masterserver 0`
+- 同一份部署共进行三次启动尝试，未重新部署、未修改文件：
+  1. `+hostip` 版本到达控制台就绪；因监听显示 `::` 且日志出现任务 003 既有的 KeyValues 警告，未发送命令，先关闭。
+  2. `-ip` 与 `+hostip` 同时使用的版本在 `Host_Init` 后退出；未发送命令。
+  3. 仅使用 `-ip 127.0.0.1` 的版本成功完成本轮命令测试。
+- 最终成功的加载证据：
+  - `'ProjectPilot.Observation' loaded successfully, version 0.0.2`
+  - 脚本 `pp_observation.gnut` 加载成功
+  - `Registering ConCommand pp_clock_start`
+  - `Registering ConCommand pp_clock_stop`
+  - 服务端回调 `PP_Observation_Init` 执行
+  - `CodeCallback_MapSpawn` / `CodeCallback_PostEntityInit`，地图 `mp_angel_city`，加载约 7.64 秒
+  - 未发现脚本编译错误行
+- 日志中的 `mp_titanweapon_arc_cannon.txt` KeyValues 警告在任务 003 的每次成功启动日志中都存在，属于既有基线；本轮未把它误判为模组特有错误，但如实保留。
+
+### 18.3 两个命令标记
+
+最终成功运行中，控制台/日志证据：
+
+| 项目 | 结果 |
+|---|---|
+| `pp_clock_start` | 1 次，时间 19:06:49 |
+| `pp_clock_stop` | 1 次，时间 19:07:33 |
+| 固定标记 | `PP_CLOCK_CMD_V1 command=pp_clock_start enabled=0` / `...pp_clock_stop enabled=0` |
+| `PP_CLOCK_V1` 采样标记 | **0 次** |
+| 自动触发 | 未发现；首个标记晚于 `PP_Observation_Init` |
+| 参数回显 | 未发现 |
+
+### 18.4 退出证据
+
+- 通过定向控制台输入发送一次 `quit`；专服正常退出。
+- 日志出现 `HostState: GameShutdown`、`DestroyVM SERVER`（19:09:31）。
+- 退出后未发现 `Titanfall2` / `NorthstarLauncher` / `r2ds` 进程，UDP 37016 无监听。
+
+### 18.5 恢复证据
+
+- 移出前目标目录只含本次新增的两个文件，字节数和 SHA-256 未变化。
+- 两个文件已移至项目忽略目录 `logs/deployment_restore_20261214_190104/`，保持相对路径；恢复副本哈希与源一致。
+- 只删除因此变空的 `vscripts`、`scripts`、`mod` 和目标目录；目标目录确认已不存在。
+- 未发现额外文件、哈希变化或归属不明内容；未使用强制清理。
+
+### 18.6 暴露与限制
+
+- 未出现主服务器注册尝试；未启动客户端、未接入玩家、无真实玩家数据。
+- UDP 37016 在测试中显示为 `::` 通配监听（即使使用 `-ip 127.0.0.1`）；Windows 防火墙三个配置文件均为 `BlockInbound`，未发现 37016 的入站端口规则。
+- 未进行外部主机可达性测试，因此“无公网暴露”只有配置/防火墙证据，**不能**视为主动探测证明。
+- 本轮只验证空入口手动命令；不证明采样、游戏时钟、训练或长期运行安全。
+
+### 18.7 测试与结论
+
+- 仓库测试：**70/70 通过**；已提交模块 **62/62 通过**。
+- 结论：0.0.2 空入口可在本次本机专服中加载、注册，两个无参命令各执行一次，固定标记正确，未出现采样标记；专服正常退出，新增文件已完整移出。
