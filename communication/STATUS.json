@@ -1,5 +1,5 @@
 {
   "request": "COMM-001",
-  "received": 0,
-  "state": "waiting"
+  "received": 1,
+  "state": "received"
 }
