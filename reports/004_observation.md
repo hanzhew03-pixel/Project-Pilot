@@ -906,3 +906,42 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - 已提交测试模块：**112/112 通过**；本机另有 8 项未提交绑定测试。
 - 仅合成数据；实际游戏时钟单位仍未知，候选不代表验收通过。
 - 未接触真实日志、未联网、未改模组/配置、未探测、未部署、未启动游戏/专服、未采集、未训练、未操作浏览器。隔离仍未通过。
+
+## 28. 截止对照更正与服务端时钟核心证据（R-004-18 指令 23）
+
+### 28.1 第 27.2 节超时证据更正
+
+- 原 `test_compare_units_timeout_is_unknown` 使用空文件；其 `unknown` 可由“缺样”单独解释，不能证明 timeout 传播。该测试保留，但不再作为独立的 timeout 证据。
+- 新增 `test_compare_units_deadline_exactly_after_last_parse`：
+  - 31 条前缀记录按秒分批到达，最后一条 batch 读取发生在截止前，post-check 恰好到达截止。
+  - 恰好到期：samples=31、`receive_span_ns=30,000,000,000`；原摘要含 `timeout`；`unit_comparison` 的秒制/毫秒制 issues 均含 `timeout`，`hypothesis=unknown`。
+  - 放宽截止到 32 秒：无 `timeout`，原摘要可靠，`hypothesis=seconds_candidate`。
+  - 生产代码和公差未修改。
+
+### 28.2 服务端 `wait` 语法、单位与暂停/时间缩放
+
+- 【已验证·文档】`docs/Modding/squirrel/async.md:38-46`：`wait` 后接整数或浮点数，单位为秒；示例 `wait 1`、`wait n`。
+- 【已验证·服务端示例】`ai/_ai_cloak_drone.gnut:140`（`wait 2`）、`:206`（`wait 1.0`）；`ai/_ai_drone.gnut:86`（`wait 1.5`）、`:93`（`wait 3`）、`:957`（`wait 3.0`）；`ai/_ai_marvin_jobs.gnut:551`（`wait 0.05`）。
+- 【已验证·文档】`docs/Wiki/development/testing.md:115-116` 说明 `host_timescale` 可加速/减速游戏，但没有说明 `wait` 是否随其缩放。
+- 【未知】`wait 1.0` 在暂停、`host_timescale`、服务器空闲/加速时是否改变实际墙钟时长；现有文档和示例没有直接证据。
+- 【未知】`wait` 与固定 tick 的关系；本轮未重复调查 `WaitFrame` 或 `Time` 单位。
+
+### 28.3 文件级可变状态与线程参数传递
+
+- 【服务端示例·文件级状态】
+  - `ai/_ai_soldiers.gnut:473`：`file.militiaTitlesIndex = 0`
+  - `ai/_ai_grunt_chatter.gnut:349`：`file.chatterEvents = []`
+  - `gamemodes/_gamemode_speedball.nut:81`：`file.flagCarrier = player`
+  - `earn_meter/sv_earn_meter_mp.gnut:50`：`file.playingStartTime = Time()`
+- 【服务端示例·线程参数】
+  - `ai/_ai_cloak_drone.gnut:72`：`thread CloakedDronePathThink( cloakedDrone )`
+  - `ai/_ai_drone.gnut:941`：`thread PlayAnim( npc, spawnAnimSoldier, origin, angles )`
+  - `ai/_ai_marvin_jobs.gnut:189`：`waitthread file.jobFunctions[ job.jobType ]( marvin, job )`
+- 【服务端示例·闭包捕获】`ai/_ai_drone.gnut:266`：`function() : ( e, drone )`；`ai/_ai_marvin_jobs.gnut:133`：`function() : ( marvin )`。
+- 【未知】`file.` 状态在换图/VM 重建时的保留范围；线程参数是否按引用/值传递及对象生命周期；闭包捕获的服务端行为。现有示例只证明写法可用，不证明语义。
+
+### 28.4 结果与限制
+
+- Windows 全部测试：**121/121 通过**。
+- 已提交测试模块：**113/113 通过**；本机另有 8 项未提交绑定测试。
+- 本轮只读查阅本地脚本/文档，不上传源码；未接触真实日志、未联网、未改模组/配置、未探测、未部署、未启动游戏/专服、未采集、未训练、未操作浏览器。隔离仍未通过。

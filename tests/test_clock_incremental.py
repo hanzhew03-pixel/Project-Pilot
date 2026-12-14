@@ -72,6 +72,14 @@ class Driver:
             os.truncate(self.path, value)
 
 
+class SequenceClock:
+    def __init__(self, values):
+        self.values = iter(values)
+
+    def __call__(self):
+        return next(self.values)
+
+
 class WarpClock:
     def __init__(self):
         self.now_ns = 0
@@ -241,6 +249,63 @@ class IncrementalClockTests(unittest.TestCase):
                         "raw_interval_out_of_tolerance", summary["issues"]
                     )
                 else:
+                    self.assertTrue(summary["reliable"])
+
+    def test_compare_units_deadline_exactly_after_last_parse(self):
+        # 31 条每秒到达；最后一条 batch 在截止前，post-check 恰好到截止。
+        times = [0, 0, 0]
+        for second in range(1, 31):
+            times.extend([second * 1_000_000_000] * 3)
+        times.extend([
+            30_999_000_000,
+            31_000_000_000,
+            31_500_000_000,
+        ])
+
+        cases = (
+            (31.5, "unknown", True),
+            (32.0, "seconds_candidate", False),
+        )
+        for timeout_s, expected_hypothesis, expect_timeout in cases:
+            with self.subTest(timeout_s=timeout_s):
+                path = self.make_synthetic_file()
+                lines = [
+                    server_line_bytes("deadline", seq)
+                    for seq in range(31)
+                ]
+                pending = list(lines)
+
+                def sleep(seconds):
+                    if pending:
+                        with open(path, "ab") as stream:
+                            stream.write(pending.pop(0))
+                            stream.flush()
+
+                summary = read_incremental_clock(
+                    path, "deadline", clock=SequenceClock(times),
+                    sleep=sleep, timeout_s=timeout_s, poll_s=0.01,
+                    server_prefix=True, compare_units=True,
+                )
+                self.assertEqual(summary["samples"], 31)
+                self.assertEqual(
+                    summary["receive_span_ns"], 30_000_000_000
+                )
+                self.assertEqual(
+                    summary["unit_comparison"]["hypothesis"],
+                    expected_hypothesis,
+                )
+                if expect_timeout:
+                    self.assertIn("timeout", summary["issues"])
+                    self.assertIn(
+                        "timeout", summary["unit_comparison"]["seconds"]["issues"]
+                    )
+                    self.assertIn(
+                        "timeout",
+                        summary["unit_comparison"]["milliseconds"]["issues"],
+                    )
+                    self.assertFalse(summary["reliable"])
+                else:
+                    self.assertNotIn("timeout", summary["issues"])
                     self.assertTrue(summary["reliable"])
 
     def test_compare_units_bad_line_is_unknown(self):

@@ -232,3 +232,13 @@
   - Windows 全部 **120/120**；已提交模块 **112/112**；8 项本机额外绑定测试未提交。
   - 未接触真实日志、未联网、未探测、未部署/启动/采集/训练/操作浏览器；隔离仍未通过。
   - 请求 R-004-18（waiting）：请审核可选单位对照、上游问题保留与 unknown 路径。
+
+- R-004-18 已收到指令 23，来源 07eb3911397090f637e45f85ee663273c5a10519，回执 5870148，已完成离线核查。
+
+- R-004-18 指令 23 结果（2026-12-14，仅合成数据/本地文档）：
+  - 新增 `test_compare_units_deadline_exactly_after_last_parse`：31 条按秒到达，末条 batch 在截止前、post-check 恰好到期；samples=31、跨度 30 秒，原摘要和两组假设均含 timeout、unknown；放宽到 32 秒得到 seconds_candidate。空文件测试保留但不再作为独立 timeout 证据。
+  - `wait`：文档 `async.md:38-46` 秒单位；服务端示例 `_ai_cloak_drone.gnut:140,206`、`_ai_drone.gnut:86,93` 等。暂停/`host_timescale` 对 wait 的影响未找到证据，记未知；未重复调查 WaitFrame/Time。
+  - 文件级状态示例：`_ai_soldiers.gnut:473`、`_ai_grunt_chatter.gnut:349`、`_gamemode_speedball.nut:81`、`sv_earn_meter_mp.gnut:50`；线程参数示例：`_ai_cloak_drone.gnut:72`、`_ai_drone.gnut:941`、`_ai_marvin_jobs.gnut:189`；闭包示例：`_ai_drone.gnut:266`、`_ai_marvin_jobs.gnut:133`。生命周期/传参/闭包语义未知。
+  - Windows 全部 **121/121**；已提交模块 **113/113**；8 项本机额外绑定测试未提交。
+  - 未接触真实日志、未联网、未改模组/配置、未探测、未部署/启动/采集/训练/操作浏览器；隔离仍未通过。
+  - 请求 R-004-19（waiting）：请审核截止对照更正与 wait/文件状态/线程参数证据。
