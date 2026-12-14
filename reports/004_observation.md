@@ -152,7 +152,65 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - 若未来部署：服务器停止后，将 `ProjectPilot.Observation` 放入 `R2Northstar/mods`，重启服务器；停用时移除该目录并重启，不需要修改游戏配置文件。
 - 本轮未部署；不需要停止任何游戏进程。
 
-## 9. 证据路径
+## 9. 时钟对照工具（离线）
+
+- 新工具：`tools/check_clock.py`
+- 新测试：`tests/test_clock_diagnostics.py`
+- 诊断行格式：`PP_CLOCK_V1 ` 后跟 JSON 对象，严格字段：
+  - `run`：匿名批次名
+  - `seq`：从 0 连续
+  - `time_raw`：有限原始数值
+- 读取端为每条记录附加独立的 `time.monotonic_ns()` 接收时刻；`read_records()` 支持注入模拟时钟。
+- 解析（`parse_line`）与统计（`analyze`）分离；只处理 `--run` 指定批次，不保存或回显原始行、路径。
+- 输出：`raw_increment`、`receive_span_ns`、`ratio_raw_per_second`；**不输出 `time_s`，不自动换算引擎单位**。
+
+### 9.1 注入时钟的合成验证
+
+| 样例 | 样本 | 原始增量 | 接收跨度 | 比值 |
+|---|---|---|---|---|
+| 秒制 (`0..30`) | 31 | 30 | 30,000,000,000 ns | 1.0 raw/s |
+| 毫秒制 (`0..30000`) | 31 | 30000 | 30,000,000,000 ns | 1000.0 raw/s |
+
+测试中使用模拟时钟逐条递增 1 秒，因此比值只验证工具计算，不代表引擎真实单位。
+
+### 9.2 真实 CLI 读取合成文件
+
+- 秒制/毫秒制 CLI 均得到 `samples=31`、`raw_increment=30/30000`。
+- 但本机读取 31 行过快，`receive_span_ns=0`，被标记为 `receive_batched_or_zero_interval`，`reliable=false`，比值 `null`。
+- 这是日志缓冲/批量到达限制，正好说明**接收时间不能单独证明引擎单位**。
+
+### 9.3 边界测试
+
+测试覆盖并通过：乱序、重复、丢行、时间回退、重复原始时间、非有限值、日志批量到达、数据不足、截断/无效 JSON；异常时 `reliable=false` 并给出 issue。测试不访问游戏或真实日志。
+
+## 10. 身份区分与独立测试配置
+
+### 10.1 铁驭 / 泰坦 / 观战者
+
+- 官方 Entities 文档列出 `IsTitan()`、`IsPlayer()`、`GetPlayerClass()`：
+  - https://docs.northstar.tf/Modding/reference/respawn/entities/
+- 已安装脚本示例：
+  - `R2Northstar/mods/Northstar.Client/mod/scripts/vscripts/client/cl_player.gnut:1633`：`player.GetPlayerClass() != "spectator"`
+  - 同文件 `:204`：`player.GetPlayerClass() == level.pilotClass`
+  - `cl_weapon_status.gnut:180`：`GetLocalViewPlayer().IsTitan()`
+  - `cl_damage_indicator.gnut:340`：`IsPlayer()` 与 `IsTitan()` 分支
+- **限制**：未找到服务端“仅铁驭”可靠判定的单一示例；`GetPlayerArray()` 数量 + `IsAlive()` 不能证明铁驭身份。观战者可用 `GetPlayerClass()=="spectator"` 的客户端示例，但服务端一致性未验证。
+- 建议：服务器采样核心必须组合 `IsPlayer`、`IsTitan`、`GetPlayerClass`、`IsAlive`，并由外部上下文（专服进程、地图、唯一客户端）确认；不得仅凭玩家数判定。
+
+### 10.2 游戏目录外独立测试配置
+
+- 官方 Advanced Options 文档说明 profile 文件夹位于 Titanfall2 目录中，使用 `NorthstarLauncher.exe -profile=<name>` 切换。
+- 已安装启动器源码 `launcher/primedev/config/profile.cpp` 只把 `-profile=` 的字符串作为 `NORTHSTAR_FOLDER_PREFIX`；没有证据表明支持任意游戏目录外的绝对路径。
+- **结论：未找到游戏目录外独立测试配置的可靠证据，记为未知/不支持。** 本轮不创建、不部署 profile。
+
+## 11. 测试数量差异
+
+- Windows 全部测试：**37/37** 通过。
+- 其中 8 项来自本机未提交的 `tests/test_pilot_binding.py`（Ego 绑定旧工作），相关 `tools/pilot_binding.py`、`tools/ego_binding_probe.mjs` 也未提交。
+- 已提交测试模块（排除该本地绑定测试）为 **29/29** 通过；Codex 干净仓库此前为 21 项。差异来自本机独有绑定测试及本轮新增的脚手架/时钟测试，未提交任何无关文件。
+- 本轮只提交时钟工具、测试、探针脚手架、报告与信箱文件；未提交绑定工具、合成日志或游戏文件。
+
+## 12. 证据路径
 
 - `docs/OBSERVATIONS.md`
 - `tools/check_observations.py`
