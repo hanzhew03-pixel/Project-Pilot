@@ -2,7 +2,7 @@
 
 本目录用于存放 Project Pilot 自己的 Northstar 配置、模组和脚本的**开发副本**，例如：
 
-- `northstar/mods/ProjectPilot.Logging/`：状态采集模组。
+- `northstar/mods/ProjectPilot.Observation/`：仅服务端的观测脚手架（尚未部署，未启用采样）。
 - `northstar/configs/`：本地服务器配置模板。
 - `northstar/notes/`：版本、启动参数、日志位置等笔记。
 
@@ -24,6 +24,7 @@
 
 ## 当前状态
 
-- 本目录暂为空（仅本说明）。
-- 当前 Northstar 稳定版：v1.31.16（2026-11-17）。
-- 本机尚未安装当前版本；详见 `reports/001_northstar_research.md`。
+- `northstar/mods/ProjectPilot.Observation/` 已准备未部署的仅服务端脚手架：空初始化函数，以及 `pp_clock_start` / `pp_clock_stop` 两个手动诊断命令。
+- 命令回调只打印固定的“未启用”标记，不采样、不读玩家数据、不建线程、不写文件。
+- 当前安装 Northstar v1.31.16；Phase 1 的本地专服与客户端连接已验证。
+- 该脚手架尚未复制到游戏目录、未部署；部署与停用方式见 `reports/004_observation.md`。

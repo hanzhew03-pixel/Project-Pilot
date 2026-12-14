@@ -1,8 +1,22 @@
 {
   "Name": "ProjectPilot.Observation",
-  "Description": "Offline-prepared server-only observation scaffold. Not deployed; no sampling core and no auto-start.",
-  "Version": "0.0.1",
+  "Description": "Offline-prepared server-only observation scaffold. Not deployed; clock sampling is disabled.",
+  "Version": "0.0.2",
   "LoadPriority": 100,
+  "ConCommands": [
+    {
+      "Name": "pp_clock_start",
+      "Function": "PP_Clock_StartCommand",
+      "Context": "SERVER",
+      "HelpString": "Project Pilot: clock sampling is not enabled."
+    },
+    {
+      "Name": "pp_clock_stop",
+      "Function": "PP_Clock_StopCommand",
+      "Context": "SERVER",
+      "HelpString": "Project Pilot: clock sampling is not enabled."
+    }
+  ],
   "Scripts": [
     {
       "Path": "pp_observation.gnut",

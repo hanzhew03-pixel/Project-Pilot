@@ -222,6 +222,8 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - `tests/test_clock_diagnostics.py`
 - `tests/test_clock_incremental.py`
 - `tests/test_clock_integration.py`
+- `northstar/mods/ProjectPilot.Observation/mod.json`
+- `northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_stats.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_codecallbacks_common.gnut`
@@ -371,3 +373,55 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - Windows 全部测试：**67/67 通过**。
 - 已提交测试模块（排除本机未提交的 8 项绑定测试）：**59/59 通过**。
 - 仅修改项目内合成工具、测试和脱敏文档；未接触真实游戏日志、未部署模组、未启动游戏、未采集、未训练、未操作网页。
+
+## 16. 服务端手动命令接线（R-004-06 指令 11）
+
+### 16.1 依据核对
+
+| 项目 | 依据 | 结论/状态 |
+|---|---|---|
+| `ConCommands` 字段 | 源码包文档 `docs/Modding/guides/gettingstarted.md:201-225`；`launcher/primedev/mods/mod.cpp:159-230` | 必须有 `Name`、`Function`、`Context`；`Flags`、`HelpString` 可选 |
+| 服务端上下文 | `launcher/primedev/squirrel/squirrel.cpp:107-118` 精确映射 `"SERVER"`；`launcher/primedev/mods/modmanager.cpp:91-105` 切换到服务端 VM | `Context: "SERVER"` 选择服务端 Squirrel VM |
+| 命令注册与回调 | `launcher/primedev/mods/modmanager.cpp:139-145` 注册；`:39-58` 回调按命令名调用全局函数 | 回调在对应 VM 中调用 |
+| 无参数调用 | `modmanager.cpp:44-47`：`ArgC() == 1` 时 `Call(name)` | 不向 Squirrel 传参数 |
+| 带参数调用 | `modmanager.cpp:48-56` 构造 `std::vector<std::string>`；`squirrel.h:429-441` 将 iterable 压成一个 Squirrel 数组 | 【源码推断】带参数时回调收到一个字符串数组 |
+| 默认 flags | `mod.cpp:211`：未指定时 `FCVAR_NONE` | 本脚手架未设置 `Flags` |
+| 日志接口 | 已安装服务端脚本示例：`R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/ai/_ai_soldiers.gnut:592` 使用 `printl` | 服务端固定文本可输出 |
+| 安装版本 | `R2Northstar/mods/Northstar.CustomServers/mod.json` 的 `Version` 为 `1.31.16` | 与核对对象一致 |
+
+### 16.2 已准备的手动命令
+
+`northstar/mods/ProjectPilot.Observation/mod.json` 版本 `0.0.2`，新增且仅新增两个命令：
+
+| 命令 | 函数 | 上下文 |
+|---|---|---|
+| `pp_clock_start` | `PP_Clock_StartCommand` | `SERVER` |
+| `pp_clock_stop` | `PP_Clock_StopCommand` | `SERVER` |
+
+- 两个命令均无 `Flags`，带固定 `HelpString`。
+- 脚本入口保持 `RunOn: SERVER && MP`、`ServerCallback.After: PP_Observation_Init`。
+- `pp_observation.gnut` 新增两个**无参数**回调；初始化函数仍为空。
+- 回调只打印固定标记：
+  - `PP_CLOCK_CMD_V1 command=pp_clock_start enabled=0`
+  - `PP_CLOCK_CMD_V1 command=pp_clock_stop enabled=0`
+- 不输出 `PP_CLOCK_V1`，不回显参数，不读玩家数据，不建线程，不写文件，不做输入控制。
+- **只接线无参数形式**；带参数命令形式虽由源码推断为一个数组，但未实现、未验证，不能依赖。
+
+### 16.3 隔离与限制
+
+- 以上文件仅位于项目工作副本，未复制到 `D:\steam\...\R2Northstar\mods`，未部署。
+- `Context: "SERVER"` 只说明命令在服务端 VM 执行；**不能**单独证明当前进程是本机独立专服，也**不能**证明它能限制调用来源。
+- 未设置 `Flags`；远程客户端能否触发、命令是否受其他限制，均未验证。
+- 实际加载、命令注册、打印位置、带参数行为均未在游戏中运行验证。
+
+### 16.4 测试
+
+- `tests/test_observation_scaffold.py` 已从“禁止任何命令”改为静态白名单验证：
+  - 仅允许 `pp_clock_start` / `pp_clock_stop`，且上下文均为 `SERVER`。
+  - 命令 `Function` 与脚本中的无参数函数签名一一对应。
+  - 初始化函数体无代码，不会自动触发命令或采样。
+  - 继续禁止采样、玩家数据、输入控制和文件写入。
+- Windows 全部测试：**70/70 通过**。
+- 已提交测试模块（排除本机未提交的 8 项绑定测试）：**62/62 通过**。
+- 以上均为**静态检查**，不代表模组已编译、加载或运行通过。
+- 未修改游戏或 Northstar 安装目录，未部署、未启动游戏、未访问真实游戏日志、未采集、未训练、未操作网页。

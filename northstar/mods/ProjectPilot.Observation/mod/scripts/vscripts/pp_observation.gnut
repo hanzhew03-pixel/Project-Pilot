@@ -1,12 +1,30 @@
 // Project Pilot observation scaffold.
-// Intentionally empty: Codex will add the server-only sampling core.
+// Server-only manual command shell. Codex will add the clock sampling core.
 // This file must not start threads, timers, sampling, input control, or file output.
 // It is not deployed to the game directory.
+//
+// The ConCommands are registered with Context "SERVER" and are invoked manually.
+// Only the no-argument command form is wired; extra console arguments are not
+// supported or validated by this scaffold.
 
 global function PP_Observation_Init
+global function PP_Clock_StartCommand
+global function PP_Clock_StopCommand
 
 void function PP_Observation_Init()
 {
 	// Placeholder server entry, invoked after map spawn.
-	// No sampling or auto-start here.
+	// No sampling, command dispatch, or auto-start here.
+}
+
+void function PP_Clock_StartCommand()
+{
+	// Fixed diagnostic marker only; no arguments are accepted or echoed.
+	printl( "PP_CLOCK_CMD_V1 command=pp_clock_start enabled=0" )
+}
+
+void function PP_Clock_StopCommand()
+{
+	// Fixed diagnostic marker only; no arguments are accepted or echoed.
+	printl( "PP_CLOCK_CMD_V1 command=pp_clock_stop enabled=0" )
 }
