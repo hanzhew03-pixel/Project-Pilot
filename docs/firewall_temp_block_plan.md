@@ -5,16 +5,26 @@
 - 范围：仅创建、核验、清理一条本次新增的入站 Block 规则；不修改已有规则、默认策略、出站或接口。
 - 非目标：不验证网络可达性，不启动游戏/专服，不读取真实日志，不执行端口探测。
 
-## 创建前：窗口外留存恢复标识
+## 创建前：窗口外创建尝试记录（不拼入脚本）
 
-在普通权限窗口先运行以下一步，记录输出的 32 位小写十六进制 token；不要把 token 生成放进提权窗口：
+在普通权限窗口先运行以下一步。它生成并验证 32 位小写十六进制 token，在仓库外写入绑定 token 的尝试记录（`READY`），读回确认成功后，才把 token 和记录路径放入环境变量；不把它们拼入脚本文本：
 
 ```powershell
 $ownerToken = [guid]::NewGuid().ToString('N')
+if ($ownerToken -notmatch '^[0-9a-f]{32}$') { throw 'invalid_token' }
+$recordPath = Join-Path $env:TEMP ('pp_temp_block_attempt_' + $ownerToken + '.txt')
+$recordReady = 'PP_TEMP_BLOCK_ATTEMPT_V1|TOKEN=' + $ownerToken + '|STATE=READY'
+[IO.File]::WriteAllText($recordPath, $recordReady, [Text.UTF8Encoding]::new($false))
+if ((([IO.File]::ReadAllText($recordPath)).Trim()) -ne $recordReady) { throw 'record_failed' }
+$env:PP_OWNER_TOKEN = $ownerToken
+$env:PP_ATTEMPT_RECORD = $recordPath
 Write-Output "OWNER_TOKEN=$ownerToken"
+Write-Output "ATTEMPT_RECORD=$recordPath"
 ```
 
-将 `<OWNER_TOKEN>` 替换为主方案和恢复方案中的 token。主方案先验证 `^[0-9a-f]{32}$` 再创建规则，并输出 `CREATE_STARTED` 以确认是否进入创建尝试。没有记录 token 或未确认创建尝试时，不得运行恢复删除。
+主方案读取这两个环境变量并重新验证 token、记录路径和 `READY` 内容；只有确认记录成功后才继续。调用 `New-NetFirewallRule` 前，主方案先把同一记录写为 `ATTEMPTED` 并读回确认；写入或读回失败则不创建规则。记录文件位于仓库外临时目录，真实 token/记录不写入仓库。
+
+恢复默认只读；缺少记录、格式伪造、token 不同、状态不是 `ATTEMPTED` 或无法确认时，即使对象匹配也不删除。只有显式设置 `PP_RECOVERY_APPLY=1` 并通过全部核验后才允许精确删除。
 
 ## 地址覆盖
 
@@ -22,14 +32,18 @@ Write-Output "OWNER_TOKEN=$ownerToken"
 
 - IPv4：8 个 CIDR，覆盖 `0.0.0.0/1` 中除 `127.0.0.0/8` 外的部分，以及 `128.0.0.0/1`；显式排除整个 `127.0.0.0/8`。
 - IPv6：`::/128`、从 `::2/127` 到 `4000::/2` 的 126 个前缀，以及 `8000::/1`；共 128 个 CIDR，覆盖除 `::1` 外的全部 IPv6 地址。
-- 地址条目总数固定为 **136**。创建前核对数量、不含 `Any`/回环；创建后把实际 RemoteAddress 按 IPv4/IPv6 规范化集合比较，任何未知表示（范围、主机名、`Any` 等）都拒绝。
-- Windows Firewall 对单条规则地址条目上限、IPv6 CIDR 的规范化表示未在本机离线核实；若创建失败或实际集合不一致，中止并清理。
+- 地址条目总数固定为 **136**。创建前核对数量、不含 `Any`/回环。
+- 创建后把实际 RemoteAddress 与预期列表都解析为 IPv4/IPv6 闭区间，按地址族合并后比较：等价范围、拆分前缀可通过；回环越界、缺口、`Any`、主机名或未知格式拒绝。主方案和恢复使用同一区间合并逻辑。
+- Windows Firewall 对单条规则地址条目上限、IPv6 CIDR/范围的实际返回表示未在本机离线核实；若创建失败或合并集合不一致，中止并清理。
 
 ## 策略存储与不确定性
 
 - 计划在 `PersistentStore` 创建，`ActiveStore` 只读核验；不假定 `ActiveStore` 可写。
 - `PersistentStore` 是否可写、规则何时出现在 `ActiveStore`、GPO/第三方策略是否覆盖，均**未在本机离线验证**。预检或创建后核验失败即中止。
 - 清理归属只以 `PersistentStore` 中唯一、精确名称、owner 标记和全部规则属性一致的持久对象为准；`ActiveStore` 副本不能证明持久对象归属，其缺失（0 条）不阻止清理已核实的持久对象，但其查询失败或残留必须报告为未知/残留。
+- 主流程和清理的持久/生效查询分开处理：`PersistentStore` 查询失败不删除；`ActiveStore` 查询失败不丢弃已读取的持久对象结果，仍按持久对象条件决定是否精确清理，但双存储复核不完整时报告未知。
+- 成功还要求 ActiveStore 规则的 `PrimaryStatus=OK`、`EnforcementStatus=Full`，且配置文件 `AllowLocalFirewallRules`、`AllowLocalPolicyMerge` 均为 `True`；缺失或无法证实生效时不得报告验证成功，但仍按持久对象条件清理本次规则。
+- 这些只是策略状态检查，不是实际流量、监听范围或隔离证明。
 - 不使用 `netsh` 文本解析作为成功依据；以结构化 `Get-NetFirewall*` 返回值为准。
 - 所有规则查询使用全量查询后按精确名称/前缀筛选，不使用 `-Name` 查找的“未找到”异常，也不使用 `SilentlyContinue`；查询失败与确切无匹配严格区分，查询失败时预检中止、复核记未知。
 
@@ -40,11 +54,28 @@ $ErrorActionPreference = 'Stop'
 $store = 'PersistentStore'
 $active = 'ActiveStore'
 $port = 37016
-$ownerToken = '<OWNER_TOKEN>'
-if ($ownerToken -notmatch '^[0-9a-f]{32}$') {
+$ownerToken = $env:PP_OWNER_TOKEN
+$attemptRecord = $env:PP_ATTEMPT_RECORD
+if ($ownerToken -notmatch '^[0-9a-f]{32}$' -or [string]::IsNullOrWhiteSpace($attemptRecord)) {
     Write-Output 'CREATE_STARTED=false'
     Write-Output 'PLAN_RESULT=aborted'
     Write-Output 'PLAN_REASON=invalid_owner_token'
+    Write-Output 'CLEANUP_STATUS=not_run'
+    Write-Output 'RESIDUE=unknown'
+    return
+}
+$attemptPrefix = 'PP_TEMP_BLOCK_ATTEMPT_V1|TOKEN=' + $ownerToken + '|STATE='
+$attemptReady = $attemptPrefix + 'READY'
+$attemptActive = $attemptPrefix + 'ATTEMPTED'
+try {
+    $attemptText = ([IO.File]::ReadAllText($attemptRecord)).Trim()
+} catch {
+    $attemptText = ''
+}
+if ($attemptText -ne $attemptReady) {
+    Write-Output 'CREATE_STARTED=false'
+    Write-Output 'PLAN_RESULT=aborted'
+    Write-Output 'PLAN_REASON=attempt_record_invalid'
     Write-Output 'CLEANUP_STATUS=not_run'
     Write-Output 'RESIDUE=unknown'
     return
@@ -83,16 +114,38 @@ for ($i = 1; $i -le 126; $i++) {
     $remoteAddresses += (Get-PPIPv6Prefix -Exponent $i -PrefixLength (128 - $i))
 }
 $remoteAddresses += '8000::/1'
-function ConvertTo-PPNetwork {
+function ConvertTo-PPBigInt {
+    param([byte[]]$Bytes)
+    $little = [byte[]]::new($Bytes.Length + 1)
+    for ($i = 0; $i -lt $Bytes.Length; $i++) {
+        $little[$i] = $Bytes[$Bytes.Length - 1 - $i]
+    }
+    return [System.Numerics.BigInteger]::new($little)
+}
+function Get-PPIntervals {
     param($Text)
     $value = ([string]$Text).Trim()
     if ([string]::IsNullOrWhiteSpace($value)) { throw 'address' }
     if ($value -ieq 'Any') { throw 'address_any' }
+    if ($value -match '^(.+)-(.+)$') {
+        $left = [System.Net.IPAddress]::Parse($matches[1])
+        $right = [System.Net.IPAddress]::Parse($matches[2])
+        if ($left.AddressFamily -ne $right.AddressFamily) { throw 'address' }
+        $family = 'IPv4'
+        if ($left.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6) { $family = 'IPv6' }
+        $start = ConvertTo-PPBigInt ($left.GetAddressBytes())
+        $end = ConvertTo-PPBigInt ($right.GetAddressBytes())
+        if ($start -gt $end) { throw 'address' }
+        return @([pscustomobject]@{Family=$family;Start=$start;End=$end})
+    }
     $parts = $value.Split('/')
     if ($parts.Count -gt 2) { throw 'address' }
     $ip = [System.Net.IPAddress]::Parse($parts[0])
     $max = 32
-    if ($ip.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6) { $max = 128 }
+    $family = 'IPv4'
+    if ($ip.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6) {
+        $max = 128; $family = 'IPv6'
+    }
     if ($parts.Count -eq 2) {
         $prefix = 0
         if (-not [int]::TryParse($parts[1], [ref]$prefix)) { throw 'address' }
@@ -100,23 +153,34 @@ function ConvertTo-PPNetwork {
         $prefix = $max
     }
     if ($prefix -lt 0 -or $prefix -gt $max) { throw 'address' }
-    $bytes = $ip.GetAddressBytes()
-    $full = [int][math]::Floor($prefix / 8)
-    $rem = $prefix % 8
-    for ($j = 0; $j -lt $bytes.Length; $j++) {
-        if ($j -lt $full) { continue }
-        elseif ($j -eq $full -and $rem -gt 0) {
-            $mask = (0xFF -shl (8 - $rem)) -band 0xFF
-            $bytes[$j] = $bytes[$j] -band $mask
-        } else {
-            $bytes[$j] = 0
-        }
-    }
-    return ([System.Net.IPAddress]::new($bytes).ToString().ToLowerInvariant() + '/' + [string]$prefix)
+    $start = ConvertTo-PPBigInt ($ip.GetAddressBytes())
+    $size = [System.Numerics.BigInteger]::Pow(2, $max - $prefix)
+    $start = $start - ($start % $size)
+    $end = $start + $size - 1
+    return @([pscustomobject]@{Family=$family;Start=$start;End=$end})
 }
-function Get-PPRemoteSet {
+function Get-PPMergedSet {
     param($Values)
-    return @($Values | ForEach-Object { ConvertTo-PPNetwork $_ } | Sort-Object -Unique)
+    $items = @()
+    foreach ($value in $Values) { $items += @(Get-PPIntervals $value) }
+    if ($items.Count -eq 0) { throw 'address' }
+    $result = @()
+    foreach ($family in @('IPv4', 'IPv6')) {
+        $list = @($items | Where-Object { $_.Family -eq $family } | Sort-Object Start)
+        if ($list.Count -eq 0) { continue }
+        $current = $list[0]
+        for ($i = 1; $i -lt $list.Count; $i++) {
+            $next = $list[$i]
+            if ($next.Start -le ($current.End + 1)) {
+                if ($next.End -gt $current.End) { $current.End = $next.End }
+            } else {
+                $result += ($family + ':' + $current.Start.ToString() + '-' + $current.End.ToString())
+                $current = $next
+            }
+        }
+        $result += ($family + ':' + $current.Start.ToString() + '-' + $current.End.ToString())
+    }
+    return @($result)
 }
 function Assert-PPDeadline {
     if ([DateTime]::UtcNow -gt $deadline) { throw 'timeout' }
@@ -155,8 +219,8 @@ function Test-PPRuleShape {
         if ($addr.Count -ne 1) { return $false }
         $localAddr = @($addr[0].LocalAddress | ForEach-Object { [string]$_ })
         if ($localAddr.Count -ne 1 -or $localAddr[0] -ne 'Any') { return $false }
-        $expected = @(Get-PPRemoteSet $remoteAddresses)
-        $actual = @(Get-PPRemoteSet @($addr[0].RemoteAddress))
+        $expected = @(Get-PPMergedSet $remoteAddresses)
+        $actual = @(Get-PPMergedSet @($addr[0].RemoteAddress))
         if ($expected.Count -ne $actual.Count) { return $false }
         if (@(Compare-Object -ReferenceObject $expected -DifferenceObject $actual).Count -ne 0) { return $false }
         $iface = @(Get-NetFirewallInterfaceFilter -AssociatedNetFirewallRule $Rule -ErrorAction Stop)
@@ -191,7 +255,9 @@ try {
         $reason = 'policy_unavailable'; throw 'abort'
     }
     foreach ($profile in $profilesA) {
-        if ([string]$profile.Enabled -ne 'True') {
+        if ([string]$profile.Enabled -ne 'True' -or
+            [string]$profile.AllowLocalFirewallRules -ne 'True' -or
+            [string]$profile.AllowLocalPolicyMerge -ne 'True') {
             $reason = 'policy_unavailable'; throw 'abort'
         }
     }
@@ -211,7 +277,13 @@ try {
     if ($old.Count -ne 0) { $reason = 'residue_found'; throw 'abort' }
     Assert-PPDeadline
     try {
-        $createStarted = $true
+        [IO.File]::WriteAllText($attemptRecord, $attemptActive, [Text.UTF8Encoding]::new($false))
+        if ((([IO.File]::ReadAllText($attemptRecord)).Trim()) -ne $attemptActive) { throw 'record' }
+    } catch {
+        $reason = 'attempt_record_update_failed'; throw 'abort'
+    }
+    $createStarted = $true
+    try {
         $created = New-NetFirewallRule -PolicyStore $store -Name $ruleName -DisplayName $displayName -Description $description -Direction Inbound -Action Block -Protocol UDP -LocalPort $port -RemoteAddress $remoteAddresses -Profile Any -Enabled True -ErrorAction Stop
     } catch {
         $reason = 'create_failed'; throw 'abort'
@@ -232,6 +304,10 @@ try {
     if (-not (Test-PPRuleShape $effective[0])) {
         $reason = 'effective_rule_mismatch'; throw 'abort'
     }
+    if ([string]$effective[0].PrimaryStatus -ne 'OK' -or
+        [string]$effective[0].EnforcementStatus -ne 'Full') {
+        $reason = 'effective_not_confirmed'; throw 'abort'
+    }
     Assert-PPDeadline
     $planResult = 'ok'; $reason = 'none'
 } catch {
@@ -241,19 +317,32 @@ try {
         else { $reason = 'unexpected_failure' }
     }
 } finally {
+    $persistentQueryFailed = $false
+    $activeQueryFailed = $false
     try {
         $allPersistent = @(Get-PPAllRules $store)
+    } catch {
+        $persistentQueryFailed = $true
+    }
+    try {
         $allActive = @(Get-PPAllRules $active)
     } catch {
-        $cleanup = 'cleanup_query_failed'; $residue = 'unknown'
-        $allPersistent = $null
+        $activeQueryFailed = $true
     }
-    if ($null -ne $allPersistent) {
+    if ($persistentQueryFailed) {
+        $cleanup = 'cleanup_query_failed'; $residue = 'unknown'
+    } else {
         try {
             $persistent = @($allPersistent | Where-Object { [string]$_.Name -eq $ruleName })
-            $effective = @($allActive | Where-Object { [string]$_.Name -eq $ruleName })
+            if ($activeQueryFailed) {
+                $effective = @()
+            } else {
+                $effective = @($allActive | Where-Object { [string]$_.Name -eq $ruleName })
+            }
             if (-not $createStarted) {
-                if (($persistent.Count + $effective.Count) -eq 0) {
+                if ($activeQueryFailed) {
+                    $cleanup = 'cleanup_query_failed'; $residue = 'unknown'
+                } elseif (($persistent.Count + $effective.Count) -eq 0) {
                     $cleanup = 'nothing_to_remove'; $residue = 'false'
                 } else {
                     $cleanup = 'not_created'; $residue = 'unknown'
@@ -266,19 +355,26 @@ try {
                 $cleanup = 'persistent_mismatch'; $residue = 'unknown'
             } else {
                 Remove-NetFirewallRule -PolicyStore $store -Name $ruleName -ErrorAction Stop
+                $leftP = $null
+                $leftA = $null
+                $leftPFailed = $false
+                $leftAFailed = $false
                 try {
                     $leftP = @(Get-PPRuleRows $store)
+                } catch {
+                    $leftPFailed = $true
+                }
+                try {
                     $leftA = @(Get-PPRuleRows $active)
                 } catch {
-                    $cleanup = 'residue_query_failed'; $residue = 'unknown'
-                    $leftP = $null
+                    $leftAFailed = $true
                 }
-                if ($null -ne $leftP) {
-                    if ($leftP.Count -eq 0 -and $leftA.Count -eq 0) {
-                        $cleanup = 'ok'; $residue = 'false'
-                    } else {
-                        $cleanup = 'residue'; $residue = 'true'
-                    }
+                if ($leftPFailed -or $leftAFailed) {
+                    $cleanup = 'residue_query_failed'; $residue = 'unknown'
+                } elseif ($leftP.Count -eq 0 -and $leftA.Count -eq 0) {
+                    $cleanup = 'ok'; $residue = 'false'
+                } else {
+                    $cleanup = 'residue'; $residue = 'true'
                 }
             }
         } catch {
@@ -316,9 +412,21 @@ Write-Output "RESIDUE=$residue"
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$ownerToken = '<OWNER_TOKEN>'
-if ($ownerToken -notmatch '^[0-9a-f]{32}$') {
+$ownerToken = $env:PP_OWNER_TOKEN
+$attemptRecord = $env:PP_ATTEMPT_RECORD
+$applyRecovery = ($env:PP_RECOVERY_APPLY -eq '1')
+if ($ownerToken -notmatch '^[0-9a-f]{32}$' -or [string]::IsNullOrWhiteSpace($attemptRecord)) {
     Write-Output 'RECOVERY_RESULT=invalid_token'
+    return
+}
+$attemptExpected = 'PP_TEMP_BLOCK_ATTEMPT_V1|TOKEN=' + $ownerToken + '|STATE=ATTEMPTED'
+try {
+    $attemptText = ([IO.File]::ReadAllText($attemptRecord)).Trim()
+} catch {
+    $attemptText = ''
+}
+if ($attemptText -ne $attemptExpected) {
+    Write-Output 'RECOVERY_RESULT=record_invalid'
     return
 }
 $ruleName = 'ProjectPilot.TempBlock.37016.' + $ownerToken
@@ -351,16 +459,38 @@ for ($i = 1; $i -le 126; $i++) {
     $remoteAddresses += (Get-PPIPv6Prefix -Exponent $i -PrefixLength (128 - $i))
 }
 $remoteAddresses += '8000::/1'
-function ConvertTo-PPNetwork {
+function ConvertTo-PPBigInt {
+    param([byte[]]$Bytes)
+    $little = [byte[]]::new($Bytes.Length + 1)
+    for ($i = 0; $i -lt $Bytes.Length; $i++) {
+        $little[$i] = $Bytes[$Bytes.Length - 1 - $i]
+    }
+    return [System.Numerics.BigInteger]::new($little)
+}
+function Get-PPIntervals {
     param($Text)
     $value = ([string]$Text).Trim()
     if ([string]::IsNullOrWhiteSpace($value)) { throw 'address' }
     if ($value -ieq 'Any') { throw 'address_any' }
+    if ($value -match '^(.+)-(.+)$') {
+        $left = [System.Net.IPAddress]::Parse($matches[1])
+        $right = [System.Net.IPAddress]::Parse($matches[2])
+        if ($left.AddressFamily -ne $right.AddressFamily) { throw 'address' }
+        $family = 'IPv4'
+        if ($left.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6) { $family = 'IPv6' }
+        $start = ConvertTo-PPBigInt ($left.GetAddressBytes())
+        $end = ConvertTo-PPBigInt ($right.GetAddressBytes())
+        if ($start -gt $end) { throw 'address' }
+        return @([pscustomobject]@{Family=$family;Start=$start;End=$end})
+    }
     $parts = $value.Split('/')
     if ($parts.Count -gt 2) { throw 'address' }
     $ip = [System.Net.IPAddress]::Parse($parts[0])
     $max = 32
-    if ($ip.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6) { $max = 128 }
+    $family = 'IPv4'
+    if ($ip.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetworkV6) {
+        $max = 128; $family = 'IPv6'
+    }
     if ($parts.Count -eq 2) {
         $prefix = 0
         if (-not [int]::TryParse($parts[1], [ref]$prefix)) { throw 'address' }
@@ -368,23 +498,34 @@ function ConvertTo-PPNetwork {
         $prefix = $max
     }
     if ($prefix -lt 0 -or $prefix -gt $max) { throw 'address' }
-    $bytes = $ip.GetAddressBytes()
-    $full = [int][math]::Floor($prefix / 8)
-    $rem = $prefix % 8
-    for ($j = 0; $j -lt $bytes.Length; $j++) {
-        if ($j -lt $full) { continue }
-        elseif ($j -eq $full -and $rem -gt 0) {
-            $mask = (0xFF -shl (8 - $rem)) -band 0xFF
-            $bytes[$j] = $bytes[$j] -band $mask
-        } else {
-            $bytes[$j] = 0
-        }
-    }
-    return ([System.Net.IPAddress]::new($bytes).ToString().ToLowerInvariant() + '/' + [string]$prefix)
+    $start = ConvertTo-PPBigInt ($ip.GetAddressBytes())
+    $size = [System.Numerics.BigInteger]::Pow(2, $max - $prefix)
+    $start = $start - ($start % $size)
+    $end = $start + $size - 1
+    return @([pscustomobject]@{Family=$family;Start=$start;End=$end})
 }
-function Get-PPRemoteSet {
+function Get-PPMergedSet {
     param($Values)
-    return @($Values | ForEach-Object { ConvertTo-PPNetwork $_ } | Sort-Object -Unique)
+    $items = @()
+    foreach ($value in $Values) { $items += @(Get-PPIntervals $value) }
+    if ($items.Count -eq 0) { throw 'address' }
+    $result = @()
+    foreach ($family in @('IPv4', 'IPv6')) {
+        $list = @($items | Where-Object { $_.Family -eq $family } | Sort-Object Start)
+        if ($list.Count -eq 0) { continue }
+        $current = $list[0]
+        for ($i = 1; $i -lt $list.Count; $i++) {
+            $next = $list[$i]
+            if ($next.Start -le ($current.End + 1)) {
+                if ($next.End -gt $current.End) { $current.End = $next.End }
+            } else {
+                $result += ($family + ':' + $current.Start.ToString() + '-' + $current.End.ToString())
+                $current = $next
+            }
+        }
+        $result += ($family + ':' + $current.Start.ToString() + '-' + $current.End.ToString())
+    }
+    return @($result)
 }
 function Test-PPRecoveryRule {
     param($Rule)
@@ -409,8 +550,8 @@ function Test-PPRecoveryRule {
         $addr = @(Get-NetFirewallAddressFilter -AssociatedNetFirewallRule $Rule -ErrorAction Stop)
         if ($addr.Count -ne 1) { return $false }
         if ((@($addr[0].LocalAddress | ForEach-Object { [string]$_ }) -join ',') -ne 'Any') { return $false }
-        $expected = @(Get-PPRemoteSet $remoteAddresses)
-        $actual = @(Get-PPRemoteSet @($addr[0].RemoteAddress))
+        $expected = @(Get-PPMergedSet $remoteAddresses)
+        $actual = @(Get-PPMergedSet @($addr[0].RemoteAddress))
         if ($expected.Count -ne $actual.Count) { return $false }
         if (@(Compare-Object -ReferenceObject $expected -DifferenceObject $actual).Count -ne 0) { return $false }
         $iface = @(Get-NetFirewallInterfaceFilter -AssociatedNetFirewallRule $Rule -ErrorAction Stop)
@@ -438,6 +579,10 @@ if (-not (Test-PPRecoveryRule $persistent[0])) {
     Write-Output 'RECOVERY_RESULT=rule_mismatch'
     return
 }
+if (-not $applyRecovery) {
+    Write-Output 'RECOVERY_RESULT=read_only_verified'
+    return
+}
 try {
     Remove-NetFirewallRule -PolicyStore $store -Name $ruleName -ErrorAction Stop
 } catch {
@@ -458,7 +603,7 @@ if ($leftP.Count -eq 0 -and $leftA.Count -eq 0) {
 }
 ```
 
-说明：恢复块只核验精确身份/归属、持久对象唯一性、端口与地址过滤条件后按精确名称删除；不按 DisplayName 通配删除，不把 ActiveStore 副本作为归属依据。若 `RECOVERY_RESULT` 不是 `no_residue`，保留对象并报告，不重试、不改用通配删除。
+说明：恢复块先验证 token 格式和 `ATTEMPTED` 记录，再只读核验精确身份/归属、持久对象唯一性、端口与地址合并集合；默认 `RECOVERY_RESULT=read_only_verified`，不删除。只有显式设置 `PP_RECOVERY_APPLY=1` 且全部核验通过时才按精确名称删除；不按 DisplayName 通配删除，不把 ActiveStore 副本作为归属依据。若 `RECOVERY_RESULT` 不是 `no_residue`，保留对象并报告，不重试、不改用通配删除。
 
 ## 限制
 

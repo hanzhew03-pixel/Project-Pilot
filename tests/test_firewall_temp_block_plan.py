@@ -72,7 +72,7 @@ class FirewallTempBlockPlanTests(unittest.TestCase):
     def test_address_boundaries(self):
         main, _ = load_blocks()
         start = main.index("$remoteAddresses = @(")
-        end = main.index("\nfunction ConvertTo-PPNetwork")
+        end = main.index("\nfunction ConvertTo-PPBigInt")
         address_code = main[start:end]
         script = address_code + "\n" + "$remoteAddresses -join ','"
         result = run_powershell(script)
@@ -110,21 +110,28 @@ class FirewallTempBlockPlanTests(unittest.TestCase):
     @requires_powershell
     def test_powershell_address_set_rejects_any_and_unknown(self):
         main, _ = load_blocks()
-        start = main.index("function ConvertTo-PPNetwork")
+        start = main.index("function ConvertTo-PPBigInt")
         end = main.index("\nfunction Assert-PPDeadline")
         helpers = main[start:end]
         script = helpers + """
-try { Get-PPRemoteSet @('Any'); 'ANY_ACCEPTED' } catch { 'ANY_REJECTED' }
-try { Get-PPRemoteSet @('127.0.0.0-127.255.255.255'); 'RANGE_ACCEPTED' } catch { 'RANGE_REJECTED' }
-Get-PPRemoteSet @('0.0.0.0/2','::2/127','127.0.0.1') -join ','
+function Same-Set($a, $b) { return ((Get-PPMergedSet $a -join ',') -eq (Get-PPMergedSet $b -join ',')) }
+Write-Output ('RANGE_EQ=' + (Same-Set @('0.0.0.0/2','64.0.0.0/3') @('0.0.0.0-95.255.255.255')))
+Write-Output ('SPLIT_EQ=' + (Same-Set @('0.0.0.0/2') @('0.0.0.0/3','32.0.0.0/3')))
+Write-Output ('V6_EQ=' + (Same-Set @('::2/127','::4/126') @('::2-::7')))
+Write-Output ('LOOPBACK_DIFF=' + (-not (Same-Set @('0.0.0.0/2','64.0.0.0/3','96.0.0.0/4','112.0.0.0/5','120.0.0.0/6','124.0.0.0/7','126.0.0.0/8','128.0.0.0/1') @('0.0.0.0/1','128.0.0.0/1'))))
+Write-Output ('GAP_DIFF=' + (-not (Same-Set @('0.0.0.0/2','64.0.0.0/3','128.0.0.0/1') @('0.0.0.0/2','64.0.0.0/3','96.0.0.0/4','112.0.0.0/5','120.0.0.0/6','124.0.0.0/7','126.0.0.0/8','128.0.0.0/1'))))
+try { Get-PPMergedSet @('Any') | Out-Null; 'ANY_ACCEPTED' } catch { 'ANY_REJECTED' }
+try { Get-PPMergedSet @('host.example') | Out-Null; 'UNKNOWN_ACCEPTED' } catch { 'UNKNOWN_REJECTED' }
 """
         result = run_powershell(script)
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("RANGE_EQ=True", result.stdout)
+        self.assertIn("SPLIT_EQ=True", result.stdout)
+        self.assertIn("V6_EQ=True", result.stdout)
+        self.assertIn("LOOPBACK_DIFF=True", result.stdout)
+        self.assertIn("GAP_DIFF=True", result.stdout)
         self.assertIn("ANY_REJECTED", result.stdout)
-        self.assertIn("RANGE_REJECTED", result.stdout)
-        self.assertIn("0.0.0.0/2", result.stdout)
-        self.assertIn("::2/127", result.stdout)
-        self.assertIn("127.0.0.1/32", result.stdout)
+        self.assertIn("UNKNOWN_REJECTED", result.stdout)
 
     def test_rule_contract_static(self):
         main, recovery = load_blocks()
@@ -134,30 +141,43 @@ Get-PPRemoteSet @('0.0.0.0/2','::2/127','127.0.0.1') -join ','
             "-PolicyStore $store", "-Name $ruleName", "finally",
             "Remove-NetFirewallRule -PolicyStore $store -Name $ruleName",
             "createStarted", "ownerToken", "description",
-            "CREATE_STARTED", "Test-PPRuleShape", "ConvertTo-PPNetwork",
-            "Get-PPRuleRows", "rule_query_failed", "persistent_mismatch",
+            "CREATE_STARTED", "Test-PPRuleShape", "Get-PPIntervals",
+            "Get-PPMergedSet", "Get-PPRuleRows", "rule_query_failed",
+            "persistent_mismatch", "$env:PP_OWNER_TOKEN",
+            "$env:PP_ATTEMPT_RECORD", "PP_TEMP_BLOCK_ATTEMPT_V1",
+            "attempt_record_invalid", "attempt_record_update_failed",
+            "AllowLocalFirewallRules", "AllowLocalPolicyMerge",
+            "effective_not_confirmed",
         ):
             self.assertIn(marker, main)
         for forbidden in (
             "-RemoteAddress Any", "-Name *", "Remove-NetFirewallRule -DisplayName",
             "Set-NetFirewall", "Outbound", "Start-Process", "Read-Host",
             "Titanfall2.exe", "NorthstarLauncher.exe", "SilentlyContinue",
+            "ConvertTo-PPNetwork", "Get-PPRemoteSet",
         ):
             self.assertNotIn(forbidden, main)
             self.assertNotIn(forbidden, recovery)
         self.assertIn("Remove-NetFirewallRule -PolicyStore $store -Name $ruleName",
                       recovery)
         self.assertIn("Test-PPRecoveryRule", recovery)
+        self.assertIn("PP_RECOVERY_APPLY", recovery)
+        self.assertIn("read_only_verified", recovery)
+        self.assertIn("record_invalid", recovery)
         self.assertIn("SilentlyContinue", DOC.read_text(encoding="utf-8"))
 
     def test_code_length_has_room(self):
         main, _ = load_blocks()
-        crlf = main.replace("\r\n", "\n").replace("\n", "\r\n")
-        encoded = base64.b64encode(crlf.encode("utf-16-le")).decode("ascii")
-        full = "-NoProfile -EncodedCommand " + encoded
-        self.assertLess(len(main), 11_500)
-        self.assertLess(len(full), 30_500)
-        self.assertGreaterEqual(32767 - len(full), 2_500)
+        exe = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
+        plain = '"' + exe + '" -NoProfile -Command "' + main + '"'
+        self.assertLess(len(main), 15_000)
+        self.assertLess(len(plain), 30_000)
+        self.assertGreaterEqual(32767 - len(plain), 10_000)
+        # The encoded form is intentionally not used: it exceeds the limit.
+        encoded = base64.b64encode(
+            main.encode("utf-16-le")
+        ).decode("ascii")
+        self.assertGreater(len(encoded), 32767)
 
     def test_output_is_fixed_and_redacted(self):
         main, _ = load_blocks()
