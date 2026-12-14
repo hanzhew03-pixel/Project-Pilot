@@ -187,3 +187,9 @@
 - 用户按报告步骤完成客户端私人天使城与移动测试。
 - 需要时再次启动本地-only 专服，验证客户端 `connect 127.0.0.1:37015`。
 - 通过后由 Codex 审核并决定 Phase 1 Go/No-Go。
+
+## 2026-12-14 — 任务 003 客户端反馈
+
+- 用户第二次从 Northstar Launcher 启动，看见 Northstar 标识并确认私人天使城运行正常。首次进入的对局归属未知。不能据此确认第二次连接的是之前启动的独立专服。保留 R-003-01 阻塞状态，待核实连接及资源采样。
+- 用户未看到消耗战。v1.31.16 源码将 aitdm 列入私人模式并归入 PvPvE，搜索按本地化显示名匹配。实际界面原因未知。该模式不是当前移动验证的必要条件。
+- 官方源码（2026-12-14 核对） [模式表](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.CustomServers/mod/scripts/vscripts/lobby/sh_lobby.gnut#L19-L24)、[图标映射](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.CustomServers/mod/scripts/datatable/playlist_items.csv#L2-L3)、[分类与搜索](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.Client/mod/scripts/vscripts/ui/menu_mode_select.nut#L210-L332)。
