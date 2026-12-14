@@ -878,3 +878,31 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - 已提交测试模块：**104/104 通过**；本机另有 8 项未提交绑定测试。
 - 本轮只做离线单位假设比较；不证明游戏时钟单位，不接入读取器或 CLI。
 - 未接触真实日志、未联网、未改模组/配置、未探测、未部署、未启动游戏/专服、未采集、未训练、未操作浏览器。隔离仍未通过。
+
+## 27. 读取摘要中的可选单位对照（R-004-17 指令 22）
+
+### 27.1 实现
+
+- `read_incremental_clock` 新增仅关键字 `compare_units=False`。
+- 默认不改变返回结构；显式 `True` 时才增加 `unit_comparison`。
+- `unit_comparison` 使用同一批 `records` 和**读入阶段原始 issues**调用 `compare_clock_units`；上游问题在秒制公差错误合并之前复制，保留超时、残行、解析失败、批到达等所有读入问题。
+- 文件打开失败也返回 `unit_comparison`，其 `hypothesis` 为 `unknown`。
+- `compare_units=True` 时仅允许 `expected_samples=31`；其他值明确抛 `ValueError`。
+- 原摘要的 `reliable`、`issues` 等字段含义不变；候选只放在独立字段，不作为验收通过。
+- 未改 CLI、写入器、模组或配置。
+
+### 27.2 合成联调
+
+- 裸行/前缀两种格式、秒制/毫秒制两种倍率：秒制给出 `seconds_candidate`；毫秒制给出 `milliseconds_candidate`，同时原秒制分析 `reliable=False`（秒制公差错误仍在原摘要中）。
+- 31 条本可通过但附加坏行、残行、集中到达或超时：`unit_comparison` 均为 `unknown`。
+- 默认 `compare_units=False`：摘要没有 `unit_comparison` 字段。
+- 非 31 条启用比较：明确 `ValueError`。
+- 打开失败：`file_open_failed` + `unit_comparison=unknown`。
+- `unit_comparison` 不含原始记录。
+
+### 27.3 结果与限制
+
+- Windows 全部测试：**120/120 通过**。
+- 已提交测试模块：**112/112 通过**；本机另有 8 项未提交绑定测试。
+- 仅合成数据；实际游戏时钟单位仍未知，候选不代表验收通过。
+- 未接触真实日志、未联网、未改模组/配置、未探测、未部署、未启动游戏/专服、未采集、未训练、未操作浏览器。隔离仍未通过。

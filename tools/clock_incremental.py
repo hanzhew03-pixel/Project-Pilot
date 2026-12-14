@@ -18,6 +18,7 @@ from tools.check_clock import (
     parse_line,
 )
 from tools.clock_log_adapter import parse_server_line
+from tools.clock_hypotheses import compare_clock_units
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 LOGS_DIR = (PROJECT_ROOT / "logs").resolve()
@@ -43,10 +44,13 @@ def synthetic_file_path(path, *, must_exist: bool = False) -> Path:
     return resolved
 
 
-def _capture_summary(records, issues, run, expected_samples):
+def _capture_summary(records, issues, run, expected_samples,
+                     compare_units=False):
+    # 单位比较只使用读入阶段的问题，不能混入秒制假设特有的公差错误。
+    upstream_issues = list(issues)
     summary = analyze(
         records,
-        issues,
+        upstream_issues,
         mode="capture",
         expected_samples=expected_samples,
         expected_raw_interval=1.0,
@@ -63,6 +67,10 @@ def _capture_summary(records, issues, run, expected_samples):
     ]
     summary["min_receive_interval_ns"] = min(intervals) if intervals else None
     summary["max_receive_interval_ns"] = max(intervals) if intervals else None
+    if compare_units:
+        summary["unit_comparison"] = compare_clock_units(
+            records, upstream_issues
+        )
     return summary
 
 
@@ -76,9 +84,12 @@ def read_incremental_clock(
     poll_s: float = 0.01,
     expected_samples: int = CAPTURE_SAMPLES,
     server_prefix: bool = False,
+    compare_units: bool = False,
     path_stat=os.stat,
 ):
     """逐条读取新出现的完整行，并用读取端自己的时钟记录接收时刻。"""
+    if compare_units and expected_samples != CAPTURE_SAMPLES:
+        raise ValueError("compare_units requires expected_samples=31")
     if not math.isfinite(timeout_s) or timeout_s <= 0:
         raise ValueError("timeout_s 必须是有限正数")
     if not math.isfinite(poll_s) or poll_s < 0:
@@ -93,7 +104,8 @@ def read_incremental_clock(
         stream = open(path, "rb")
     except OSError:
         return _capture_summary(
-            records, ["file_open_failed"], run, expected_samples
+            records, ["file_open_failed"], run, expected_samples,
+            compare_units=compare_units,
         )
 
     try:
@@ -173,7 +185,10 @@ def read_incremental_clock(
 
     if buffer:
         issues.append("tail_truncated_or_incomplete")
-    return _capture_summary(records, issues, run, expected_samples)
+    return _capture_summary(
+        records, issues, run, expected_samples,
+        compare_units=compare_units,
+    )
 
 
 def write_synthetic_clock(

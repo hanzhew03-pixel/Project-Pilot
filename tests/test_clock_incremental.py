@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools.clock_incremental import (
     LOGS_DIR,
@@ -196,6 +197,147 @@ class IncrementalClockTests(unittest.TestCase):
                 self.assertIn(
                     "receive_batched_or_zero_interval", summary["issues"]
                 )
+
+    def test_compare_units_both_formats_and_multipliers(self):
+        cases = (
+            (False, list(range(31)), "seconds_candidate"),
+            (True, list(range(31)), "seconds_candidate"),
+            (False, [i * 1000 for i in range(31)],
+             "milliseconds_candidate"),
+            (True, [i * 1000 for i in range(31)],
+             "milliseconds_candidate"),
+        )
+        for server_prefix, values, expected in cases:
+            with self.subTest(server_prefix=server_prefix, expected=expected):
+                path = self.make_synthetic_file()
+                driver = Driver(path)
+                for seq, raw in enumerate(values):
+                    if server_prefix:
+                        data = server_line_bytes("units", seq, raw)
+                    else:
+                        data = line_bytes("units", seq, raw)
+                    driver.append(data, 1_000_000_000)
+
+                summary = read_incremental_clock(
+                    path, "units", clock=driver.clock, sleep=driver.sleep,
+                    timeout_s=40, poll_s=0.01,
+                    server_prefix=server_prefix, compare_units=True,
+                )
+                self.assertEqual(
+                    summary["unit_comparison"]["hypothesis"], expected
+                )
+                self.assertEqual(
+                    summary["unit_comparison"]["seconds"]["reliable"],
+                    expected == "seconds_candidate",
+                )
+                self.assertEqual(
+                    summary["unit_comparison"]["milliseconds"]["reliable"],
+                    expected == "milliseconds_candidate",
+                )
+                self.assertNotIn("records", summary["unit_comparison"])
+                if expected == "milliseconds_candidate":
+                    self.assertFalse(summary["reliable"])
+                    self.assertIn(
+                        "raw_interval_out_of_tolerance", summary["issues"]
+                    )
+                else:
+                    self.assertTrue(summary["reliable"])
+
+    def test_compare_units_bad_line_is_unknown(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        bad = MARKER.encode("utf-8") + b'{"run":"bad",\n'
+        driver.append(bad + line_bytes("units", 0), 1_000_000_000)
+        for seq in range(1, 31):
+            driver.append(line_bytes("units", seq), 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "units", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01, compare_units=True,
+        )
+        self.assertFalse(summary["reliable"])
+        self.assertIn("invalid_or_truncated_record", summary["issues"])
+        self.assertEqual(
+            summary["unit_comparison"]["hypothesis"], "unknown"
+        )
+
+    def test_compare_units_residual_is_unknown(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        for seq in range(30):
+            driver.append(line_bytes("units", seq), 1_000_000_000)
+        driver.append(line_bytes("units", 30)[:-1], 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "units", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01, compare_units=True,
+        )
+        self.assertIn("tail_truncated_or_incomplete", summary["issues"])
+        self.assertEqual(
+            summary["unit_comparison"]["hypothesis"], "unknown"
+        )
+
+    def test_compare_units_batch_is_unknown(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        batch = b"".join(line_bytes("units", seq) for seq in range(31))
+        driver.append(batch, 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "units", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01, compare_units=True,
+        )
+        self.assertIn(
+            "receive_batched_or_zero_interval", summary["issues"]
+        )
+        self.assertEqual(
+            summary["unit_comparison"]["hypothesis"], "unknown"
+        )
+
+    def test_compare_units_timeout_is_unknown(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+
+        summary = read_incremental_clock(
+            path, "units", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=10, poll_s=0.01, compare_units=True,
+        )
+        self.assertIn("timeout", summary["issues"])
+        self.assertEqual(
+            summary["unit_comparison"]["hypothesis"], "unknown"
+        )
+
+    def test_compare_units_default_has_no_extra_field(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        for seq in range(31):
+            driver.append(line_bytes("units", seq), 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "units", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01,
+        )
+        self.assertNotIn("unit_comparison", summary)
+
+    def test_compare_units_rejects_other_sample_counts(self):
+        path = self.make_synthetic_file()
+        with self.assertRaises(ValueError):
+            read_incremental_clock(
+                path, "units", compare_units=True, expected_samples=2,
+                sleep=lambda seconds: None,
+            )
+
+    def test_compare_units_open_failure_is_unknown(self):
+        path = self.make_synthetic_file()
+        with patch("tools.clock_incremental.open", side_effect=OSError):
+            summary = read_incremental_clock(
+                path, "units", compare_units=True,
+                sleep=lambda seconds: None,
+            )
+        self.assertIn("file_open_failed", summary["issues"])
+        self.assertEqual(
+            summary["unit_comparison"]["hypothesis"], "unknown"
+        )
 
     def test_server_prefix_chunked_crlf_and_utf8(self):
         path = self.make_synthetic_file()
