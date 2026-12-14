@@ -1549,3 +1549,51 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - 仅更新报告与交接进度；未改代码、配置或系统。
 - 未读取实时网络状态、策略或日志；未探测、未安装、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
 - 仓库测试保持 13 个跟踪模块 **154/154**，discover **162/162**。
+
+## 41. 离线端点核验逻辑（R-004-31 指令 36）
+
+### 41.1 实现
+
+新增 `tools/endpoint_review.py`，纯函数 `review_endpoints(expected_pid, endpoints)`：
+
+- 输入：预期专服进程号；一次完整 UDP 端点快照，每项含 `local_port`、`owning_pid`、`local_address`。
+- 使用标准库 `ipaddress`；不调用系统查询、不启动进程、不包含放行逻辑。
+- 输出仅三个字段：`status`、`reason`、`target_endpoints`；不含地址、PID 或原始内容。
+
+### 41.2 判定规则
+
+- `loopback_observed` 仅在以下条件全部满足时返回：
+  - 至少一条 `local_port=37016`；
+  - 所有 37016 端点的 `owning_pid` 都等于同一个预期正整数 PID；
+  - 所有 37016 端点地址都是原生 IPv4 回环（127/8）或 `::1`。
+- 任一目标端点出现通配、非回环或其他 PID，均拒绝。
+- 无关端口只做格式校验，不充当目标证据；目标数量只统计 37016 端点。
+- 端口、归属、地址格式异常或缺失、空快照、IPv4 映射 IPv6、含作用域地址均拒绝。
+- 原因码固定为：`invalid_expected_pid`、`invalid_snapshot`、`empty_snapshot`、`invalid_endpoint`、`invalid_port`、`invalid_pid`、`invalid_address`、`scoped_address`、`mapped_ipv6`、`target_missing`、`pid_mismatch`、`wildcard_address`、`non_loopback_address`。
+
+### 41.3 合成测试
+
+`tests/test_endpoint_review.py` 共 **22** 项：
+
+- 双栈回环（127.0.0.1 + ::1，同 PID）通过。
+- 127/8 其他回环地址通过。
+- 通配与回环混合、IPv6 通配、非回环地址拒绝。
+- 同端口不同 PID、同端口混合 PID 拒绝。
+- IPv4 映射 IPv6、作用域地址拒绝。
+- 地址异常、缺失字段、非映射项、空快照、目标缺失拒绝。
+- 布尔值冒充整数、端口越界/类型错误、PID 类型/范围错误拒绝。
+- 无关端口的通配/其他 PID 不作为目标证据；无关端口格式异常仍拒绝快照。
+- 输出仅三字段，且不包含测试 PID/地址/原始键名。
+- 模块源码不含 `subprocess`、`socket`、`system`、`Popen`、启动或文件打开逻辑。
+
+### 41.4 计数与限制
+
+- Windows 14 个当前模块：**176/176 通过**。
+- 全套 discover：**184/184 通过**，含 8 项本机未提交绑定测试。
+- 仅合成输入；未读取真实系统状态、策略或日志。
+- 该函数只描述所给快照，不证明进程身份、快照完整性、防火墙、持续隔离或授权；不能替代下一次受控启动的现场核验。
+
+### 41.5 结果
+
+- 未安装、未改系统/配置、未探测、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
+- 仅同步端点核验模块、合成测试、脱敏报告和交接进度。
