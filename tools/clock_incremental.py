@@ -127,12 +127,15 @@ def read_incremental_clock(
                 stream.seek(offset)
                 chunk = stream.read(info.st_size - offset)
                 if chunk:
+                    # 同一批读取到的完整行共享一个接收时刻；跨块行以
+                    # 读到终止换行的那一批为准。
+                    batch_received_ns = clock()
                     offset += len(chunk)
                     buffer += chunk
                     while b"\n" in buffer:
                         raw_line, buffer = buffer.split(b"\n", 1)
                         line_bytes = raw_line + b"\n"
-                        received_ns = clock()
+                        received_ns = batch_received_ns
                         if server_prefix:
                             try:
                                 text = line_bytes.decode("utf-8")

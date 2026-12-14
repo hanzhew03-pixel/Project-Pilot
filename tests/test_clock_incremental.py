@@ -1,3 +1,4 @@
+import itertools
 import json
 import os
 from pathlib import Path
@@ -140,6 +141,61 @@ class IncrementalClockTests(unittest.TestCase):
         self.assertIn("receive_batched_or_zero_interval", summary["issues"])
         self.assertEqual(summary["samples"], 31)
         self.assertEqual(summary["receive_span_ns"], 0)
+
+    def test_single_read_batch_shares_receive_time_in_both_modes(self):
+        for server_prefix, factory in (
+            (False, line_bytes),
+            (True, server_line_bytes),
+        ):
+            with self.subTest(server_prefix=server_prefix):
+                path = self.make_synthetic_file()
+                data = b"".join(factory("onebatch", seq) for seq in range(31))
+                path.write_bytes(data)
+                clock = itertools.count(0, 1_000_000_000).__next__
+
+                summary = read_incremental_clock(
+                    path, "onebatch", clock=clock,
+                    sleep=lambda seconds: None, timeout_s=100, poll_s=0.01,
+                    server_prefix=server_prefix,
+                )
+                self.assertFalse(summary["reliable"])
+                self.assertEqual(summary["samples"], 31)
+                self.assertEqual(summary["receive_span_ns"], 0)
+                self.assertIn(
+                    "receive_batched_or_zero_interval", summary["issues"]
+                )
+
+    def test_cross_batch_residual_shares_completion_batch_time(self):
+        for server_prefix, factory in (
+            (False, line_bytes),
+            (True, server_line_bytes),
+        ):
+            with self.subTest(server_prefix=server_prefix):
+                path = self.make_synthetic_file()
+                first = factory("split", 0)
+                second = factory("split", 1)
+                split_at = len(first) // 2
+                path.write_bytes(first[:split_at])
+                chunks = [first[split_at:] + second]
+
+                def sleep(seconds):
+                    if chunks:
+                        with open(path, "ab") as stream:
+                            stream.write(chunks.pop(0))
+                            stream.flush()
+
+                clock = itertools.count(0, 1_000_000_000).__next__
+                summary = read_incremental_clock(
+                    path, "split", clock=clock, sleep=sleep,
+                    timeout_s=100, poll_s=0.01, expected_samples=2,
+                    server_prefix=server_prefix,
+                )
+                self.assertFalse(summary["reliable"])
+                self.assertEqual(summary["samples"], 2)
+                self.assertEqual(summary["receive_span_ns"], 0)
+                self.assertIn(
+                    "receive_batched_or_zero_interval", summary["issues"]
+                )
 
     def test_server_prefix_chunked_crlf_and_utf8(self):
         path = self.make_synthetic_file()
