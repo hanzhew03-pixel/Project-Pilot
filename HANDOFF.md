@@ -5,7 +5,7 @@
 ## 当前状态
 
 - **最后更新**：2026-12-14
-- **当前阶段**：Phase 0 已完成；任务 002 已完成。Phase 1 已获批准，用户确认 Steam 原版开加速器可启动。任务 003 待 Windows 实测报告。
+- **当前阶段**：Phase 1 进行中。旧版已清理，Northstar v1.31.16 已安装并通过 832/832 校验；本地-only 专服 `MapSpawn` 与资源采样完成；客户端主菜单/私人天使城/移动/连接待用户实测。
 - **任务 002 报告提交**：`aa629d9320467996a586f62c4bd85071e02ed6d9`
 - **首次同步提交**：`eb29372278cbc0816463d2ba995900c3ef838173`
 - **远程仓库**：`https://github.com/hanzhew03-pixel/Project-Pilot.git`
@@ -36,6 +36,17 @@
 - 任务 002 报告提交 `aa629d9320467996a586f62c4bd85071e02ed6d9` 已推送。
 - 本地与远程 `main` 一致；生成 `reports/002_git_sync.md`。
 
+### 任务 003 — Northstar 安装与天使城验证（进行中/客户端阻塞）
+
+- 领取 P1-003-01（来源 `5efce0e`），回执 `232e5cb`。
+- 官方 v1.31.16 包 SHA-256 与 GitHub 资产摘要一致；安装后 832/832 文件校验一致。
+- 旧 v1.15.3/1.15.5 残留已按 D-015 清理；保留 Steam/EA 文件、`wsock32.org.dll` 原版备份、`bin/x64_dedi` 与 `r2ds.bat`。
+- 本地-only 配置：`ns_report_server_to_masterserver 0`、`ns_auth_allow_insecure 1`；复测无注册尝试。
+- 单元测试 19/19 通过。
+- 专服：软件渲染，`+map mp_angel_city`，`MapSpawn`/`PostEntityInit`，约 8.2 s/10.2 s；单开采样 16/16、30.23 s、CPU 0.03%、峰值 1516.8 MiB。
+- 客户端主菜单、私人天使城、铁驭出生移动、正常退出、客户端连接专服均未测，需要用户 GUI/登录/手柄操作。
+- 报告：`reports/003_northstar.md`。
+
 ## 本机环境摘要
 
 - Windows 10 Pro 22H2，Build 19045，64 位（注意：Windows 10 已结束支持）。
@@ -45,7 +56,7 @@
 - Python 3.11.9；未安装 PyTorch/ONNX Runtime。
 - 未安装 Visual Studio Build Tools。
 - Steam 位于 `D:\steam`。
-- 001 调查时曾发现旧版 Northstar v1.15.3。Steam 安装后需重新核对。
+- 旧版 Northstar 已清理；当前安装 Northstar v1.31.16。Steam/EA 原版文件保留。
 
 ## 关键技术结论
 
@@ -67,8 +78,9 @@
 
 ## 下一步
 
-- OpenCode 先检查已有进度，按 tasks/003_northstar.md 补齐实测及 reports/003_northstar.md。资源工具已通过模拟测试，Windows 计数器未验证。
-- 分开验收私人对局、独立专服和客户端连接。当前建议优先验证专服加一个真实客户端，纯无头训练能力仍未证实。
+- 用户完成 Northstar 客户端主菜单、私人天使城加载、铁驭出生移动和正常退出测试。
+- 需要时重新启动本地-only 专服，验证客户端 `connect 127.0.0.1:37015`。
+- 通过后由 Codex 审核 Phase 1 Go/No-Go；纯无头训练能力仍未证实。
 
 ## 同步规则（必须遵守）
 

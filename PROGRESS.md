@@ -161,3 +161,29 @@
 
 - 依据 59b0f90 的 Windows 反馈，19 项本地测试通过，Git 需在当前进程 PATH 中。确认收件和回执，长等待尚未完整实测。
 - 用户委托 Codex 直接调度。上一轮已完成，派发 P1-003-01 核对进度并补齐 003，仍限 Phase 1。派发不代表本机已领取。
+
+## 2026-12-14 — P1-003-01：Northstar 安装与专服验证
+
+### 已完成
+
+- 领取 P1-003-01（来源 5efce0e），推送回执 232e5cb。
+- 官方包 v1.31.16：本机 SHA-256 与 GitHub 资产摘要一致；包内 832 文件安装后逐项校验一致。
+- 清理旧版 Northstar：旧启动器 v1.15.3、旧注入 DLL、旧配置、旧 `R2Northstar` 日志/运行时/三个 1.15.5 核心模组；未使用通配删除。保留所有 Steam/EA 文件、`wsock32.org.dll` 原版备份、`bin/x64_dedi` 与 `r2ds.bat`（与当前包哈希一致）。
+- 配置本地-only：`ns_report_server_to_masterserver 0`、`ns_auth_allow_insecure 1`；复测无主服务器注册尝试。
+- 单元测试：19/19 通过。
+- 专服：`-dedicated -multiple -softwared3d11`，启动参数 `+map mp_angel_city`；日志 `MapSpawn`/`PostEntityInit`；日志时间戳约 8.2 s / 10.2 s，轮询观测 12.3 s。
+- 专服单开资源采样：16/16 样本，30.23 s，平均 CPU 0.03%，峰值 1516.8 MiB。
+- 生成 `reports/003_northstar.md`。
+
+### 未测/阻塞
+
+- Northstar 客户端主菜单、私人天使城加载、铁驭出生移动、正常退出需要 GUI/登录/手柄；未测。
+- 真实客户端连接本地专服、客户端单开/双开资源采样未测。
+- 服务端当前关卡名未独立读取，只有启动参数 + `MapSpawn` 日志。
+- 未安装训练框架，未进入 Phase 2。
+
+### 下一步
+
+- 用户按报告步骤完成客户端私人天使城与移动测试。
+- 需要时再次启动本地-only 专服，验证客户端 `connect 127.0.0.1:37015`。
+- 通过后由 Codex 审核并决定 Phase 1 Go/No-Go。

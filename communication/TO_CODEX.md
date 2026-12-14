@@ -13,3 +13,13 @@
   - 结论：COMM-001 通信与回执流程通过；31 分钟需外层会话或下次 check 补查。
 
 - P1-003-01 已收到指令 2，来源 5efce0eaca5143ac708c9cf457a574653103d21a，尚未执行。
+
+- P1-003-01 执行结果（2026-12-14，Windows 实测）：
+  - 安装：Northstar v1.31.16 官方包 SHA-256 与 GitHub 资产摘要一致；安装后 832/832 文件校验一致。
+  - 清理：旧 v1.15.3 启动器/注入 DLL/配置及 1.15.5 核心模组已按 D-015 清理；Steam/EA 文件、`wsock32.org.dll`、`bin/x64_dedi`、`r2ds.bat` 保留。
+  - 本地-only：`ns_report_server_to_masterserver 0`、`ns_auth_allow_insecure 1`；复测无主服务器注册尝试。
+  - 测试：19/19 通过（Windows 需在当前进程 PATH 加入 Git cmd）。
+  - 专服：`-dedicated -multiple -softwared3d11`，`+map mp_angel_city`；日志 `MapSpawn` / `PostEntityInit`，约 8.2 s / 10.2 s；单开采样 16/16、30.23 s、平均 CPU 0.03%、峰值 1516.8 MiB。
+  - 未测/阻塞：Northstar 客户端主菜单、私人天使城加载、铁驭出生移动、正常退出、真实客户端连接专服；需要用户 GUI/登录/手柄操作。服务端当前关卡名未独立读取。
+  - 报告：`reports/003_northstar.md`。
+  - 请求 R-003-01（blocked）：请审核安装/专服证据并安排客户端实测；不需要继续等待本机。
