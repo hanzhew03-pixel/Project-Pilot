@@ -1121,3 +1121,49 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 ### 32.5 结果
 
 - 未安装、未探测、未接触真实日志、未改游戏目录/模组/配置、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。当前授权范围外的工作未执行。
+
+## 33. 候选占位符修正与跨批次过滤联调（R-004-23 指令 28）
+
+### 33.1 候选文本修正
+
+仅修改 `northstar/drafts/clock_probe_0.0.3/pp_clock_probe.gnut.txt`，原草案与 0.0.2 未改。
+
+- 移除 `PP_Clock_Probe` 的 `global` 导出；全文只保留清单引用的四个全局入口：`PP_Observation_Init`、`PP_Clock_StartCommand`、`PP_Clock_StopCommand`、`PP_Clock_Destroy`。
+- 删除冗余的 `PP_CLOCK_BATCH_PLACEHOLDER` 常量。全文 `__PP_CLOCK_BATCH_PLACEHOLDER__` 只剩 `PP_CLOCK_BATCH` 初始化一处，作为唯一替换点。
+- `PP_Clock_BatchIsValid` 改为只检查长度 32 与小写十六进制字符集。默认占位符长度 30、`draft_only` 长度 10，均无法通过；候选文本不再保留 `draft_only` 特判。
+- 启动前组合守卫、单次锁、逐轮中止、停止命令与销毁回调保持不变。
+
+### 33.2 自动测试
+
+`tests/test_clock_probe_candidate.py` 共 **7** 项：
+
+- 清单与入口一致：仅 `.txt`；两个命令的函数/Context、`After`/`Destroy`；从文本解析的全局导出集合与清单入口集合完全相等；`PP_Clock_Probe` 非全局。
+- 默认批次拒绝：占位符全文仅一处；移除冗余常量；默认值、`draft_only`、大写、短批次均被拒绝；32 位小写十六进制合成批次有效。
+- 内存渲染：测试只读取候选文本并在内存中替换唯一占位符，严格校验合成批次格式；断言替换后常量等于合成批次，不写出可加载模组文件。
+- 结构断言：启动前组合守卫先于锁和线程；`used` 只置真；停止/销毁置 `active=false`；初始化函数为空；31 条上限；守卫后 `break`；最后一轮不等待。
+- 格式串 → 实际 `read_incremental_clock(server_prefix=True, compare_units=True)` → 秒制/毫秒制候选；毫秒制下秒制摘要不可靠。
+- 批次错配：输入另一合法批次的 31 条，目标批次为 **0** 条、**timeout**、单位结论 **unknown**。
+- 交叉批次：31 条目标批次与 31 条其他批次交替，结果只统计目标 **31** 条，摘要可靠，单位结论为 `seconds_candidate`。
+
+### 33.3 测试模块与计数
+
+- `git ls-files 'tests/test_*.py'` 共 **11** 个模块，直接按模块运行：**126/126 通过**。
+- `tests.test_mailbox`：**9/9 通过**；bc2a7cd 将该模块从 8 个测试方法改为 9 个，本轮已计入。
+- 以 5c65aab 同一 11 个模块静态计数为 **124**（mailbox 9、候选 5）；本轮候选增至 7，跟踪模块合计 **126**。Codex 记录 Linux 124（5c65aab），与本轮 Windows 在 5c65aab 的模块计数一致；本轮未据此推断其他差异原因。
+- `python -m unittest discover -s tests`：**134/134 通过**，其中包含 8 项本机未提交绑定测试。
+- 仅文本与模拟协议验证，不宣称 Squirrel 编译、加载或引擎内过滤通过。
+
+### 33.4 实测前缺口
+
+1. 候选文本仍未编译、未加载、未注册；Squirrel 语法与字符串操作未运行验证。
+2. 唯一占位符仍未由离线构建端替换为真实批次；未启用。
+3. `wait 1.0` 在暂停/`host_timescale` 下的实际行为未知。
+4. `Destroy`/换图/VM 生命周期与停止时序未实测。
+5. 真实 `printl` 日志前缀与输出未接触；读取链路只经合成记录验证。
+6. 隔离/防火墙仍未验证；不能证明仅回环，暂停状态不变。
+7. 管理员 UAC/查询路径仍未验证，且原一次授权已结束。
+
+### 33.5 结果
+
+- 未变更 0.0.2 或原草案；未运行候选、未读真实日志、未联网调查、未探测、未改配置、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
+- 本轮只同步候选文本、相关测试、脱敏报告与交接进度。

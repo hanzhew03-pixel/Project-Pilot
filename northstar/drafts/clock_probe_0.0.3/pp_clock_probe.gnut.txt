@@ -10,19 +10,14 @@ struct
 } file
 
 const string PP_CLOCK_BATCH = "__PP_CLOCK_BATCH_PLACEHOLDER__"
-const string PP_CLOCK_BATCH_PLACEHOLDER = "__PP_CLOCK_BATCH_PLACEHOLDER__"
 
 global function PP_Observation_Init
 global function PP_Clock_StartCommand
 global function PP_Clock_StopCommand
 global function PP_Clock_Destroy
-global function PP_Clock_Probe
 
 bool function PP_Clock_BatchIsValid()
 {
-    if ( PP_CLOCK_BATCH == PP_CLOCK_BATCH_PLACEHOLDER ||
-         PP_CLOCK_BATCH == "draft_only" )
-        return false
     if ( PP_CLOCK_BATCH.len() != 32 )
         return false
 

@@ -56,7 +56,7 @@
 3. 确认 D 盘至少有 70 GB 空闲（当前 663 GB，充足）。
 4. 如果旧 Northstar 残留中有想保留的配置，请提前说明；否则将先备份再清理。
 
-## Phase 2 — 状态采集与实验闭环（已获批准；任务 004 0.0.3 候选包待审核）
+## Phase 2 — 状态采集与实验闭环（已获批准；任务 004 候选修正待审核）
 
 - [ ] P2-01 编写最小 Squirrel 状态采集模组（只读，不修改游戏逻辑）。
 - [ ] P2-02 验证 `GetOrigin`、`GetVelocity`、`GetAngles`、`EyePosition`、`GetViewVector`。
