@@ -73,6 +73,7 @@ def read_incremental_clock(
     timeout_s: float = 40.0,
     poll_s: float = 0.01,
     expected_samples: int = CAPTURE_SAMPLES,
+    path_stat=os.stat,
 ):
     """逐条读取新出现的完整行，并用读取端自己的时钟记录接收时刻。"""
     if not math.isfinite(timeout_s) or timeout_s <= 0:
@@ -98,8 +99,13 @@ def read_incremental_clock(
         deadline_ns = clock() + int(timeout_s * NS_PER_SECOND)
 
         while True:
+            # 截止时间采用“到达即超时”的闭区间边界；读取数据前先检查。
+            if clock() >= deadline_ns:
+                issues.append("timeout")
+                break
+
             try:
-                info = os.stat(path)
+                info = path_stat(path)
             except FileNotFoundError:
                 issues.append("file_missing")
                 break
@@ -139,12 +145,14 @@ def read_incremental_clock(
                             "received_ns": received_ns,
                         })
 
-            if len(records) >= expected_samples:
-                break
-            if clock() >= deadline_ns:
+            # 成功前再检查一次，并把最后一次 sleep 限制在剩余时间内。
+            now_ns = clock()
+            if now_ns >= deadline_ns:
                 issues.append("timeout")
                 break
-            sleep(poll_s)
+            if len(records) >= expected_samples:
+                break
+            sleep(min(poll_s, (deadline_ns - now_ns) / NS_PER_SECOND))
     finally:
         stream.close()
 

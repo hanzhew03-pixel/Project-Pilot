@@ -30,6 +30,7 @@ class Driver:
         self.path = path
         self.now_ns = 0
         self.actions = []
+        self.sleep_requests = []
         self.idle_advance_ns = 2_000_000_000
 
     def clock(self):
@@ -42,6 +43,7 @@ class Driver:
         self.actions.append(("truncate", advance_ns, size))
 
     def sleep(self, seconds):
+        self.sleep_requests.append(seconds)
         if self.actions:
             kind, advance_ns, value = self.actions.pop(0)
         else:
@@ -93,6 +95,21 @@ class IncrementalClockTests(unittest.TestCase):
         self.assertEqual(summary["min_receive_interval_ns"], 1_000_000_000)
         self.assertEqual(summary["max_receive_interval_ns"], 1_000_000_000)
         self.assertAlmostEqual(summary["ratio_raw_per_second"], 1.0)
+
+    def test_deadline_rejects_last_second_arrival(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        for seq in range(31):
+            driver.append(line_bytes("late", seq), 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "late", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=30.5, poll_s=1.0,
+        )
+        self.assertFalse(summary["reliable"])
+        self.assertIn("timeout", summary["issues"])
+        self.assertEqual(summary["samples"], 30)
+        self.assertLessEqual(driver.sleep_requests[-1], 0.5)
 
     def test_fragmented_write_is_completed_before_timestamp(self):
         path = self.make_synthetic_file()
@@ -175,6 +192,21 @@ class IncrementalClockTests(unittest.TestCase):
         self.assertFalse(summary["reliable"])
         self.assertIn("file_truncated", summary["issues"])
         self.assertLess(summary["samples"], 31)
+
+    def test_file_replacement_is_reported(self):
+        path = self.make_synthetic_file()
+        real = os.stat(path)
+        values = list(real)
+        values[1] = real.st_ino + 1
+        replaced = os.stat_result(values)
+
+        summary = read_incremental_clock(
+            path, "replace", clock=lambda: 0, sleep=lambda seconds: None,
+            timeout_s=1, poll_s=0, path_stat=lambda path: replaced,
+        )
+        self.assertFalse(summary["reliable"])
+        self.assertIn("file_replaced", summary["issues"])
+        self.assertEqual(summary["samples"], 0)
 
     def test_timeout_is_reported(self):
         path = self.make_synthetic_file()

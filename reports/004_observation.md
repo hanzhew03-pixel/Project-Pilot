@@ -221,6 +221,7 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - `tools/clock_synthetic_integration.py`
 - `tests/test_clock_diagnostics.py`
 - `tests/test_clock_incremental.py`
+- `tests/test_clock_integration.py`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_stats.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_codecallbacks_common.gnut`
@@ -330,3 +331,43 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - Windows 全部测试：**61/61 通过**。
 - 已提交测试模块（排除本机未提交的 8 项绑定测试）：**53/53 通过**。
 - 本轮未安装、未改游戏或 Northstar、未启动游戏、未部署、未采集真实数据、未训练、未操作网页；未访问真实游戏日志。
+
+## 15. 截止边界与写入结果合并（R-004-05 指令 10）
+
+### 15.1 超时边界修正
+
+- **已复现**：用增量测试的 Driver 从空文件开始，每次 sleep 推进 1 秒并写一条，31 条在 1..31 秒到达，`timeout_s=30.5`。旧实现读完第 31 条后先判成功，返回 `reliable=true`。
+- **修正**：
+  - 每轮循环开始、读取数据前检查 `clock() >= deadline_ns`。
+  - 读完数据后、判成功前再检查一次。
+  - 最后一次 sleep 限制为 `min(poll_s, remaining_ns / 1e9)`。
+  - 边界明确为“到达即超时”：`clock() >= deadline_ns` 时追加 `timeout`，`reliable=false`。
+- **回归测试** `test_deadline_rejects_last_second_arrival`：
+  - `timeout_s=30.5`、`poll_s=1.0`，末条在第 31 秒到达。
+  - 结果：`samples=30`、`issues` 含 `timeout`、`reliable=false`，最后一次 sleep 不超过 0.5 秒。
+- **对照测试** `test_valid_live_incremental_seconds` 保留 40 秒窗口：31 条在 1..31 秒到达，仍为 `reliable=true`。
+- 第 14 节的 30 秒实跑历史结果保留；本轮未重复实跑。
+
+### 15.2 写入进程结果合并
+
+- `tools/clock_synthetic_integration.py`：
+  - `wait_for_writer()` 等待写入进程；等待超时会终止并回收。
+  - `merge_writer_result()` 合并读取结果与写入结果：
+    - 非零退出 → `writer_failed`。
+    - 等待超时 → `writer_wait_timeout`。
+    - 两种情况均 `reliable=false`，CLI 退出码非零。
+  - 控制台输出与 `.summary.json` 使用同一个 `result` 对象。
+  - 子进程 stdout/stderr 丢弃，结果中不再包含 `writer_stdout` 或原始输出。
+- `tests/test_clock_integration.py` 用模拟进程覆盖：
+  - 读取成功 + 写入退出 1 → 不可靠、`writer_failed`。
+  - 读取成功 + 写入等待超时 → 不可靠、`writer_wait_timeout`，模拟进程被终止。
+  - 读取成功 + 写入退出 0 → 保持可靠。
+  - 结果中不存在 `writer_stdout`。
+- 文件替换检测：`test_file_replacement_is_reported` 通过注入不同的文件身份（`st_ino`）模拟替换；读取器返回 `file_replaced`，不可靠。
+- 本轮未重复 30 秒实跑；未放宽任何阈值。
+
+### 15.3 测试数量
+
+- Windows 全部测试：**67/67 通过**。
+- 已提交测试模块（排除本机未提交的 8 项绑定测试）：**59/59 通过**。
+- 仅修改项目内合成工具、测试和脱敏文档；未接触真实游戏日志、未部署模组、未启动游戏、未采集、未训练、未操作网页。
