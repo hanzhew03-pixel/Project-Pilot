@@ -216,12 +216,14 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - `tools/check_observations.py`
 - `tests/test_observations.py`
 - `tools/check_clock.py`
+- `tools/clock_log_adapter.py`
 - `tools/clock_incremental.py`
 - `tools/clock_synthetic_writer.py`
 - `tools/clock_synthetic_integration.py`
 - `tests/test_clock_diagnostics.py`
 - `tests/test_clock_incremental.py`
 - `tests/test_clock_integration.py`
+- `tests/test_clock_log_adapter.py`
 - `northstar/mods/ProjectPilot.Observation/mod.json`
 - `northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut`
@@ -715,3 +717,40 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - 【未知】Squirrel 默认浮点转字符串的精度、locale、指数形式；`NS_WriteJSONFile` 等 JSON 输出格式。
 - 本轮仅只读查阅安装脚本、已取得源码和文档；未联网检索、未修改模组/工具、未启动游戏或专服、未采集、未训练、未操作浏览器、未修改配置。
 - 仓库测试：**70/70 通过**；已提交模块 **62/62 通过**。
+
+## 22. 服务端日志前缀适配器（R-004-12 指令 17）
+
+### 22.1 实现
+
+- 新增 `tools/clock_log_adapter.py`，纯函数 `parse_server_line(line: str)`。
+- 只接受已知格式：
+  `[YYYY-MM-DD] [HH:MM:SS] [SCRIPT SV] [info] PP_CLOCK_V1 <JSON>`
+- 严格从行首匹配时间戳形状、精确的 `[SCRIPT SV]`、`[info]` 和紧随的 `PP_CLOCK_V1 `；不搜索任意位置标记，不猜测其他前缀。
+- 支持 LF 与 CRLF；必须恰好一个行尾。
+- 仅剥离匹配的已知前缀，把剩余 `PP_CLOCK_V1 ...` 交给 `tools/check_clock.py` 的 `parse_line` 校验并返回其结果。
+- 无关行返回 `None`。
+- 已识别诊断行的截断、缺换行、跨行/嵌入换行、重复键、非有限值、字符串数字、非法字段等统一抛固定 `ValueError`，不回显原始内容。
+- **未接入现有读取器**；本轮只提供离线适配函数。
+
+### 22.2 合成测试
+
+`tests/test_clock_log_adapter.py` 覆盖：
+
+- LF 与 CRLF 合法记录。
+- 错误频道/级别、错误时间戳形状、无关行、标记出现在消息中间。
+- 伪造/嵌套标记文本不作为前缀解析；payload 内的 `PP_CLOCK_V1` 字符串正常处理。
+- 跨行拼接、额外换行、缺换行、截断标记。
+- 重复 JSON 键、`NaN`/`Infinity`/`1e999`、字符串数字、浮点 `seq`。
+- 科学计数法、负小数和高精度小数。
+- 合法样例与原 `parse_line` 对同一负载结果一致。
+- 错误信息固定且不包含合成秘密字符串。
+
+测试全部使用固定合成时间/内容，不包含真实时间、路径或日志。
+
+### 22.3 结果与限制
+
+- Windows 全部测试：**83/83 通过**。
+- 已提交测试模块：**75/75 通过**；本机另有 8 项未提交绑定测试，不纳入提交。
+- 适配器依赖已知日志前缀形状；实际日志格式若变化，会返回 `None` 或固定错误，不会猜测。
+- 时间戳只按格式形状匹配，不校验日期合法性；真实日志格式/本地化差异未验证。
+- 未修改模组、现有读取器或配置；未接触真实日志、未部署、未启动游戏/专服、未采集、未训练、未操作浏览器。隔离仍未通过。
