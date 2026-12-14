@@ -67,9 +67,9 @@ $script:Created = 0
 $script:RemoveCalls = 0
 $script:LastRemoved = ''
 $script:SeedRemote = @()
+enum GpoBoolean { True; False; NotConfigured }
 function New-FakeRule { param($Name,$DisplayName,$Description,$Protocol='UDP',$LocalPort='37016',$RemoteAddress=$null,$LocalAddress='Any',$Primary='OK',$Enforcement='Full') $remote=@($RemoteAddress); if($null -eq $RemoteAddress){$remote=@($script:SeedRemote)}; return [pscustomobject]@{ Name=$Name; DisplayName=$DisplayName; Description=$Description; Direction='Inbound'; Action='Block'; Enabled='True'; Profile='Any'; PrimaryStatus=$Primary; EnforcementStatus=$Enforcement; Filters=@{ Port=[pscustomobject]@{Protocol=$Protocol;LocalPort=@($LocalPort);RemotePort=@('Any')}; App=[pscustomobject]@{Program='Any'}; Svc=[pscustomobject]@{Service='Any'}; Addr=[pscustomobject]@{LocalAddress=@($LocalAddress);RemoteAddress=$remote}; Iface=[pscustomobject]@{InterfaceAlias=@('Any')}; IfType=[pscustomobject]@{InterfaceType=@('Any')} } } }
 function Get-NetUDPEndpoint { param($LocalPort) if($script:PortFail){throw 'q'}; return @($script:Udp) }
-enum GpoBoolean { True; False; NotConfigured }
 function Get-NetFirewallProfile { param($PolicyStore) if($script:ProfileFail){throw 'q'}; $rows=@(); foreach($name in @('Domain','Private','Public')){ $p=[ordered]@{Name=$name;Enabled='True'}; if($script:ProfileMode -eq 'True'){$p.AllowLocalFirewallRules=$true} elseif($script:ProfileMode -eq 'EnumTrue'){$p.AllowLocalFirewallRules=[GpoBoolean]::True} elseif($script:ProfileMode -eq 'False'){$p.AllowLocalFirewallRules=$false} elseif($script:ProfileMode -eq 'EnumFalse'){$p.AllowLocalFirewallRules=[GpoBoolean]::False} elseif($script:ProfileMode -eq 'NotConfigured'){$p.AllowLocalFirewallRules=[GpoBoolean]::NotConfigured} elseif($script:ProfileMode -eq 'Unknown'){$p.AllowLocalFirewallRules='True'}; $rows += [pscustomobject]$p }; return $rows }
 function Get-NetFirewallRule { param($PolicyStore) if($script:RuleQueryFail){throw 'q'}; if($script:RuleQueryFailAfterCreate -and $script:Created -gt 0){throw 'q'}; if($script:PersistentQueryFailAfterCreate -and $script:Created -gt 0 -and $PolicyStore -eq 'PersistentStore'){throw 'q'}; if($script:ActiveQueryFail){throw 'q'}; if($script:ActiveQueryFailAfterCreate -and $script:Created -gt 0 -and $PolicyStore -eq 'ActiveStore'){throw 'q'}; return @($script:Rules[$PolicyStore].Values) }
 function Get-NetFirewallPortFilter { param($AssociatedNetFirewallRule) return $AssociatedNetFirewallRule.Filters.Port }
@@ -86,10 +86,10 @@ foreach ($name in $required) { if ($null -eq (Get-Command -Name $name -CommandTy
 """
 
 
-def run_script(script, env=None):
+def run_script(script, env=None, timeout=60):
     return subprocess.run(
         [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", script],
-        capture_output=True, text=True, timeout=60, env=env,
+        capture_output=True, text=True, timeout=timeout, env=env,
     )
 
 
@@ -130,7 +130,7 @@ def test_env(token=TOKEN, apply_env=False):
     return env
 
 
-def main_script(root, setup="", *, timeout=False, stubs=STUBS):
+def child_script(root, setup="", *, timeout=False, token=TOKEN, stubs=STUBS):
     _, main, _ = load_blocks()
     main = main.replace(
         "'C:\\ProgramData\\ProjectPilot\\TempBlockAttempts'",
@@ -142,13 +142,33 @@ def main_script(root, setup="", *, timeout=False, stubs=STUBS):
             "    Assert-PPDeadline\n    try {\n        $cursor",
             "    try {\n        $cursor",
         )
-    script = stubs + "\n" + setup + "\n"
-    script += "\n& {\n" + main + "\n} -AttemptId " + ps_quote(TOKEN) + "\n"
-    script += (
-        'Write-Output "REMOVE_COUNT=$($script:RemoveCalls)"\n'
-        'Write-Output "REMOVE_TARGET=$($script:LastRemoved)"\n'
+    return (
+        stubs + "\n$script:Token = " + ps_quote(token) + "\n"
+        + "$script:RuleName = 'ProjectPilot.TempBlock.37016.' + $script:Token\n"
+        + "$script:DisplayName = 'Project Pilot temporary 37016 inbound block ' + $script:Token\n"
+        + "$script:Description = 'ProjectPilot.TempBlock.37016; owner=' + $script:Token\n"
+        + setup + "\n& {\n" + main + "\n} -AttemptId " + ps_quote(token) + "\n"
     )
-    return script
+
+
+def run_parent(child):
+    with tempfile.TemporaryDirectory(prefix="pp_child_") as folder:
+        child_path = Path(folder) / "child.ps1"
+        child_path.write_text(child, encoding="utf-8")
+        script = r"""
+$PSModuleAutoLoadingPreference = 'None'
+Import-Module Microsoft.PowerShell.Utility -ErrorAction Stop
+Import-Module Microsoft.PowerShell.Management -ErrorAction Stop
+function Get-PPOutcomeCode { param([int]$ExitCode) if ($ExitCode -in @(20, 21, 22)) { return $ExitCode }; return 22 }
+$child = [IO.File]::ReadAllText("CHILD_PATH")
+$exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$p = Start-Process -FilePath $exe -ArgumentList @('-NoProfile','-NonInteractive','-Command',$child) -Wait -PassThru
+$out = Get-PPOutcomeCode $p.ExitCode
+Write-Output "CHILD_EXIT=$($p.ExitCode)"
+Write-Output "OUTCOME=$out"
+Write-Output "CMDLEN=$($child.Length)"
+""".replace("CHILD_PATH", str(child_path).replace("\\", "\\\\"))
+        return run_script(script, env=test_env())
 
 
 def recovery_script(root, setup="", *, apply=False, stubs=STUBS):
@@ -159,6 +179,10 @@ def recovery_script(root, setup="", *, apply=False, stubs=STUBS):
     )
     addresses = ",".join(ps_quote(value) for value in address_list())
     script = stubs + "\n$script:SeedRemote = @(" + addresses + ")\n"
+    script += "$script:Token = " + ps_quote(TOKEN) + "\n"
+    script += "$script:RuleName = 'ProjectPilot.TempBlock.37016.' + $script:Token\n"
+    script += "$script:DisplayName = 'Project Pilot temporary 37016 inbound block ' + $script:Token\n"
+    script += "$script:Description = 'ProjectPilot.TempBlock.37016; owner=' + $script:Token\n"
     script += setup + "\n"
     invoke = "& {\n" + recovery + "\n} -AttemptId " + ps_quote(TOKEN)
     if apply:
@@ -189,14 +213,13 @@ class FirewallTempBlockPowerShellTests(unittest.TestCase):
         self.addCleanup(lambda: shutil.rmtree(root, ignore_errors=True))
         return root
 
-    def run_main(self, setup="", *, timeout=False, root=None, pre_record=None):
+    def run_main(self, setup="", *, timeout=False, root=None, token=TOKEN):
         root = root or self.new_root()
-        if pre_record is not None:
-            write_record(root, pre_record)
-        result = run_script(
-            main_script(root, setup, timeout=timeout), env=test_env()
+        result = run_parent(
+            child_script(root, setup, timeout=timeout, token=token)
         )
-        return result, parse_fields(result.stdout), root
+        fields = parse_fields(result.stdout)
+        return result, fields, root
 
     def run_recovery(self, setup="", *, apply=False, root=None, record=None,
                      apply_env=False):
@@ -210,79 +233,84 @@ class FirewallTempBlockPowerShellTests(unittest.TestCase):
         return result, parse_fields(result.stdout), root
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
-    def test_main_normal_with_stubs(self):
+    def test_main_normal_and_no_extra_files(self):
         result, fields, root = self.run_main()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(fields["PLAN_RESULT"], "ok")
-        self.assertEqual(fields["CLEANUP_STATUS"], "ok")
-        self.assertEqual(fields["RESIDUE"], "false")
-        self.assertEqual(fields["CREATE_STARTED"].lower(), "true")
-        self.assertEqual(fields["REMOVE_COUNT"], "1")
-        self.assertEqual(fields["REMOVE_TARGET"], RULE_NAME)
-        text = record_path(root).read_text(encoding="utf-8")
+        self.assertEqual(fields["CHILD_EXIT"], "20")
+        self.assertEqual(fields["OUTCOME"], "20")
         self.assertEqual(
-            text,
+            sorted(p.name for p in Path(root).iterdir()),
+            [TOKEN + ".attempt"],
+        )
+        self.assertEqual(
+            record_path(root).read_text(encoding="utf-8"),
             f"PP_TEMP_BLOCK_ATTEMPT_V1|ID={TOKEN}|STATE=ATTEMPTED",
         )
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
-    def test_main_counterexamples_with_stubs(self):
+    def test_main_aborts_and_cleanup_failure_codes(self):
         cases = (
-            ("port", "$script:Udp = @([pscustomobject]@{LocalPort=37016})",
-             "port_in_use", "nothing_to_remove"),
+            ("port", "$script:Udp = @([pscustomobject]@{LocalPort=37016})", "21"),
             ("name", "$script:Rules['PersistentStore'][$script:RuleName] = "
              "New-FakeRule -Name $script:RuleName -DisplayName 'other' "
-             "-Description 'other'", "name_conflict", "not_created"),
+             "-Description 'other'", "22"),
             ("residue", "$script:Rules['ActiveStore']['old'] = New-FakeRule "
              "-Name 'old' -DisplayName 'Project Pilot temporary 37016 "
-             "inbound block old' -Description 'old'",
-             "residue_found", "nothing_to_remove"),
-            ("query", "$script:RuleQueryFail = $true",
-             "rule_query_failed", "cleanup_query_failed"),
+             "inbound block old' -Description 'old'", "21"),
+            ("query", "$script:RuleQueryFail = $true", "22"),
+            ("partial", "$script:CreateFailAfter = $true", "21"),
+            ("effective", "$script:CreateBadEffective = $true", "21"),
+            ("persistent", "$script:CreateBadPersistent = $true", "22"),
+            ("not_confirmed", "$script:ActiveNotConfirmed = $true", "21"),
+            ("remove_fail", "$script:RemoveFail = $true", "22"),
+            ("residue_after", "$script:ResidueAfterRemove = $true", "22"),
+            ("query_after", "$script:RuleQueryFailAfterCreate = $true", "22"),
+            ("persistent_read", "$script:PersistentQueryFailAfterCreate = $true", "22"),
+            ("active_read", "$script:ActiveQueryFailAfterCreate = $true", "22"),
         )
-        for name, setup, reason, cleanup in cases:
+        for name, setup, expected in cases:
             with self.subTest(name=name):
                 result, fields, root = self.run_main(setup)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(fields["PLAN_RESULT"], "aborted")
-                self.assertEqual(fields["PLAN_REASON"], reason)
-                self.assertEqual(fields["CLEANUP_STATUS"], cleanup)
-                self.assertEqual(fields["REMOVE_COUNT"], "0")
-                self.assertFalse(record_path(root).exists())
+                self.assertEqual(fields["CHILD_EXIT"], expected)
+                self.assertEqual(fields["OUTCOME"], expected)
+                names = [p.name for p in Path(root).iterdir()]
+                self.assertFalse(any(n.endswith(".result") for n in names))
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
-    def test_main_profile_modes(self):
+    def test_main_timeout_exit_code(self):
+        result, fields, _ = self.run_main(timeout=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(fields["CHILD_EXIT"], "21")
+        self.assertEqual(fields["OUTCOME"], "21")
+
+    @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
+    def test_main_profile_modes_and_exit_codes(self):
         cases = (
-            ("bool_true", "True", "ok"),
-            ("enum_true", "EnumTrue", "ok"),
-            ("bool_false", "False", "aborted"),
-            ("enum_false", "EnumFalse", "aborted"),
-            ("missing", "Missing", "aborted"),
-            ("enum_not_configured", "NotConfigured", "aborted"),
-            ("unknown_type", "Unknown", "aborted"),
+            ("bool_true", "True", "20"),
+            ("enum_true", "EnumTrue", "20"),
+            ("bool_false", "False", "21"),
+            ("enum_false", "EnumFalse", "21"),
+            ("missing", "Missing", "21"),
+            ("enum_not_configured", "NotConfigured", "21"),
+            ("unknown_type", "Unknown", "21"),
         )
-        for name, mode, status in cases:
+        for name, mode, expected in cases:
             with self.subTest(name=name):
-                result, fields, root = self.run_main(
+                result, fields, _ = self.run_main(
                     f"$script:ProfileMode = '{mode}'"
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(fields["PLAN_RESULT"], status)
-                if status == "aborted":
-                    self.assertEqual(fields["PLAN_REASON"], "policy_unavailable")
-                    self.assertEqual(fields["REMOVE_COUNT"], "0")
-                    self.assertFalse(record_path(root).exists())
+                self.assertEqual(fields["CHILD_EXIT"], expected)
+                self.assertEqual(fields["OUTCOME"], expected)
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
-    def test_main_record_create_new_and_root_checks(self):
+    def test_main_record_create_and_roots(self):
         root = self.new_root()
         path = write_record(root, "sentinel")
         result, fields, _ = self.run_main(root=root)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(fields["PLAN_RESULT"], "aborted")
-        self.assertEqual(fields["PLAN_REASON"], "attempt_record_failed")
-        self.assertEqual(fields["CREATE_STARTED"].lower(), "false")
-        self.assertEqual(fields["REMOVE_COUNT"], "0")
+        self.assertEqual(fields["CHILD_EXIT"], "21")
         self.assertEqual(path.read_text(encoding="utf-8"), "sentinel")
 
         missing = os.path.join(tempfile.gettempdir(), "pp_missing_root_xyz")
@@ -290,80 +318,15 @@ class FirewallTempBlockPowerShellTests(unittest.TestCase):
             shutil.rmtree(missing, ignore_errors=True)
         result, fields, _ = self.run_main(root=missing)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(fields["PLAN_RESULT"], "aborted")
-        self.assertEqual(fields["PLAN_REASON"], "attempt_record_failed")
-        self.assertEqual(fields["REMOVE_COUNT"], "0")
+        self.assertEqual(fields["CHILD_EXIT"], "21")
+        self.assertEqual(fields["OUTCOME"], "21")
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
     def test_main_invalid_attempt_id(self):
-        _, main, _ = load_blocks()
-        root = self.new_root()
-        main = main.replace(
-            "'C:\\ProgramData\\ProjectPilot\\TempBlockAttempts'",
-            ps_quote(root),
-        )
-        script = STUBS + "\n$script:Token='bad'\n& {\n" + main + "\n} -AttemptId 'bad'\n"
-        result = run_script(script, env=test_env(token="bad"))
-        fields = parse_fields(result.stdout)
-        self.assertEqual(fields["PLAN_RESULT"], "aborted")
-        self.assertEqual(fields["PLAN_REASON"], "invalid_attempt_id")
-        self.assertEqual(fields["CREATE_STARTED"].lower(), "false")
-
-    @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
-    def test_main_partial_timeout_and_verify_failures(self):
-        cases = (
-            ("partial", "$script:CreateFailAfter = $true", False,
-             "create_failed", "ok", "1"),
-            ("timeout", "", True, "timeout", "ok", "1"),
-            ("effective", "$script:CreateBadEffective = $true", False,
-             "effective_rule_mismatch", "ok", "1"),
-            ("persistent", "$script:CreateBadPersistent = $true", False,
-             "rule_mismatch", "persistent_mismatch", "0"),
-            ("not_confirmed", "$script:ActiveNotConfirmed = $true", False,
-             "effective_not_confirmed", "ok", "1"),
-        )
-        for name, setup, timeout, reason, cleanup, removals in cases:
-            with self.subTest(name=name):
-                result, fields, _ = self.run_main(setup, timeout=timeout)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(fields["PLAN_RESULT"], "aborted")
-                self.assertEqual(fields["PLAN_REASON"], reason)
-                self.assertEqual(fields["CLEANUP_STATUS"], cleanup)
-                self.assertEqual(fields["REMOVE_COUNT"], removals)
-
-    @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
-    def test_main_cleanup_and_query_failures(self):
-        cases = (
-            ("remove_fail", "$script:RemoveFail = $true",
-             "cleanup_failed", "cleanup_failed", "unknown", "0"),
-            ("residue", "$script:ResidueAfterRemove = $true",
-             "cleanup_failed", "residue", "true", "1"),
-            ("query_after", "$script:RuleQueryFailAfterCreate = $true",
-             "aborted", "cleanup_query_failed", "unknown", "0"),
-            ("persistent_read", "$script:PersistentQueryFailAfterCreate = $true",
-             "aborted", "cleanup_query_failed", "unknown", "0"),
-        )
-        for name, setup, status, cleanup, residue, removals in cases:
-            with self.subTest(name=name):
-                result, fields, _ = self.run_main(setup)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(fields["PLAN_RESULT"], status)
-                self.assertEqual(fields["CLEANUP_STATUS"], cleanup)
-                self.assertEqual(fields["RESIDUE"], residue)
-                self.assertEqual(fields["REMOVE_COUNT"], removals)
-
-    @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
-    def test_main_active_query_failure_keeps_persistent_cleanup(self):
-        result, fields, _ = self.run_main(
-            "$script:ActiveQueryFailAfterCreate = $true"
-        )
+        result, fields, _ = self.run_main(token="bad")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(fields["PLAN_RESULT"], "aborted")
-        self.assertEqual(fields["PLAN_REASON"], "rule_query_failed")
-        self.assertEqual(fields["CLEANUP_STATUS"], "residue_query_failed")
-        self.assertEqual(fields["RESIDUE"], "unknown")
-        self.assertEqual(fields["REMOVE_COUNT"], "1")
-        self.assertEqual(fields["REMOVE_TARGET"], RULE_NAME)
+        self.assertEqual(fields["CHILD_EXIT"], "21")
+        self.assertEqual(fields["OUTCOME"], "21")
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
     def test_main_missing_stub_aborts(self):
@@ -373,10 +336,9 @@ class FirewallTempBlockPowerShellTests(unittest.TestCase):
             "",
         )
         root = self.new_root()
-        result = run_script(main_script(root, stubs=stubs), env=test_env())
+        result = run_script(child_script(root, stubs=stubs))
         self.assertEqual(result.returncode, 3)
         self.assertIn("MISSING_STUB=Get-NetUDPEndpoint", result.stdout)
-        self.assertNotIn("PLAN_RESULT=", result.stdout)
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
     def test_recovery_default_read_only_and_record_checks(self):

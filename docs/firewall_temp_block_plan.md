@@ -17,7 +17,8 @@ function New-PPCommandText {
 $attemptId = [guid]::NewGuid().ToString('N')
 if (-not ($attemptId -cmatch '\A[0-9a-f]{32}\z')) { throw 'invalid_attempt_id' }
 Write-Output "ATTEMPT_ID=$attemptId"
-$repo = 'C:\Users\王\Documents\默认项目'
+$repo = (& git rev-parse --show-toplevel).Trim()
+if ([string]::IsNullOrWhiteSpace($repo)) { throw 'repo_not_found' }
 $lockedCommit = '<LOCKED_COMMIT>'
 $expectedBodySha256 = '<MAIN_BODY_SHA256>'
 $doc = (& git -C $repo show ($lockedCommit + ':docs/firewall_temp_block_plan.md')) -join "`n"
@@ -27,29 +28,18 @@ $body = ($blocks[1].Groups[1].Value -replace "`r`n", "`n").Trim()
 $sha = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($body)))).Replace('-', '').ToLowerInvariant()
 if ($sha -ne $expectedBodySha256.ToLowerInvariant()) { throw 'body_hash_mismatch' }
 $recordRoot = 'C:\ProgramData\ProjectPilot\TempBlockAttempts'
-$resultPath = Join-Path $recordRoot ($attemptId + '.result')
 $commandText = New-PPCommandText $body $attemptId
 $launchArgs = @('-NoProfile','-NonInteractive','-Command',$commandText)
 function Get-PPOutcomeCode {
-    param([string]$ResultPath, [int]$ExitCode)
-    if ($ExitCode -notin @(0, 2, 3)) { return 3 }
-    try { $text = ([IO.File]::ReadAllText($ResultPath)).Trim() } catch { return 3 }
-    $m = [regex]::Match($text, '\APLAN_RESULT=(ok|aborted|cleanup_failed)\|CLEANUP_STATUS=([a-z_]+)\|RESIDUE=(true|false|unknown)\z')
-    if (-not $m.Success) { return 3 }
-    $plan = $m.Groups[1].Value
-    $cleanup = $m.Groups[2].Value
-    $residue = $m.Groups[3].Value
-    if ($ExitCode -eq 0 -and $plan -eq 'ok' -and
-        $cleanup -in @('ok', 'nothing_to_remove') -and $residue -eq 'false') { return 0 }
-    if ($ExitCode -eq 2 -and $plan -eq 'aborted' -and
-        $cleanup -in @('ok', 'nothing_to_remove') -and $residue -eq 'false') { return 2 }
-    return 3
+    param([int]$ExitCode)
+    if ($ExitCode -in @(20, 21, 22)) { return $ExitCode }
+    return 22
 }
 # 未来执行指令才可提权唯一该进程；本方案不执行：
 # $exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 # $p = Start-Process -FilePath $exe -Verb RunAs -ArgumentList $launchArgs -PassThru
 # $p.WaitForExit()
-# $outcome = Get-PPOutcomeCode $resultPath $p.ExitCode
+# $outcome = Get-PPOutcomeCode $p.ExitCode
 # exit $outcome
 ```
 
@@ -89,25 +79,22 @@ $store = 'PersistentStore'
 $active = 'ActiveStore'
 $port = 37016
 $recordRoot = 'C:\ProgramData\ProjectPilot\TempBlockAttempts'
-if (-not ($AttemptId -cmatch '\A[0-9a-f]{32}\z')) {
-    Write-Output 'CREATE_STARTED=false'
-    Write-Output 'PLAN_RESULT=aborted'
-    Write-Output 'PLAN_REASON=invalid_attempt_id'
-    Write-Output 'CLEANUP_STATUS=not_run'
-    Write-Output 'RESIDUE=unknown'
-    return
+$validId = ($AttemptId -cmatch '\A[0-9a-f]{32}\z')
+if ($validId) {
+    $attemptRecord = Join-Path $recordRoot ($AttemptId + '.attempt')
+    $attemptLine = 'PP_TEMP_BLOCK_ATTEMPT_V1|ID=' + $AttemptId + '|STATE=ATTEMPTED'
+    $ruleName = 'ProjectPilot.TempBlock.37016.' + $AttemptId
+    $displayName = 'Project Pilot temporary 37016 inbound block ' + $AttemptId
+    $description = 'ProjectPilot.TempBlock.37016; owner=' + $AttemptId
+    $planResult = 'failed'; $reason = 'none'
+    $cleanup = 'not_run'; $residue = 'unknown'
+} else {
+    $attemptRecord = ''; $attemptLine = ''
+    $ruleName = ''; $displayName = ''; $description = ''
+    $planResult = 'aborted'; $reason = 'invalid_attempt_id'
+    $cleanup = 'nothing_to_remove'; $residue = 'false'
 }
-$attemptRecord = Join-Path $recordRoot ($AttemptId + '.attempt')
-$resultPath = Join-Path $recordRoot ($AttemptId + '.result')
-$attemptLine = 'PP_TEMP_BLOCK_ATTEMPT_V1|ID=' + $AttemptId + '|STATE=ATTEMPTED'
-$ruleName = 'ProjectPilot.TempBlock.37016.' + $AttemptId
-$displayName = 'Project Pilot temporary 37016 inbound block ' + $AttemptId
-$description = 'ProjectPilot.TempBlock.37016; owner=' + $AttemptId
 $deadline = [DateTime]::UtcNow.AddSeconds(60)
-$planResult = 'failed'
-$reason = 'none'
-$cleanup = 'not_run'
-$residue = 'unknown'
 $createStarted = $false
 $remoteAddresses = @(
     '0.0.0.0/2'
@@ -263,9 +250,12 @@ function Test-PPRuleShape {
         return $false
     }
 }
-Write-Output "ATTEMPT_ID=$AttemptId"
-Write-Output "RULE_NAME=$ruleName"
+if ($validId) {
+    Write-Output "ATTEMPT_ID=$AttemptId"
+    Write-Output "RULE_NAME=$ruleName"
+}
 try {
+    if (-not $validId) { throw 'abort' }
     try {
         $udp = @(Get-NetUDPEndpoint -ErrorAction Stop | Where-Object { [int]$_.LocalPort -eq $port })
     } catch {
@@ -432,15 +422,19 @@ try {
 if ($planResult -eq 'ok' -and $cleanup -notin @('ok', 'nothing_to_remove')) {
     $planResult = 'cleanup_failed'
 }
-try {
-    $resultLine = 'PLAN_RESULT=' + $planResult + '|CLEANUP_STATUS=' + $cleanup + '|RESIDUE=' + $residue
-    [IO.File]::WriteAllText($resultPath, $resultLine, [Text.UTF8Encoding]::new($false))
-} catch {}
+$exitCode = 22
+if ($createStarted -and $planResult -eq 'ok' -and $cleanup -eq 'ok' -and $residue -eq 'false') {
+    $exitCode = 20
+} elseif ($planResult -eq 'aborted' -and
+    $cleanup -in @('ok', 'nothing_to_remove') -and $residue -eq 'false') {
+    $exitCode = 21
+}
 Write-Output "CREATE_STARTED=$createStarted"
 Write-Output "PLAN_RESULT=$planResult"
 Write-Output "PLAN_REASON=$reason"
 Write-Output "CLEANUP_STATUS=$cleanup"
 Write-Output "RESIDUE=$residue"
+exit $exitCode
 ```
 
 ## 固定输出

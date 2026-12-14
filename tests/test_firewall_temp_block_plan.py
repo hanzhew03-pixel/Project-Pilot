@@ -189,6 +189,18 @@ try { Get-PPMergedSet @('host.example') | Out-Null; 'UNKNOWN_ACCEPTED' } catch {
         self.assertNotIn("PP_ATTEMPT_RECORD", launcher)
         self.assertNotIn("'-File'", launcher)
 
+    def test_new_docs_and_tests_have_no_personal_absolute_path(self):
+        for path in (
+            DOC,
+            ROOT / "tests" / "test_firewall_temp_block_plan.py",
+            ROOT / "tests" / "test_firewall_temp_block_ps.py",
+            ROOT / "tests" / "test_firewall_temp_block_launch.py",
+        ):
+            text = path.read_text(encoding="utf-8")
+            marker = "C:" + "\\" + "Users" + "\\"
+            self.assertNotIn(marker, text, str(path))
+            self.assertNotIn("\\" + "Users" + "\\", text, str(path))
+
     def test_code_length_has_room(self):
         main, _ = load_blocks()
         exe = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
