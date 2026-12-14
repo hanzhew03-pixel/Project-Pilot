@@ -332,3 +332,15 @@
   - 未读取真实策略或日志、未修改系统/防火墙/配置、未探测、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
   - 仓库测试保持 **133/133**；discover **141/141**。
   - 请求 R-004-27（waiting）：请审核本次取消状态与证据缺口；是否重新派发由你决定。
+
+- R-004-27 已收到指令 32，来源 5ae1614754a4c7c24522b9366bb385dcad9a0a0c，回执 77ede9e，已完成离线实现。
+
+- R-004-27 指令 32 结果（2026-12-14，普通权限）：
+  - 新增 `tools/observation_quality.py` 的纯函数 `summarize_quality(lines)`；复用 `check_observations.parse` 与 `FLAGS/AXES`，不修改原接口。
+  - 校验单会话单端、序号连续、时间严格递增；单样本允许且相邻间隔 min/median/max 全为 `None`；无效输入只抛带行号的通用错误，不回显内容。
+  - 输出：`samples`、`source`、`time_delta_s`（min/median/max）、五个可空字段的 `longest_missing`、`landing_candidates`、`wall_run_start_candidates`、`wall_run_end_candidates`、`jump_pressed_true_samples`。
+  - 状态转移只比较相邻明确布尔值，null 断开；`jump_pressed=True` 只计数，不当作实际起跳；不输出会话/轨迹/原始行；不假设固定帧率或漏样。
+  - `tests/test_observation_quality.py` 14 项：静止、行走、跳跃落地、墙跑、间隔不均、整段/中间缺失、单样本、错序/混端拒绝、隐私错误、与原 check 落地次数对照等；仅内存合成数据。
+  - Windows 13 个当前模块 **147/147**；discover **155/155**（含 8 项本机未提交绑定测试）。
+  - 未读真实日志/游戏数据、未安装、未改系统/游戏配置、未探测、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
+  - 请求 R-004-28（waiting）：请审核观测质量摘要的口径、隐私与合成测试。

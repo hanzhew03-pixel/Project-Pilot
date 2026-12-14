@@ -1336,3 +1336,56 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 
 - 仓库测试保持：12 个跟踪模块 **133/133**；discover **141/141**。
 - 未读取真实策略或日志、未修改系统/防火墙/配置、未探测、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
+
+## 37. 离线观测质量摘要（R-004-27 指令 32）
+
+### 37.1 实现
+
+新增 `tools/observation_quality.py`，纯函数 `summarize_quality(lines)`；复用 `check_observations` 的 `parse` 及 `FLAGS`/`AXES`，不修改原接口。
+
+- 输入：单会话、单采样端的内存 JSONL 行；逐行调用原 `parse` 校验格式。
+- 校验：`seq` 必须等于行下标；时间严格递增；会话和端必须一致；空输入拒绝。
+- 单样本允许（原 `check` 要求至少两条），其相邻间隔的 min/median/max 全为 `None`。
+- 无效输入只抛通用 `ValueError`，带行号，不回显会话名、原始行或字段内容。
+
+输出字段：
+
+- `samples`、`source`
+- `time_delta_s`：相邻 `time_s` 差的最小值、中位数、最大值
+- `longest_missing`：`grounded`、`wall_running`、`jump_pressed`、`forward`、`right` 各自最长连续缺失样本数
+- `landing_candidates`、`wall_run_start_candidates`、`wall_run_end_candidates`
+- `jump_pressed_true_samples`
+
+### 37.2 状态规则
+
+- 落地候选：仅相邻样本都明确为布尔值，且前一条 `grounded=False`、后一条 `grounded=True` 时计数。
+- 墙跑开始：相邻明确 `False → True`；结束：相邻明确 `True → False`。
+- 任一侧为 `null` 时断开，不跨 `null` 推断。
+- `jump_pressed=True` 只统计样本数，不当作实际起跳，也不推导落地。
+- 不输出会话名、轨迹、原始行或账号信息。
+- 不假设固定帧率，不推断漏样；只给出实际相邻时间差的统计。
+
+### 37.3 合成测试
+
+`tests/test_observation_quality.py` 共 **14** 项：
+
+- 静止、行走、跳跃落地、墙跑开始/结束。
+- 间隔不均、整段五字段缺失、中间缺失、单样本间隔全 `None`。
+- 错序、时间倒退、单样本非零序号、混会话、混端拒绝。
+- 无效 JSON、非字符串输入、错误布尔/轴类型；错误信息不回显原文。
+- `jump_pressed=True` 不产生落地候选。
+- 多组合成序列的 `landing_candidates` 与原 `check_observations.check` 对照一致。
+- 输出不含会话名、位置、速度或原始行。
+
+### 37.4 计数与限制
+
+- Windows 13 个当前模块：**147/147 通过**。
+- 全套 discover：**155/155 通过**，含 8 项本机未提交绑定测试。
+- 仅内存合成字符串，未读取真实日志或游戏数据。
+- 该摘要只描述样本内的格式、时间差、缺失长度和候选转移，不证明采样频率、漏样、实际落地、实际墙跑或实际起跳；事件仍需回调或人工验证。
+- 不同端时钟未对齐前仍不能直接合并。
+
+### 37.5 结果
+
+- 未安装、未改系统/游戏配置、未探测、未部署、未启动游戏或专服、未采集、未训练、未操作浏览器。
+- 仅同步工具、合成测试、脱敏报告与交接进度。
