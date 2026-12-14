@@ -217,6 +217,7 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - `tests/test_observations.py`
 - `tools/check_clock.py`
 - `tools/clock_log_adapter.py`
+- `tools/clock_hypotheses.py`
 - `tools/clock_incremental.py`
 - `tools/clock_synthetic_writer.py`
 - `tools/clock_synthetic_integration.py`
@@ -224,6 +225,7 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - `tests/test_clock_incremental.py`
 - `tests/test_clock_integration.py`
 - `tests/test_clock_log_adapter.py`
+- `tests/test_clock_hypotheses.py`
 - `northstar/mods/ProjectPilot.Observation/mod.json`
 - `northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut`
@@ -840,3 +842,39 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - Windows 全部测试：**101/101 通过**。
 - 已提交测试模块：**93/93 通过**；本机另有 8 项未提交绑定测试。
 - 仅修改 `tools/clock_incremental.py`、相关测试和脱敏文档；未接触真实日志、未改模组/配置、未探测、未部署、未启动游戏/专服、未采集、未训练、未操作浏览器。隔离仍未通过。
+
+## 26. 秒制/毫秒制假设离线比较（R-004-16 指令 21）
+
+### 26.1 实现
+
+- 新增 `tools/clock_hypotheses.py`，纯函数 `compare_clock_units(records, initial_issues)`。
+- 复用 `check_clock.analyze` 的 capture 模式，独立评估两组假设：
+  - 秒制：原始间隔 1.0，每段公差 0.25，总跨度公差 1.0。
+  - 毫秒制：原始间隔 1000.0，每段公差 250，总跨度公差 1000。
+- 两组均要求 31 条、接收间隔 1 秒，复用 `CAPTURE_*` 接收公差常量。
+- 上游 `initial_issues` 原样传入两组；不清空问题挑选通过项。
+- 返回 `seconds`、`milliseconds`（各含 `reliable`/`issues`）和 `hypothesis`：
+  - 仅秒制唯一通过 → `seconds_candidate`
+  - 仅毫秒制唯一通过 → `milliseconds_candidate`
+  - 其他情况（含两组都不可靠或都通过）→ `unknown`
+- 不输出原始记录、不生成 `time_s`、不做自动校正，不声称游戏单位已确认；未接入读取器或 CLI。
+
+### 26.2 合成测试
+
+`tests/test_clock_hypotheses.py` 共 **11** 项，覆盖：
+
+- 秒制正常数据 → `seconds_candidate`
+- 毫秒制正常数据 → `milliseconds_candidate`
+- 非零起点两种单位
+- 其他倍率、首尾正确但中间突跳 → `unknown`
+- 重复序号、批到达、缺样 → `unknown`
+- 上游错误同时阻断两组，且两组 issues 均保留该错误
+- 输入 records/initial_issues 不被修改
+- 输出不含原始记录或 `time_s`
+
+### 26.3 结果与限制
+
+- Windows 全部测试：**112/112 通过**。
+- 已提交测试模块：**104/104 通过**；本机另有 8 项未提交绑定测试。
+- 本轮只做离线单位假设比较；不证明游戏时钟单位，不接入读取器或 CLI。
+- 未接触真实日志、未联网、未改模组/配置、未探测、未部署、未启动游戏/专服、未采集、未训练、未操作浏览器。隔离仍未通过。
