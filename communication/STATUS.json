@@ -1,5 +1,5 @@
 {
-  "request": "P2-004-01",
+  "request": "R-004-01",
   "received": 5,
-  "state": "received"
+  "state": "waiting"
 }
