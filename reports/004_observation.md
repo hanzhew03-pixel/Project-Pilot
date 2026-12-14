@@ -215,6 +215,8 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - `docs/OBSERVATIONS.md`
 - `tools/check_observations.py`
 - `tests/test_observations.py`
+- `tools/check_clock.py`
+- `tests/test_clock_diagnostics.py`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_stats.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_codecallbacks_common.gnut`
@@ -222,3 +224,49 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - `R2Northstar/mods/Northstar.Custom/mod/scripts/vscripts/rodeo/_rodeo_titan.gnut`
 - 官方 Time 文档：https://docs.northstar.tf/Modding/reference/respawn/native_server/time/
 - 官方 Entities 文档：https://docs.northstar.tf/Modding/reference/respawn/entities/
+
+## 13. 更正记录（R-004-03 指令 8）
+
+> 本节保留第 9 节历史结果，并明确其适用范围；不删除旧记录。
+
+### 13.1 已复现的两处误判
+
+- **接收跨度误判**：31 条 `time_raw=seq`，模拟接收间隔 1000 ns，跨度仅 30000 ns。fc9f96d 的默认调用把它当作计时验证并给出 `reliable=true`。现在 `check()` 默认是 `replay`，文件或没有独立采集时刻的输入必须标记 `replay_without_capture_time`，可靠性为 false；只有显式 capture 且满足 31 条、每秒 1 条、每段 ±0.25 秒、总跨度 ±1 秒才可能为 true。
+- **尾部缺失误判**：只保留 0..29 的 30 条记录，每秒一条，缺少最后一条，fc9f96d 仍判可靠。现在 capture 固定 `expected_samples=31`，缺少最后一条会产生 `sample_count_mismatch`。
+
+### 13.2 回放 / 计时验证分离
+
+- `check(..., mode="replay")` 与 CLI 文件读取：
+  - 固定追加 `replay_without_capture_time`，`reliable=false`。
+  - `receive_span_ns=null`、`ratio_raw_per_second=null`；读取文件耗时不会冒充采集时长。
+  - 保留 `raw_increment`、seq 连续性、时间回退/重复、样本数等完整性检查。
+- `check_capture_30s()`：
+  - 固定 31 条、接收间隔 1 秒、每段容差 ±0.25 秒、总跨度容差 ±1 秒。
+  - 仅用于合成验证；不据此推断引擎时钟单位。
+- 合成结果（模拟时钟，非游戏数据）：
+
+| 样例 | reliable | samples | raw_increment | receive_span_ns | ratio | issues |
+|---|---|---|---|---|---|---|
+| 秒制 0..30 | true | 31 | 30 | 30,000,000,000 | 1.0 | — |
+| 毫秒制 0..30000 | true | 31 | 30000 | 30,000,000,000 | 1000.0 | — |
+| 1000 ns 接收间隔 | false | 31 | 30 | 30,000 | 1,000,000.0 | receive_interval_out_of_tolerance, receive_span_out_of_tolerance |
+| 缺少最后一条 | false | 30 | 29 | 29,000,000,000 | 1.0 | sample_count_mismatch |
+
+- CLI 回放 `logs/clock_demo_seconds.jsonl` / `logs/clock_demo_ms.jsonl`：
+  - 两者均 `mode=replay`、`samples=31`、`raw_increment=30/30000`、`receive_span_ns=null`、`ratio=null`、`issues=["replay_without_capture_time"]`、`reliable=false`、退出码 1。
+  - 合成文件仅用于校验工具，不是实测数据。
+
+### 13.3 输入与输出加固
+
+- JSON 重复键（如两个 `run` 或两个 `seq`）通过 `object_pairs_hook` 拒绝，记为无效记录。
+- 非有限常量（`NaN`/`Infinity`）拒绝；`1e999` 解析为无穷、超大整数无法转有限浮点时均拒绝。
+- 计算得到的非有限原始增量或比值置 `null`，并标记 `nonfinite_raw_increment` / `nonfinite_ratio`。
+- 输出使用 `allow_nan=False` 的严格 JSON；解析失败只输出 issue 码，不回显原始行、路径或批外内容。
+- 新增测试覆盖：乱序、重复、丢行、时间回退、非有限值、批量到达、局部密集到达但总时长正常、首尾缺失、多余记录、合法秒/毫秒、重复键、溢出、CLI 回放与不回显。
+
+### 13.4 测试与更正说明
+
+- Windows 全部测试：**52/52 通过**。
+- 已提交测试模块（排除本机未提交的 8 项绑定测试）：**44/44 通过**。
+- 第 9.1 节的旧结果使用默认 `check()`，当时被当作计时验证；现默认已改为 `replay`，该旧结果不再代表有效 capture 结论。第 9.2 节的 CLI 批量读取结果保留，但现在明确归类为文件回放，而不是采集时长。
+- 本轮未安装、未改游戏或 Northstar、未启动游戏、未部署、未采集真实数据、未训练、未操作网页。
