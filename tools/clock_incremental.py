@@ -17,11 +17,13 @@ from tools.check_clock import (
     analyze,
     parse_line,
 )
+from tools.clock_log_adapter import parse_server_line
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 LOGS_DIR = (PROJECT_ROOT / "logs").resolve()
 SYNTHETIC_PREFIX = "pp_clock_synthetic_"
 SYNTHETIC_SUFFIX = ".jsonl"
+SERVER_LOG_ERROR = "invalid_server_log_record"
 
 
 def synthetic_file_path(path, *, must_exist: bool = False) -> Path:
@@ -73,6 +75,7 @@ def read_incremental_clock(
     timeout_s: float = 40.0,
     poll_s: float = 0.01,
     expected_samples: int = CAPTURE_SAMPLES,
+    server_prefix: bool = False,
     path_stat=os.stat,
 ):
     """逐条读取新出现的完整行，并用读取端自己的时钟记录接收时刻。"""
@@ -128,15 +131,24 @@ def read_incremental_clock(
                     buffer += chunk
                     while b"\n" in buffer:
                         raw_line, buffer = buffer.split(b"\n", 1)
+                        line_bytes = raw_line + b"\n"
                         received_ns = clock()
-                        text = raw_line.decode(
-                            "utf-8", errors="replace"
-                        ).rstrip("\r")
-                        try:
-                            row = parse_line(text)
-                        except ValueError:
-                            issues.append("invalid_or_truncated_record")
-                            continue
+                        if server_prefix:
+                            try:
+                                text = line_bytes.decode("utf-8")
+                                row = parse_server_line(text)
+                            except (UnicodeDecodeError, ValueError):
+                                issues.append(SERVER_LOG_ERROR)
+                                continue
+                        else:
+                            text = raw_line.decode(
+                                "utf-8", errors="replace"
+                            ).rstrip("\r")
+                            try:
+                                row = parse_line(text)
+                            except ValueError:
+                                issues.append("invalid_or_truncated_record")
+                                continue
                         if row is None or row["run"] != run:
                             continue
                         records.append({

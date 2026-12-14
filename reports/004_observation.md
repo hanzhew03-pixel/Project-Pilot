@@ -784,3 +784,35 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - 已提交测试模块：**84/84 通过**；本机另有 8 项未提交绑定测试，不纳入提交。
 - 时间戳仍只验证形状，不验证日历合法性；真实日志格式/本地化差异未验证。
 - 未接触真实日志、未联网、未修改模组/配置、未探测、未部署、未启动游戏/专服、未采集、未训练、未操作浏览器。隔离仍未通过。
+
+## 24. 增量读取器的可选服务端前缀模式（R-004-14 指令 19）
+
+### 24.1 实现
+
+- `tools/clock_incremental.py` 的 `read_incremental_clock` 新增仅关键字参数 `server_prefix=False`；默认行为完全不变。
+- 显式 `server_prefix=True` 时：
+  - 按字节保留完整行尾（LF/CRLF），重建完整行后严格 `decode("utf-8")`；不使用 `errors="replace"`。
+  - 只调用 `parse_server_line`，不回退到裸行 `parse_line`。
+  - 坏 UTF-8 或无效诊断行统一归入固定 issue `invalid_server_log_record`，不计入样本、不回显内容。
+  - 保留现有合成文件路径限制、独立 `clock()` 接收时刻、run 过滤、批次/间隔判定、残行与超时判定。
+- 未新增真实日志入口；CLI 未修改；未改动模组或配置。
+
+### 24.2 合成联调测试
+
+通过实际 `read_incremental_clock`、现有 `logs/pp_clock_synthetic_*.jsonl` 机制和模拟时钟验证：
+
+- 31 条服务端前缀记录、每条间隔 1 秒：可靠，samples=31，接收跨度 30 秒，raw_increment=30。
+- 31 条集中同一批到达：samples=31，但 `receive_batched_or_zero_interval`，不通过间隔校验。
+- 日志前缀时间固定为同一个合成值，接收跨度仍由读取端模拟时钟得到 30 秒，证明未把前缀时间当作接收时间。
+- 分块 CRLF + 中文 UTF-8（在 `\r`/`\n` 之间及多字节字符内部切块）：2 条记录成功，接收跨度 1 秒。
+- 同块多行：2 条都被解析，但同批到达，间隔校验失败。
+- 错误频道、裸行、其他 run：不计入样本。
+- 损坏 UTF-8：固定 `invalid_server_log_record`，不计样本。
+- 尾部残行：只计完整记录，残行不计入成功样本，出现 timeout/tail 标记。
+- 默认 `server_prefix=False` 的原有裸行测试仍通过。
+
+### 24.3 结果与限制
+
+- Windows 全部测试：**99/99 通过**。
+- 已提交测试模块：**91/91 通过**；本机另有 8 项未提交绑定测试，不纳入提交。
+- 本轮只做离线合成联调；未接触真实日志、未部署、未启动游戏/专服、未采集、未训练、未操作浏览器、未修改配置。隔离仍未通过。

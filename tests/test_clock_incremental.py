@@ -6,12 +6,15 @@ import unittest
 
 from tools.clock_incremental import (
     LOGS_DIR,
+    SERVER_LOG_ERROR,
     SYNTHETIC_PREFIX,
     synthetic_file_path,
     read_incremental_clock,
     write_synthetic_clock,
 )
 from tools.check_clock import MARKER
+
+SERVER_PREFIX = "[2000-01-01] [00:00:00] [SCRIPT SV] [info] "
 
 
 def line_bytes(run, seq, raw=None):
@@ -21,6 +24,16 @@ def line_bytes(run, seq, raw=None):
         separators=(",", ":"),
     )
     return (MARKER + payload + "\n").encode("utf-8")
+
+
+def server_line_bytes(run, seq, raw=None, ending="\n"):
+    raw = seq if raw is None else raw
+    payload = json.dumps(
+        {"run": run, "seq": seq, "time_raw": raw},
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    return (SERVER_PREFIX + MARKER + payload + ending).encode("utf-8")
 
 
 class Driver:
@@ -95,6 +108,131 @@ class IncrementalClockTests(unittest.TestCase):
         self.assertEqual(summary["min_receive_interval_ns"], 1_000_000_000)
         self.assertEqual(summary["max_receive_interval_ns"], 1_000_000_000)
         self.assertAlmostEqual(summary["ratio_raw_per_second"], 1.0)
+
+    def test_server_prefix_valid_31_samples_uses_receive_clock(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        for seq in range(31):
+            driver.append(server_line_bytes("live", seq), 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "live", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01, server_prefix=True,
+        )
+        self.assertTrue(summary["reliable"])
+        self.assertEqual(summary["samples"], 31)
+        self.assertEqual(summary["raw_increment"], 30)
+        self.assertEqual(summary["receive_span_ns"], 30_000_000_000)
+        self.assertEqual(summary["min_receive_interval_ns"], 1_000_000_000)
+        self.assertEqual(summary["max_receive_interval_ns"], 1_000_000_000)
+
+    def test_server_prefix_batch_fails_interval_check(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        batch = b"".join(server_line_bytes("batch", seq) for seq in range(31))
+        driver.append(batch, 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "batch", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01, server_prefix=True,
+        )
+        self.assertFalse(summary["reliable"])
+        self.assertIn("receive_batched_or_zero_interval", summary["issues"])
+        self.assertEqual(summary["samples"], 31)
+        self.assertEqual(summary["receive_span_ns"], 0)
+
+    def test_server_prefix_chunked_crlf_and_utf8(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        first = server_line_bytes("合成批次", 0, ending="\r\n")
+        second = server_line_bytes("合成批次", 1, ending="\r\n")
+        split_utf8 = first.index("合".encode("utf-8")) + 1
+        split_crlf = first.index(b"\r\n") + 1
+        driver.append(first[:split_utf8], 1_000_000_000)
+        driver.append(first[split_utf8:split_crlf], 1_000_000_000)
+        driver.append(first[split_crlf:], 1_000_000_000)
+        driver.append(second, 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "合成批次", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01, expected_samples=2,
+            server_prefix=True,
+        )
+        self.assertTrue(summary["reliable"])
+        self.assertEqual(summary["samples"], 2)
+        self.assertEqual(summary["receive_span_ns"], 1_000_000_000)
+
+    def test_server_prefix_same_chunk_multiple_lines(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        first = server_line_bytes("multi", 0)
+        second = server_line_bytes("multi", 1)
+        driver.append(first + second, 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "multi", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01, expected_samples=2,
+            server_prefix=True,
+        )
+        self.assertEqual(summary["samples"], 2)
+        self.assertFalse(summary["reliable"])
+        self.assertIn("receive_batched_or_zero_interval", summary["issues"])
+
+    def test_server_prefix_ignores_bad_channel_bare_and_other_run(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        valid0 = server_line_bytes("target", 0)
+        valid1 = server_line_bytes("target", 1)
+        wrong_channel = valid0.replace(b"[SCRIPT SV]", b"[SCRIPT CL]")
+        bare = line_bytes("target", 0)
+        other = server_line_bytes("other", 0)
+        driver.append(valid0 + wrong_channel + bare + other, 1_000_000_000)
+        driver.append(valid1, 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "target", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01, expected_samples=2,
+            server_prefix=True,
+        )
+        self.assertTrue(summary["reliable"])
+        self.assertEqual(summary["samples"], 2)
+        self.assertEqual(summary["receive_span_ns"], 1_000_000_000)
+
+    def test_server_prefix_bad_utf8_is_fixed_error_and_not_sample(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        corrupt = (
+            SERVER_PREFIX.encode("utf-8") + MARKER.encode("utf-8")
+            + b'{"run":"bad","seq":0,"time_raw":1}\xff\n'
+        )
+        driver.append(corrupt + server_line_bytes("good", 0), 1_000_000_000)
+        driver.append(server_line_bytes("good", 1), 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "good", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=40, poll_s=0.01, expected_samples=2,
+            server_prefix=True,
+        )
+        self.assertFalse(summary["reliable"])
+        self.assertIn(SERVER_LOG_ERROR, summary["issues"])
+        self.assertEqual(summary["samples"], 2)
+        self.assertEqual(summary["receive_span_ns"], 1_000_000_000)
+
+    def test_server_prefix_tail_residual_not_counted(self):
+        path = self.make_synthetic_file()
+        driver = Driver(path)
+        driver.append(server_line_bytes("tail", 0), 1_000_000_000)
+        driver.append(server_line_bytes("tail", 1)[:-1], 1_000_000_000)
+
+        summary = read_incremental_clock(
+            path, "tail", clock=driver.clock, sleep=driver.sleep,
+            timeout_s=10, poll_s=0.01, expected_samples=2,
+            server_prefix=True,
+        )
+        self.assertFalse(summary["reliable"])
+        self.assertIn("timeout", summary["issues"])
+        self.assertIn("tail_truncated_or_incomplete", summary["issues"])
+        self.assertEqual(summary["samples"], 1)
 
     def test_deadline_rejects_last_second_arrival(self):
         path = self.make_synthetic_file()
