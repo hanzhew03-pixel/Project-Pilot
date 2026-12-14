@@ -228,6 +228,8 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - `tests/test_clock_hypotheses.py`
 - `northstar/mods/ProjectPilot.Observation/mod.json`
 - `northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut`
+- `northstar/drafts/clock_probe.gnut.txt`
+- `tests/test_clock_probe_draft.py`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_stats.nut`
 - `R2Northstar/mods/Northstar.CustomServers/mod/scripts/vscripts/_codecallbacks_common.gnut`
@@ -945,3 +947,51 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - Windows 全部测试：**121/121 通过**。
 - 已提交测试模块：**113/113 通过**；本机另有 8 项未提交绑定测试。
 - 本轮只读查阅本地脚本/文档，不上传源码；未接触真实日志、未联网、未改模组/配置、未探测、未部署、未启动游戏/专服、未采集、未训练、未操作浏览器。隔离仍未通过。
+
+## 29. 空服时钟诊断草案静态审查（R-004-19 指令 24）
+
+### 29.1 草案隔离状态
+
+- 草案保存为 `northstar/drafts/clock_probe.gnut.txt`，不在 `northstar/mods/` 下，后缀为 `.txt`。
+- 未加入任何 `mod.json`、`Scripts`、`ConCommands`、`ServerCallback` 或自动入口；没有 `global function` 导出。
+- 当前 0.0.2 模组及其测试未修改。
+- 草案逻辑未修改；`draft_only` 仅用于合成协议测试，不得用于实测。
+
+### 29.2 静态审查
+
+| 项目 | 观察 | 证据/等级 |
+|---|---|---|
+| 结构体字段初始化 | `struct { bool used = false; bool active = false } file` | 本地 client/UI 脚本有相同 `struct ... } file` 写法；**未找到服务端同类示例**；Squirrel 编译/运行未验证，未知 |
+| 循环 | `for ( int seq = 0; seq < 31; seq++ )`，最多 31 次 | 文本可读；未编译 |
+| 每轮检查 | 循环内先检查 `!file.active || !PP_Clock_Allowed()`，再取 `Time()`/输出 | 文本检查通过；实际时序未知 |
+| 等待 | `if ( seq < 30 ) wait 1.0`，最后一条不等待 | 文本检查通过；`wait` 文档单位为秒；暂停/缩放影响未知 |
+| 格式串 | `format("PP_CLOCK_V1 {\"run\":\"draft_only\",\"seq\":%d,\"time_raw\":%.9f}", seq, raw)` | 本地有 `%d`/`%.1f`/`%.2f` 示例；`%.9f` 写法未在本地服务端示例中出现，语法/精度未验证 |
+| Time 类型 | `float raw = Time()` | 官方 `time.md:5` 为 `float Time()`；单位未再调查 |
+| 函数可见性 | 无 `global function`、无清单/命令注册/启动入口 | 静态确认未注册；不证明可编译/加载 |
+| 单次锁 | 启动函数先检查 `file.used`，再置 `used/active`，再 `thread` | 文本顺序通过；`used` 从不复位，停止/异常后本 VM 不重启则不会再次采样 |
+| 停止 | `PP_Clock_StopCommand` 只置 `file.active = false` | 等待中的线程不会被立即唤醒；需等 `wait` 返回/下一轮检查；外部截止仍必需 |
+| 空玩家检查 | `GetMapName()=="mp_angel_city" && GetPlayerArray().len()==0` | 不证明本机专服/隔离；两次检查之间可能短暂接入；未检查唯一铁驭身份 |
+
+### 29.3 协议测试
+
+- `tests/test_clock_probe_draft.py` 共 **4** 项：
+  - 草案不在 mods 下、未注册、无自动启动；
+  - 单次锁先于线程启动，`file.used` 不复位；
+  - 循环逐次检查、31 条上限、最后不等待；
+  - 从草案提取格式串，用 Python 合成 31 条，经 `parse_server_line` 解析，校验 `run=draft_only`、`seq` 0..30、`time_raw` 9 位小数。
+- 仅文本/协议检查；**不声称 Squirrel 编译、加载或运行通过**。
+
+### 29.4 未知项
+
+- 服务端 `struct ... } file` 的编译/初始化行为、`file` 生命周期和 VM 重建后的保留范围。
+- `%.9f` 在服务端 `format` 的实现与精度；`printl` 日志前缀仍需适配器。
+- `wait 1.0` 在暂停/`host_timescale` 下的实际墙钟行为；线程是否被暂停挂起。
+- 停止命令后等待线程的退出时序；异常结束是否清理 `file.active`。
+- 空玩家检查不能证明隔离；两次检查间的短暂接入未覆盖。
+- 未做真实日志、编译、部署或运行验证。
+
+### 29.5 结果
+
+- Windows 全部测试：**125/125 通过**。
+- 已提交测试模块：**117/117 通过**；本机另有 8 项未提交绑定测试。
+- 未修改模组/配置；未接线、启用、部署或运行草案；未接触真实日志、未联网、未探测、未启动游戏/专服、未采集、未训练、未操作浏览器。隔离仍未通过。

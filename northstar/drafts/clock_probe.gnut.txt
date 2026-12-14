@@ -1,0 +1,40 @@
+struct
+{
+    bool used = false
+    bool active = false
+} file
+
+bool function PP_Clock_Allowed()
+{
+    return GetMapName() == "mp_angel_city" && GetPlayerArray().len() == 0
+}
+
+void function PP_Clock_StartCommand()
+{
+    if ( file.used || !PP_Clock_Allowed() )
+        return
+
+    file.used = true
+    file.active = true
+    thread PP_Clock_Probe()
+}
+
+void function PP_Clock_StopCommand()
+{
+    file.active = false
+}
+
+void function PP_Clock_Probe()
+{
+    for ( int seq = 0; seq < 31; seq++ )
+    {
+        if ( !file.active || !PP_Clock_Allowed() )
+            break
+
+        float raw = Time()
+        printl( format( "PP_CLOCK_V1 {\"run\":\"draft_only\",\"seq\":%d,\"time_raw\":%.9f}", seq, raw ) )
+        if ( seq < 30 )
+            wait 1.0
+    }
+    file.active = false
+}
