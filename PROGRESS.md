@@ -130,3 +130,9 @@
 ### 下一步
 - ...
 ```
+
+## 2026-12-14 — 任务 003 进行中，补充 P1-08 资源采样
+
+- 根据 tasks/003_northstar.md 和 docs/SESSION_003.md 更新授权记录。Steam 原版由用户确认，尚未收到 Northstar 本机实测报告。
+- 新增只读工具及验收步骤。基于 6dda9a6，Linux Python 3.12.14 执行 `python3 -m unittest discover -s tests -v`，5 项模拟测试通过。非 Windows 运行返回 2，未采样。
+- 【未知】Windows 进程名匹配和计数器读取、专服地图加载及本地连接。待 OpenCode 在 Windows 实测后出具报告。

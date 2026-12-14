@@ -5,7 +5,7 @@
 ## 当前状态
 
 - **最后更新**：2026-12-14
-- **当前阶段**：Phase 0 已完成；任务 002（GitHub 同步机制）已完成
+- **当前阶段**：Phase 0 已完成；任务 002 已完成。Phase 1 已获批准，用户确认 Steam 原版开加速器可启动。任务 003 待 Windows 实测报告。
 - **任务 002 报告提交**：`aa629d9320467996a586f62c4bd85071e02ed6d9`
 - **首次同步提交**：`eb29372278cbc0816463d2ba995900c3ef838173`
 - **远程仓库**：`https://github.com/hanzhew03-pixel/Project-Pilot.git`
@@ -45,7 +45,7 @@
 - Python 3.11.9；未安装 PyTorch/ONNX Runtime。
 - 未安装 Visual Studio Build Tools。
 - Steam 位于 `D:\steam`。
-- Titanfall 2 未完成安装；游戏目录存在旧版 Northstar v1.15.3 残留。
+- 001 调查时曾发现旧版 Northstar v1.15.3。Steam 安装后需重新核对。
 
 ## 关键技术结论
 
@@ -67,8 +67,8 @@
 
 ## 下一步
 
-- 推送任务 002 报告与最终文档更新，并验证远程最新提交。
-- 等待用户确认进入 Phase 1（安装游戏/Northstar）。
+- OpenCode 先检查已有进度，按 tasks/003_northstar.md 补齐实测及 reports/003_northstar.md。资源工具已通过模拟测试，Windows 计数器未验证。
+- 分开验收私人对局、独立专服和客户端连接。当前建议优先验证专服加一个真实客户端，纯无头训练能力仍未证实。
 
 ## 同步规则（必须遵守）
 
