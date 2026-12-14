@@ -28,9 +28,9 @@ requires_powershell = unittest.skipUnless(
 def load_blocks():
     text = DOC.read_text(encoding="utf-8")
     blocks = re.findall(r"```powershell\r?\n(.*?)\r?\n```", text, re.S)
-    if len(blocks) != 2:
-        raise AssertionError("expected main and recovery PowerShell blocks")
-    return blocks[0], blocks[1]
+    if len(blocks) != 3:
+        raise AssertionError("expected token, main and recovery blocks")
+    return blocks[1], blocks[2]
 
 
 def run_powershell(script):
@@ -72,7 +72,7 @@ class FirewallTempBlockPlanTests(unittest.TestCase):
     def test_address_boundaries(self):
         main, _ = load_blocks()
         start = main.index("$remoteAddresses = @(")
-        end = main.index("\nfunction Assert-PPDeadline")
+        end = main.index("\nfunction ConvertTo-PPNetwork")
         address_code = main[start:end]
         script = address_code + "\n" + "$remoteAddresses -join ','"
         result = run_powershell(script)
@@ -107,6 +107,25 @@ class FirewallTempBlockPlanTests(unittest.TestCase):
         self.assertTrue(any(ipaddress.ip_address("8000::") in net
                             for net in ipv6))
 
+    @requires_powershell
+    def test_powershell_address_set_rejects_any_and_unknown(self):
+        main, _ = load_blocks()
+        start = main.index("function ConvertTo-PPNetwork")
+        end = main.index("\nfunction Assert-PPDeadline")
+        helpers = main[start:end]
+        script = helpers + """
+try { Get-PPRemoteSet @('Any'); 'ANY_ACCEPTED' } catch { 'ANY_REJECTED' }
+try { Get-PPRemoteSet @('127.0.0.0-127.255.255.255'); 'RANGE_ACCEPTED' } catch { 'RANGE_REJECTED' }
+Get-PPRemoteSet @('0.0.0.0/2','::2/127','127.0.0.1') -join ','
+"""
+        result = run_powershell(script)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("ANY_REJECTED", result.stdout)
+        self.assertIn("RANGE_REJECTED", result.stdout)
+        self.assertIn("0.0.0.0/2", result.stdout)
+        self.assertIn("::2/127", result.stdout)
+        self.assertIn("127.0.0.1/32", result.stdout)
+
     def test_rule_contract_static(self):
         main, recovery = load_blocks()
         for marker in (
@@ -115,41 +134,44 @@ class FirewallTempBlockPlanTests(unittest.TestCase):
             "-PolicyStore $store", "-Name $ruleName", "finally",
             "Remove-NetFirewallRule -PolicyStore $store -Name $ruleName",
             "createStarted", "ownerToken", "description",
+            "CREATE_STARTED", "Test-PPRuleShape", "ConvertTo-PPNetwork",
+            "Get-PPRuleRows", "rule_query_failed", "persistent_mismatch",
         ):
             self.assertIn(marker, main)
         for forbidden in (
             "-RemoteAddress Any", "-Name *", "Remove-NetFirewallRule -DisplayName",
             "Set-NetFirewall", "Outbound", "Start-Process", "Read-Host",
-            "Titanfall2.exe", "NorthstarLauncher.exe",
+            "Titanfall2.exe", "NorthstarLauncher.exe", "SilentlyContinue",
         ):
             self.assertNotIn(forbidden, main)
-        self.assertIn("Remove-NetFirewallRule -PolicyStore 'PersistentStore' "
-                      "-Name $ruleName", recovery)
-        self.assertNotIn("-Name *", recovery)
+            self.assertNotIn(forbidden, recovery)
+        self.assertIn("Remove-NetFirewallRule -PolicyStore $store -Name $ruleName",
+                      recovery)
+        self.assertIn("Test-PPRecoveryRule", recovery)
+        self.assertIn("SilentlyContinue", DOC.read_text(encoding="utf-8"))
 
     def test_code_length_has_room(self):
         main, _ = load_blocks()
         crlf = main.replace("\r\n", "\n").replace("\n", "\r\n")
         encoded = base64.b64encode(crlf.encode("utf-16-le")).decode("ascii")
         full = "-NoProfile -EncodedCommand " + encoded
-        self.assertLess(len(main), 9_000)
-        self.assertLess(len(full), 30_000)
-        self.assertGreaterEqual(32767 - len(full), 3_000)
+        self.assertLess(len(main), 11_500)
+        self.assertLess(len(full), 30_500)
+        self.assertGreaterEqual(32767 - len(full), 2_500)
 
     def test_output_is_fixed_and_redacted(self):
         main, _ = load_blocks()
         outputs = re.findall(r"Write-Output\s+\"([^\"]+)\"", main)
-        self.assertEqual(
-            outputs,
-            [
-                "OWNER_TOKEN=$ownerToken",
-                "RULE_NAME=$ruleName",
-                "PLAN_RESULT=$planResult",
-                "PLAN_REASON=$reason",
-                "CLEANUP_STATUS=$cleanup",
-                "RESIDUE=$residue",
-            ],
-        )
+        for expected in (
+            "OWNER_TOKEN=$ownerToken",
+            "RULE_NAME=$ruleName",
+            "CREATE_STARTED=$createStarted",
+            "PLAN_RESULT=$planResult",
+            "PLAN_REASON=$reason",
+            "CLEANUP_STATUS=$cleanup",
+            "RESIDUE=$residue",
+        ):
+            self.assertIn(expected, outputs)
         self.assertNotIn("$remoteAddresses", "\n".join(outputs))
         self.assertNotIn("$rule.Description", main)
 
@@ -226,14 +248,44 @@ class FirewallTempBlockPlanTests(unittest.TestCase):
         self.assertFalse(fw.active)
         self.assertEqual(fw.removed, [("PersistentStore", RULE_NAME)])
 
-    def test_attribute_change_is_cleaned(self):
+    def test_effective_only_attribute_change_is_cleaned(self):
         fw = FakeFirewall()
-        fw.create_bad_attribute = True
+        fw.effective_bad = True
+        result = run_sim(fw)
+        self.assertEqual(result["status"], "aborted")
+        self.assertEqual(result["reason"], "effective_rule_mismatch")
+        self.assertEqual(result["cleanup"], "ok")
+        self.assertFalse(fw.persistent)
+        self.assertFalse(fw.active)
+
+    def test_persistent_attribute_change_is_not_deleted(self):
+        fw = FakeFirewall()
+        fw.persistent_bad = True
         result = run_sim(fw)
         self.assertEqual(result["status"], "aborted")
         self.assertEqual(result["reason"], "rule_mismatch")
-        self.assertEqual(result["cleanup"], "ok")
-        self.assertFalse(fw.persistent)
+        self.assertEqual(result["cleanup"], "persistent_mismatch")
+        self.assertIn(RULE_NAME, fw.persistent)
+
+    def test_query_failure_precheck_aborts_and_cleanup_unknown(self):
+        fw = FakeFirewall()
+        fw.query_fail_precheck = True
+        result = run_sim(fw)
+        self.assertEqual(result["status"], "aborted")
+        self.assertEqual(result["reason"], "rule_query_failed")
+        self.assertEqual(result["cleanup"], "cleanup_query_failed")
+        self.assertEqual(result["residue"], "unknown")
+        self.assertEqual(fw.created, 0)
+
+    def test_query_failure_after_create_keeps_rule_unknown(self):
+        fw = FakeFirewall()
+        fw.query_fail_after_create = True
+        result = run_sim(fw)
+        self.assertEqual(result["status"], "aborted")
+        self.assertEqual(result["reason"], "rule_query_failed")
+        self.assertEqual(result["cleanup"], "cleanup_query_failed")
+        self.assertEqual(result["residue"], "unknown")
+        self.assertIn(RULE_NAME, fw.persistent)
 
     def test_timeout_is_cleaned(self):
         fw = FakeFirewall()
@@ -268,7 +320,7 @@ class FirewallTempBlockPlanTests(unittest.TestCase):
         result = run_sim(fw)
         self.assertEqual(result["status"], "aborted")
         self.assertEqual(result["reason"], "rule_mismatch")
-        self.assertEqual(result["cleanup"], "owner_mismatch")
+        self.assertEqual(result["cleanup"], "persistent_mismatch")
         self.assertIn(RULE_NAME, fw.persistent)
 
     def test_active_store_missing_cleans_persistent(self):

@@ -25,7 +25,11 @@ class FakeFirewall:
         self.clock_after_create = None
         self.create_fail_before = False
         self.create_fail_after = False
-        self.create_bad_attribute = False
+        self.effective_bad = False
+        self.persistent_bad = False
+        self.query_fail_precheck = False
+        self.query_fail_after_create = False
+        self.active_query_fail = False
         self.active_missing = False
         self.remove_fails = False
         self.residue_after_remove = False
@@ -42,6 +46,12 @@ class FakeFirewall:
         return list(self.profiles)
 
     def get_rules(self, store, name=None, display_prefix=None):
+        if self.query_fail_precheck:
+            raise RuntimeError("query failed")
+        if self.query_fail_after_create and self.created > 0:
+            raise RuntimeError("query failed after create")
+        if store == "ActiveStore" and self.active_query_fail:
+            raise RuntimeError("active query failed")
         source = self.persistent if store == "PersistentStore" else self.active
         rows = list(source.values())
         if name is not None:
@@ -72,11 +82,17 @@ class FakeFirewall:
             "iface": "Any",
             "iftype": "Any",
         }
-        if self.create_bad_attribute:
-            rule["remote"] = rule["remote"][:-1]
         self.persistent[RULE_NAME] = rule
+        if self.persistent_bad:
+            self.persistent[RULE_NAME]["remote"] = list(ADDRESSES[:-1])
         if not self.active_missing:
-            self.active[RULE_NAME] = dict(rule)
+            active_rule = {
+                key: (list(value) if isinstance(value, list) else value)
+                for key, value in self.persistent[RULE_NAME].items()
+            }
+            if self.effective_bad:
+                active_rule["protocol"] = "TCP"
+            self.active[RULE_NAME] = active_rule
         self.created += 1
         if self.clock_after_create is not None:
             self.clock = self.clock_after_create
@@ -151,13 +167,20 @@ def run_sim(fw, deadline=60):
         if len(profiles_p) != 3 or len(profiles_a) != 3:
             reason = "policy_unavailable"
             raise Abort()
-        for store in ("PersistentStore", "ActiveStore"):
-            if fw.get_rules(store, name=RULE_NAME):
-                reason = "name_conflict"
-                raise Abort()
-        if fw.get_rules(
-            "PersistentStore",
-            display_prefix="Project Pilot temporary 37016 inbound block",
+        try:
+            all_persistent = fw.get_rules("PersistentStore")
+            all_active = fw.get_rules("ActiveStore")
+        except Exception:
+            reason = "rule_query_failed"
+            raise Abort()
+        if any(row["name"] == RULE_NAME for row in all_persistent + all_active):
+            reason = "name_conflict"
+            raise Abort()
+        if any(
+            row["display"].startswith(
+                "Project Pilot temporary 37016 inbound block"
+            )
+            for row in all_persistent + all_active
         ):
             reason = "residue_found"
             raise Abort()
@@ -170,8 +193,12 @@ def run_sim(fw, deadline=60):
             reason = "create_failed"
             raise Abort()
         check_deadline()
-        persistent = fw.get_rules("PersistentStore", name=RULE_NAME)
-        active = fw.get_rules("ActiveStore", name=RULE_NAME)
+        try:
+            persistent = fw.get_rules("PersistentStore", name=RULE_NAME)
+            active = fw.get_rules("ActiveStore", name=RULE_NAME)
+        except Exception:
+            reason = "rule_query_failed"
+            raise Abort()
         if len(persistent) != 1 or len(active) != 1:
             reason = "store_mismatch"
             raise Abort()
@@ -195,35 +222,47 @@ def run_sim(fw, deadline=60):
         try:
             persistent = fw.get_rules("PersistentStore", name=RULE_NAME)
             active = fw.get_rules("ActiveStore", name=RULE_NAME)
-            rows = persistent + active
-            owned = [
-                row for row in rows
-                if row["name"] == RULE_NAME
-                and row["display"] == DISPLAY_NAME
-                and row["description"] == DESCRIPTION
-            ]
-            if not rows:
-                cleanup = "nothing_to_remove"
-                residue = "false"
-            elif not create_started:
-                cleanup = "not_created"
-                residue = "unknown"
-            elif not owned:
-                cleanup = "owner_mismatch"
-                residue = "unknown"
-            else:
-                fw.remove_rule("PersistentStore", RULE_NAME)
-                persistent = fw.get_rules("PersistentStore", name=RULE_NAME)
-                active = fw.get_rules("ActiveStore", name=RULE_NAME)
-                if not persistent and not active:
-                    cleanup = "ok"
-                    residue = "false"
-                else:
-                    cleanup = "residue"
-                    residue = "true"
         except Exception:
-            cleanup = "cleanup_failed"
+            cleanup = "cleanup_query_failed"
             residue = "unknown"
+            persistent = None
+        if persistent is not None:
+            try:
+                if not create_started:
+                    if not persistent and not active:
+                        cleanup = "nothing_to_remove"
+                        residue = "false"
+                    else:
+                        cleanup = "not_created"
+                        residue = "unknown"
+                elif len(persistent) == 0:
+                    cleanup = "persistent_missing"
+                    residue = "unknown"
+                elif len(persistent) > 1:
+                    cleanup = "persistent_duplicate"
+                    residue = "unknown"
+                elif not _shape_ok(persistent[0]):
+                    cleanup = "persistent_mismatch"
+                    residue = "unknown"
+                else:
+                    fw.remove_rule("PersistentStore", RULE_NAME)
+                    try:
+                        left_p = fw.get_rules("PersistentStore", name=RULE_NAME)
+                        left_a = fw.get_rules("ActiveStore", name=RULE_NAME)
+                    except Exception:
+                        cleanup = "residue_query_failed"
+                        residue = "unknown"
+                        left_p = None
+                    if left_p is not None:
+                        if not left_p and not left_a:
+                            cleanup = "ok"
+                            residue = "false"
+                        else:
+                            cleanup = "residue"
+                            residue = "true"
+            except Exception:
+                cleanup = "cleanup_failed"
+                residue = "unknown"
 
     if result == "ok" and cleanup not in ("ok", "nothing_to_remove"):
         result = "cleanup_failed"
