@@ -141,3 +141,9 @@
 
 - 在 AGENTS.md 和 docs/NOTIFICATIONS.md 规定单一目标绑定、发送前复核、去重和失败处理。本机状态目录已加入忽略规则。
 - 【未知】Windows 端 Ego MCP 能否在提交时锁定目标。尚未绑定或实发，默认只用 GitHub 交接。此项独立于开发任务 003。
+
+## 2026-12-14 — GitHub 双向信箱
+
+- 新增 communication/ 和 tools/mailbox.py。首次 5 分钟，后续每 2 分钟，30 分钟内最多 13 次。等待结束后由同一 OpenCode 会话处理输出。
+- 【已验证】Linux Python 3.12.14，python3 -m unittest discover -s tests -v 共 11 项通过，含 6 项信箱测试。临时 Git 仓库验证领取、重复处理保护和过期回复，模拟时钟验证调度，模拟网络超时后恢复。
+- 【未知】Windows OpenCode 长等待、真实回执和聊天定位，待 COMM-001 核验。未启动常驻监听，未自动发送聊天消息。
