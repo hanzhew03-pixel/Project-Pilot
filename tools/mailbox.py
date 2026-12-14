@@ -14,7 +14,7 @@ STATUS = BOX + "STATUS.json"
 INBOX = BOX + "TO_DEEPSEEK.md"
 OUTBOX = BOX + "TO_CODEX.md"
 REQUEST = r"[A-Z][A-Z0-9-]{0,47}"
-DELAYS = range(300, 1800, 120)
+DELAYS = range(300, 1801, 300)
 
 
 class Stop(Exception):
@@ -60,14 +60,17 @@ def inspect(request):
 def poll(request, once=False):
     start = time.monotonic()
     failures = 0
-    for offset in ([0] if once else DELAYS):
+    if not once:
+        print("已开始等待，首次检查在 5 分钟后，最多检查 6 次。", flush=True)
+    for index, offset in enumerate([0] if once else DELAYS, 1):
         time.sleep(max(0, start + offset - time.monotonic()))
-        if time.monotonic() - start >= 1800:
-            break
+        if not once:
+            print(f"第 {offset // 60} 分钟，检查信箱 {index}/{len(DELAYS)}", flush=True)
         try:
             result = inspect(request)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             failures += 1
+            print("本次 Git 查询失败。", flush=True)
             continue
         if result:
             tip, _, body = result

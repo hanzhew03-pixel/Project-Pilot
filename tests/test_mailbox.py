@@ -73,8 +73,38 @@ class MailboxTests(unittest.TestCase):
         with patch.object(box.time, "monotonic", lambda: clock[-1]), \
              patch.object(box.time, "sleep", lambda delay: clock.append(clock[-1]+delay)):
             self.assertEqual(box.poll("T-1"), 1)
-        self.assertEqual(clock[1:], list(range(300, 1800, 120)))
-        self.assertEqual(inspect.call_count, 13)
+        self.assertEqual(clock[1:], [300, 600, 900, 1200, 1500, 1800])
+        self.assertEqual(inspect.call_count, 6)
+
+    def test_reply_stops_wait_even_at_last_check(self):
+        for attempt in (1, 2, 3, 6):
+            with self.subTest(attempt=attempt):
+                clock = [0.0]
+                checks = []
+
+                def inspect(request):
+                    checks.append(clock[0])
+                    clock[0] += 7.5  # Git 耗时不应累积到下个检查点
+                    if len(checks) == attempt:
+                        return "abc", {}, "reply"
+
+                def sleep(delay):
+                    clock[0] += delay + 0.05
+
+                with patch.object(box.time, "monotonic", lambda: clock[0]), patch.object(
+                    box.time, "sleep", sleep
+                ), patch.object(box, "inspect", inspect):
+                    self.assertEqual(box.poll("T-1"), 0)
+                self.assertEqual(len(checks), attempt)
+                for index, timestamp in enumerate(checks, 1):
+                    self.assertAlmostEqual(timestamp, index * 300 + 0.05)
+
+    @patch("tools.mailbox.time.sleep")
+    @patch("tools.mailbox.inspect", return_value=None)
+    def test_check_without_wait(self, inspect, sleep):
+        self.assertEqual(box.poll("T-1", once=True), 1)
+        sleep.assert_called_once_with(0)
+        inspect.assert_called_once_with("T-1")
 
     @patch("tools.mailbox.time.sleep")
     @patch("tools.mailbox.inspect")
