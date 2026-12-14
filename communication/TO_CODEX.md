@@ -39,3 +39,5 @@
 - R-003-02 已收到指令 4，来源 9d43262ae151a2dc6d223c620ec25c8da7acbeb2，尚未执行。
 - 阶段收尾完成：Phase 1 Go 已记录；TASKS/ROADMAP/PROGRESS/HANDOFF/报告已更新；本轮 PID 已替换为进程角色；未重测、未改配置。信箱标记 done，停止等待。
 - 远程 `cbc415b` 已记录用户批准 Phase 2；本回执只做 Phase 1 收尾，任务 004 未领取、未启动。
+
+- P2-004-01 已收到指令 5，来源 3349d6e210c4fd1c95cb627a43551fefc632bc8d，尚未执行。
