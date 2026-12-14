@@ -175,10 +175,13 @@ try { Get-PPMergedSet @('host.example') | Out-Null; 'UNKNOWN_ACCEPTED' } catch {
         self.assertEqual(len(blocks), 3)
         launcher = blocks[0]
         for marker in (
+            "function New-PPCommandText",
+            "function Get-PPOutcomeCode",
             "$attemptId = [guid]::NewGuid().ToString('N')",
-            "\\A[0-9a-f]{32}\\z", "$reviewedScript", "$body",
-            "$commandText", "-Command", "-AttemptId", "$launchArgs",
-            "# $p = Start-Process",
+            "\\A[0-9a-f]{32}\\z", "$repo", "$lockedCommit",
+            "$expectedBodySha256", "git -C $repo show", "$body", "$sha",
+            "$recordRoot", "$commandText", "-Command", "-AttemptId",
+            "$launchArgs", "# $p = Start-Process",
         ):
             self.assertIn(marker, launcher)
         self.assertNotIn("cmd.exe", launcher)
@@ -190,7 +193,7 @@ try { Get-PPMergedSet @('host.example') | Out-Null; 'UNKNOWN_ACCEPTED' } catch {
         main, _ = load_blocks()
         exe = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"
         plain = '"' + exe + '" -NoProfile -Command "' + main + '"'
-        self.assertLess(len(main), 15_000)
+        self.assertLess(len(main), 16_000)
         self.assertLess(len(plain), 30_000)
         self.assertGreaterEqual(32767 - len(plain), 10_000)
         # The encoded form is intentionally not used: it exceeds the limit.

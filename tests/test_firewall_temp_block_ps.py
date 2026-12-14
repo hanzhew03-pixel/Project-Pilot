@@ -69,7 +69,8 @@ $script:LastRemoved = ''
 $script:SeedRemote = @()
 function New-FakeRule { param($Name,$DisplayName,$Description,$Protocol='UDP',$LocalPort='37016',$RemoteAddress=$null,$LocalAddress='Any',$Primary='OK',$Enforcement='Full') $remote=@($RemoteAddress); if($null -eq $RemoteAddress){$remote=@($script:SeedRemote)}; return [pscustomobject]@{ Name=$Name; DisplayName=$DisplayName; Description=$Description; Direction='Inbound'; Action='Block'; Enabled='True'; Profile='Any'; PrimaryStatus=$Primary; EnforcementStatus=$Enforcement; Filters=@{ Port=[pscustomobject]@{Protocol=$Protocol;LocalPort=@($LocalPort);RemotePort=@('Any')}; App=[pscustomobject]@{Program='Any'}; Svc=[pscustomobject]@{Service='Any'}; Addr=[pscustomobject]@{LocalAddress=@($LocalAddress);RemoteAddress=$remote}; Iface=[pscustomobject]@{InterfaceAlias=@('Any')}; IfType=[pscustomobject]@{InterfaceType=@('Any')} } } }
 function Get-NetUDPEndpoint { param($LocalPort) if($script:PortFail){throw 'q'}; return @($script:Udp) }
-function Get-NetFirewallProfile { param($PolicyStore) if($script:ProfileFail){throw 'q'}; $rows=@(); foreach($name in @('Domain','Private','Public')){ $p=[ordered]@{Name=$name;Enabled='True'}; if($script:ProfileMode -eq 'True'){$p.AllowLocalFirewallRules=$true} elseif($script:ProfileMode -eq 'False'){$p.AllowLocalFirewallRules=$false} elseif($script:ProfileMode -eq 'NotConfigured'){$p.AllowLocalFirewallRules='NotConfigured'}; $rows += [pscustomobject]$p }; return $rows }
+enum GpoBoolean { True; False; NotConfigured }
+function Get-NetFirewallProfile { param($PolicyStore) if($script:ProfileFail){throw 'q'}; $rows=@(); foreach($name in @('Domain','Private','Public')){ $p=[ordered]@{Name=$name;Enabled='True'}; if($script:ProfileMode -eq 'True'){$p.AllowLocalFirewallRules=$true} elseif($script:ProfileMode -eq 'EnumTrue'){$p.AllowLocalFirewallRules=[GpoBoolean]::True} elseif($script:ProfileMode -eq 'False'){$p.AllowLocalFirewallRules=$false} elseif($script:ProfileMode -eq 'EnumFalse'){$p.AllowLocalFirewallRules=[GpoBoolean]::False} elseif($script:ProfileMode -eq 'NotConfigured'){$p.AllowLocalFirewallRules=[GpoBoolean]::NotConfigured} elseif($script:ProfileMode -eq 'Unknown'){$p.AllowLocalFirewallRules='True'}; $rows += [pscustomobject]$p }; return $rows }
 function Get-NetFirewallRule { param($PolicyStore) if($script:RuleQueryFail){throw 'q'}; if($script:RuleQueryFailAfterCreate -and $script:Created -gt 0){throw 'q'}; if($script:PersistentQueryFailAfterCreate -and $script:Created -gt 0 -and $PolicyStore -eq 'PersistentStore'){throw 'q'}; if($script:ActiveQueryFail){throw 'q'}; if($script:ActiveQueryFailAfterCreate -and $script:Created -gt 0 -and $PolicyStore -eq 'ActiveStore'){throw 'q'}; return @($script:Rules[$PolicyStore].Values) }
 function Get-NetFirewallPortFilter { param($AssociatedNetFirewallRule) return $AssociatedNetFirewallRule.Filters.Port }
 function Get-NetFirewallApplicationFilter { param($AssociatedNetFirewallRule) return $AssociatedNetFirewallRule.Filters.App }
@@ -138,8 +139,8 @@ def main_script(root, setup="", *, timeout=False, stubs=STUBS):
     if timeout:
         main = main.replace("AddSeconds(60)", "AddSeconds(-1)")
         main = main.replace(
-            "    Assert-PPDeadline\n    try {\n        $rootInfo",
-            "    try {\n        $rootInfo",
+            "    Assert-PPDeadline\n    try {\n        $cursor",
+            "    try {\n        $cursor",
         )
     script = stubs + "\n" + setup + "\n"
     script += "\n& {\n" + main + "\n} -AttemptId " + ps_quote(TOKEN) + "\n"
@@ -252,10 +253,13 @@ class FirewallTempBlockPowerShellTests(unittest.TestCase):
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
     def test_main_profile_modes(self):
         cases = (
-            ("true", "True", "ok"),
-            ("false", "False", "aborted"),
+            ("bool_true", "True", "ok"),
+            ("enum_true", "EnumTrue", "ok"),
+            ("bool_false", "False", "aborted"),
+            ("enum_false", "EnumFalse", "aborted"),
             ("missing", "Missing", "aborted"),
-            ("not_configured", "NotConfigured", "aborted"),
+            ("enum_not_configured", "NotConfigured", "aborted"),
+            ("unknown_type", "Unknown", "aborted"),
         )
         for name, mode, status in cases:
             with self.subTest(name=name):

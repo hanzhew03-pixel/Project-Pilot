@@ -10,21 +10,54 @@
 普通端生成并保留 32 位小写十六进制随机编号（大小写敏感、绝对首尾校验），只把经验证的单个编号传给固定已审核脚本。脚本在可信本地固定目录按编号派生独立尝试记录；不接收任意路径，不依赖环境继承、`cmd.exe` 或手动粘贴。以下为离线启动构造，真正的提权行只在未来执行指令中使用：
 
 ```powershell
+function New-PPCommandText {
+    param([string]$Body, [string]$AttemptId)
+    return "& {`n" + $Body + "`n} -AttemptId '" + $AttemptId + "'"
+}
 $attemptId = [guid]::NewGuid().ToString('N')
 if (-not ($attemptId -cmatch '\A[0-9a-f]{32}\z')) { throw 'invalid_attempt_id' }
 Write-Output "ATTEMPT_ID=$attemptId"
-$exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$reviewedScript = 'C:\ProgramData\ProjectPilot\TempBlock\reviewed_plan.ps1'
-$body = [IO.File]::ReadAllText($reviewedScript)
-$commandText = "& {`n" + $body + "`n} -AttemptId '" + $attemptId + "'"
+$repo = 'C:\Users\王\Documents\默认项目'
+$lockedCommit = '<LOCKED_COMMIT>'
+$expectedBodySha256 = '<MAIN_BODY_SHA256>'
+$doc = (& git -C $repo show ($lockedCommit + ':docs/firewall_temp_block_plan.md')) -join "`n"
+$blocks = [regex]::Matches($doc, '(?s)```powershell\r?\n(.*?)\r?\n```')
+if ($blocks.Count -ne 3) { throw 'locked_document_invalid' }
+$body = ($blocks[1].Groups[1].Value -replace "`r`n", "`n").Trim()
+$sha = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($body)))).Replace('-', '').ToLowerInvariant()
+if ($sha -ne $expectedBodySha256.ToLowerInvariant()) { throw 'body_hash_mismatch' }
+$recordRoot = 'C:\ProgramData\ProjectPilot\TempBlockAttempts'
+$resultPath = Join-Path $recordRoot ($attemptId + '.result')
+$commandText = New-PPCommandText $body $attemptId
 $launchArgs = @('-NoProfile','-NonInteractive','-Command',$commandText)
+function Get-PPOutcomeCode {
+    param([string]$ResultPath, [int]$ExitCode)
+    if ($ExitCode -notin @(0, 2, 3)) { return 3 }
+    try { $text = ([IO.File]::ReadAllText($ResultPath)).Trim() } catch { return 3 }
+    $m = [regex]::Match($text, '\APLAN_RESULT=(ok|aborted|cleanup_failed)\|CLEANUP_STATUS=([a-z_]+)\|RESIDUE=(true|false|unknown)\z')
+    if (-not $m.Success) { return 3 }
+    $plan = $m.Groups[1].Value
+    $cleanup = $m.Groups[2].Value
+    $residue = $m.Groups[3].Value
+    if ($ExitCode -eq 0 -and $plan -eq 'ok' -and
+        $cleanup -in @('ok', 'nothing_to_remove') -and $residue -eq 'false') { return 0 }
+    if ($ExitCode -eq 2 -and $plan -eq 'aborted' -and
+        $cleanup -in @('ok', 'nothing_to_remove') -and $residue -eq 'false') { return 2 }
+    return 3
+}
 # 未来执行指令才可提权唯一该进程；本方案不执行：
+# $exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 # $p = Start-Process -FilePath $exe -Verb RunAs -ArgumentList $launchArgs -PassThru
+# $p.WaitForExit()
+# $outcome = Get-PPOutcomeCode $resultPath $p.ExitCode
+# exit $outcome
 ```
 
-- 固定记录目录为 `C:\ProgramData\ProjectPilot\TempBlockAttempts`；必须已存在且不是重解析点，文件路径由编号派生，拒绝路径替换。
+- 固定记录目录为 `C:\ProgramData\ProjectPilot\TempBlockAttempts`；可信前提是它和祖先目录由可信管理员预先创建、ACL 受控且非重解析。没有证据表明该目录已存在；目录缺失、祖先重解析或权限不明时直接停止，不创建系统目录。
+- 启动正文从锁定提交 `docs/firewall_temp_block_plan.md` 的第二个 PowerShell 代码块提取，归一 LF/去首尾空白后计算 SHA256，必须与执行指令提供的锁定值一致；不一致不启动。禁止使用固定路径脚本正文、放置真实脚本或规避执行策略。
 - 主方案在调用创建前，以 `CreateNew` 排他创建 `<ID>.attempt`，写入 `PP_TEMP_BLOCK_ATTEMPT_V1|ID=<ID>|STATE=ATTEMPTED`，刷新并读回一致、确认文件非重解析后，才允许调用创建；文件已存在、写入失败或读回不一致即中止，绝不覆盖。
 - 恢复使用同一固定目录和同源记录；`param([switch]$Apply)` 默认只读，`-Apply` 只能由未来执行指令显式传入，不继承环境变量。缺失、伪造、编号不同、状态不符或无法确认时，即使对象匹配也不删除。
+- 此前 `-File` 被执行策略拦截的证据类别是普通权限本机子进程实测的 `UnauthorizedAccess`（执行策略拒绝脚本文件），不是管理员策略或所有环境的证明。因此方案不再用 `-File`；未来若 `-Command`/受限语言模式等仍被策略阻止，列为阻塞，不反复尝试、不绕过。
 
 ## 地址覆盖
 
@@ -42,7 +75,7 @@ $launchArgs = @('-NoProfile','-NonInteractive','-Command',$commandText)
 - `PersistentStore` 是否可写、规则何时出现在 `ActiveStore`、GPO/第三方策略是否覆盖，均**未在本机离线验证**。预检或创建后核验失败即中止。
 - 清理归属只以 `PersistentStore` 中唯一、精确名称、owner 标记和全部规则属性一致的持久对象为准；`ActiveStore` 副本不能证明持久对象归属，其缺失（0 条）不阻止清理已核实的持久对象，但其查询失败或残留必须报告为未知/残留。
 - 主流程和清理的持久/生效查询分开处理：`PersistentStore` 查询失败不删除；`ActiveStore` 查询失败不丢弃已读取的持久对象结果，仍按持久对象条件决定是否精确清理，但双存储复核不完整时报告未知。
-- 成功还要求 ActiveStore 规则的 `PrimaryStatus=OK`、`EnforcementStatus=Full`，且配置文件存在且明确为布尔 `True` 的 `AllowLocalFirewallRules` 属性。`AllowLocalPolicyMerge` 是策略/GPO 名称，本轮未找到它与 `Get-NetFirewallProfile` 属性的一一对应证据，因此不把它当作独立属性检查；若需要 GPO 合并语义，标为【未知】。属性缺失、`False`、`NotConfigured` 或字符串值均不得报成功，但仍按持久对象条件清理本次规则。
+- 成功还要求 ActiveStore 规则的 `PrimaryStatus=OK`、`EnforcementStatus=Full`，且配置文件 `AllowLocalFirewallRules` 明确允许本地规则。该属性的实际返回类型未在本机离线核实（无官方资料链接/脱敏实测证据）；方案只把布尔 `True` 或类型名可识别为 `GpoBoolean` 且值为 `True` 视为允许；`False`、`NotConfigured`、未知类型、缺失均不得报成功。`AllowLocalPolicyMerge` 是策略/GPO 名称，未找到与 `Get-NetFirewallProfile` 属性一一对应证据，标为【未知】，不作独立属性检查。仍按持久对象条件清理本次规则。
 - 这些只是策略状态检查，不是实际流量、监听范围或隔离证明。
 - 不使用 `netsh` 文本解析作为成功依据；以结构化 `Get-NetFirewall*` 返回值为准。
 - 所有规则查询使用全量查询后按精确名称/前缀筛选，不使用 `-Name` 查找的“未找到”异常，也不使用 `SilentlyContinue`；查询失败与确切无匹配严格区分，查询失败时预检中止、复核记未知。
@@ -65,6 +98,7 @@ if (-not ($AttemptId -cmatch '\A[0-9a-f]{32}\z')) {
     return
 }
 $attemptRecord = Join-Path $recordRoot ($AttemptId + '.attempt')
+$resultPath = Join-Path $recordRoot ($AttemptId + '.result')
 $attemptLine = 'PP_TEMP_BLOCK_ATTEMPT_V1|ID=' + $AttemptId + '|STATE=ATTEMPTED'
 $ruleName = 'ProjectPilot.TempBlock.37016.' + $AttemptId
 $displayName = 'Project Pilot temporary 37016 inbound block ' + $AttemptId
@@ -179,6 +213,17 @@ function Get-PPRuleRows {
     param($PolicyStore)
     return @((Get-PPAllRules $PolicyStore) | Where-Object { [string]$_.Name -eq $ruleName })
 }
+function Test-PPLocalRuleEnabled {
+    param($Value)
+    if ($null -eq $Value) { return $false }
+    if ($Value -is [bool]) { return $Value }
+    $typeName = $Value.GetType().FullName
+    if ($typeName -eq 'Microsoft.PowerShell.Cmdletization.GeneratedTypes.NetSecurity.GpoBoolean' -or
+        $Value.GetType().Name -eq 'GpoBoolean') {
+        return ([string]$Value -eq 'True')
+    }
+    return $false
+}
 function Test-PPRuleShape {
     param($Rule)
     try {
@@ -244,8 +289,7 @@ try {
         $localRuleProperty = $profile.PSObject.Properties['AllowLocalFirewallRules']
         if ([string]$profile.Enabled -ne 'True' -or
             $null -eq $localRuleProperty -or
-            $localRuleProperty.Value -isnot [bool] -or
-            -not $localRuleProperty.Value) {
+            -not (Test-PPLocalRuleEnabled $localRuleProperty.Value)) {
             $reason = 'policy_unavailable'; throw 'abort'
         }
     }
@@ -265,9 +309,12 @@ try {
     if ($old.Count -ne 0) { $reason = 'residue_found'; throw 'abort' }
     Assert-PPDeadline
     try {
-        $rootInfo = [IO.DirectoryInfo]::new($recordRoot)
-        if (-not $rootInfo.Exists -or
-            (($rootInfo.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'root' }
+        $cursor = [IO.DirectoryInfo]::new($recordRoot)
+        for ($depth = 0; $depth -lt 3; $depth++) {
+            if (-not $cursor.Exists -or
+                (($cursor.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'root' }
+            $cursor = $cursor.Parent
+        }
         $recordBytes = [Text.UTF8Encoding]::new($false).GetBytes($attemptLine)
         $stream = [IO.File]::Open($attemptRecord, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
         try {
@@ -385,6 +432,10 @@ try {
 if ($planResult -eq 'ok' -and $cleanup -notin @('ok', 'nothing_to_remove')) {
     $planResult = 'cleanup_failed'
 }
+try {
+    $resultLine = 'PLAN_RESULT=' + $planResult + '|CLEANUP_STATUS=' + $cleanup + '|RESIDUE=' + $residue
+    [IO.File]::WriteAllText($resultPath, $resultLine, [Text.UTF8Encoding]::new($false))
+} catch {}
 Write-Output "CREATE_STARTED=$createStarted"
 Write-Output "PLAN_RESULT=$planResult"
 Write-Output "PLAN_REASON=$reason"
@@ -422,9 +473,12 @@ if (-not ($AttemptId -cmatch '\A[0-9a-f]{32}\z')) {
 $attemptRecord = Join-Path $recordRoot ($AttemptId + '.attempt')
 $attemptExpected = 'PP_TEMP_BLOCK_ATTEMPT_V1|ID=' + $AttemptId + '|STATE=ATTEMPTED'
 try {
-    $rootInfo = [IO.DirectoryInfo]::new($recordRoot)
-    if (-not $rootInfo.Exists -or
-        (($rootInfo.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'root' }
+    $cursor = [IO.DirectoryInfo]::new($recordRoot)
+    for ($depth = 0; $depth -lt 3; $depth++) {
+        if (-not $cursor.Exists -or
+            (($cursor.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'root' }
+        $cursor = $cursor.Parent
+    }
     $fileInfo = [IO.FileInfo]::new($attemptRecord)
     if ($fileInfo.Exists -and
         (($fileInfo.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'record' }
