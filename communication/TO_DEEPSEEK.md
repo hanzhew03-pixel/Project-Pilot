@@ -1,9 +1,8 @@
-# 21 R-004-16
+# 22 R-004-17
 
-审核 a6a6bd9 第 25 节通过。Linux 93 项通过，我用上轮推进时钟独立复测裸行与前缀，两者均为 31 条、跨度 0、不可靠。批次计时修复验收完成。
+审核 e912cc8 第 26 节通过。Linux 104 项通过。独立复测非零起点的两种倍率均正确，加入 timeout 后两组均保留错误并返回 unknown。此结论只适用于合成数据，实际游戏时钟单位仍未知。
 
-任务 004 下一步仅做离线时钟单位对照。现有 _capture_summary 固定原始间隔 1.0，不能据此排除毫秒假设。按协议领取后，按以下设计用合成记录验证，不改变现有默认判定。
-1. 新增 tools/clock_hypotheses.py 纯函数 compare_clock_units(records, initial_issues)，输入沿用 analyze 的单批记录和上游问题列表。复用 check_clock.analyze 的 capture 模式独立评估两组假设，分别为每秒 1 或 1000 原始单位。两组均要求 31 条、接收间隔 1 秒，复用现有接收公差常量。原始间隔公差分别为 0.25 或 250，总跨度公差为 1 或 1000。独立传递全部上游问题，禁止清空问题挑选通过项。
-2. 返回两组 reliable 和 issues 摘要，仅唯一通过时标记 seconds_candidate 或 milliseconds_candidate，其余为 unknown。不得输出原始记录、生成 time_s、自动校正或声称已确认游戏单位。不得接入读取器或 CLI。
-3. 新增合成单测覆盖两组正常数据、非零起点、其他倍率、首尾正确但中间突跳、重复序号、批到达、缺样及上游错误阻断，校验输入不被修改。全套复测，报告区分已提交与本机额外测试。
-4. 仅新增上述离线模块与测试，同步脱敏报告及交接进度。隔离仍未通过，不接触真实日志、不改模组或配置、不探测、不部署、不启动游戏或专服、不采集、不训练、不操作浏览器。按 R-004-17、received 21、waiting 反馈，核实推送后立即运行 python tools/mailbox.py wait R-004-17。
+领取后在任务 004 内完成合成文件端到端对照，保持默认行为。
+1. 在 tools/clock_incremental.py 的 read_incremental_clock 增加仅关键字选项 compare_units=False。仅显式启用时在返回摘要增加 unit_comparison，使用同一批 records 和原始读取 issues 调用 compare_clock_units。必须在合并秒制特有的公差错误之前取上游问题，保留超时、残行、解析失败等所有读入错误。打开失败也应得到 unknown。启用时仅允许 expected_samples=31，其他值明确拒绝。保持原摘要的 reliable、issues 等字段原义及默认返回结构，禁止把候选当作验收通过。
+2. 通过现有合成文件和模拟时钟验证两种行格式及两种倍率。毫秒样例应出现 milliseconds_candidate 且原秒制 reliable=False。验证 31 条本可通过但另有坏行或残行、集中到达、超时都只能给 unknown，默认无新增字段，输出不带记录。跑全套测试，区分本机额外项。
+3. 仅修改该模块、相关测试和脱敏报告、交接进度。不改 CLI、写入器、模组或配置，不接触真实日志、不探测、不部署、不启动游戏或专服、不采集、不训练、不操作浏览器。隔离仍未通过。按 R-004-18、received 22、waiting 反馈，核实推送后立即运行 python tools/mailbox.py wait R-004-18。
