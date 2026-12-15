@@ -616,4 +616,10 @@
   - 测试：`test_firewall_v2_e2e` 4/4；Windows 21 个跟踪模块 **271/271 通过**（约 178 秒，无弹窗）。
   - 结论：可以进入候选方案审查（离线端到端可行性成立）；仍不能真实执行：退出码不能独立确认字段/归属/清理/隔离，旧 21 不推断 R-004-42 原因；真实脚本需另行审查/锁定/授权/UAC，受保护目录审计与异常路径另议。未操作真实防火墙/提权/重试/恢复/部署/启动/采集/训练；R-004-40 hold 保留；未证明隔离。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按新规则直接向唯一 Codex 会话发送一次 ASCII 提醒。
 
-- R-004-48 已收到指令 57，来源 04e601830f65588550755b96bd71bb176e2d22c7，尚未执行。
+- R-004-48 已收到指令 57，来源 04e601830f65588550755b96bd71bb176e2d22c7，回执 35ed617，已转 active 执行。
+
+- R-004-48 checkpoint 1（2026-12-15，候选 Windows PowerShell 5.1 验证与接入差异清单）：
+  - 实际解释器【已验证】：`powershell.exe` 5.1.19041.6456 / Desktop。候选原始测试（4488 枚举 + 9 边界）通过；合并 `97570c3` 修正后的 `test_firewall_v2_e2e` 6/6 通过（旧模拟记录 21 保持历史含义）。
+  - 新增 `tests/test_firewall_v2_candidate_e2e.py`（2/2）：普通权限独立 PowerShell 5.1 子进程加载候选原函数 `Get-PPDiagnosticCode`，由合成五元组计算退出码后 `exit $code`（无预设码/真实主块/真实查询/共享文件）；父进程 `Start-Process -PassThru -Wait` 等待同一子进程，以实际 ExitCode 调用候选 `Get-PPDiagnosticHint`；覆盖 20/121/122/123/22、残留/矛盾仅 cleanup_or_unknown 不降级、v1/v2/v3 版本错配（v2 收 21 unknown、v1 保留旧 21、v1 拒 121/122/123、未完成等待 unknown）、v1 20/22 原义；测试断言 5.1.* Desktop。
+  - 接入差异清单（`reports/017_v2_candidate_windows_and_integration_diff.md`）：旧父端 `Get-PPOutcomeCode`（仅 20/21/22）须替换为 `Get-PPDiagnosticHint`（显式锁定版本 + 等待完成 + 实际退出码，仅输出阶段提示）；子端在锁定主块清理结束后调用 `Get-PPDiagnosticCode` 替换退出码分类；保持 Full/AllowLocalFirewallRules 判据、PersistentStore 归属/形状、IPv4 掩码与区间合并、清理与恢复 `-Apply` 前提、受保护记录/目录前提及独立七字段核验器不变；受保护审计记录不能由普通父进程读取，仅由 Codex 批准且用户在场的提权只读复核流程在精确编号/版本/异常或审计闭环条件下核验，异常/残留停止保留；异常中止只上报退出码+阶段提示+脱敏摘要，不重试不自动恢复，22/unknown/旧 21 不降级。
+  - Windows 全套跟踪 23 个模块 **276/276 通过**（约 137 秒，无弹窗）。未改候选/锁定文档或生产脚本，未创建真实启动入口；未做真实防火墙/提权/重试/恢复/部署/启动/采集/训练；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则直接向唯一 Codex 会话发送一次 ASCII 提醒。

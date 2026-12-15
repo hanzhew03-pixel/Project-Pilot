@@ -791,3 +791,10 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 父进程直接读取退出码：普通权限 Windows PowerShell 无害桩（Python 父进程与 PowerShell 父进程 Start-Process -PassThru -Wait 两种方式）直接读取子进程 `exit N` 返回码，覆盖 0/7/20/21/22/121/122/123 全部一致；无共享文件/嵌套执行器/环境变量传正文。
 - 记录仅凭退出码无法恢复的信息（具体原因/清理字段/归属/字段完整性/实际生效与隔离）与接入前最低复核条件（新锁定脚本/启动上下文绑定、保留七字段回归、父进程直读同一子进程退出码且不重试、受保护记录/恢复审计方案、单独授权/UAC/隔离实测等）。
 - 测试：`test_firewall_v2_contract` 6/6；Windows 20 个跟踪模块 **267/267 通过**（约 184 秒，无弹窗）。文档：新增 `reports/015_firewall_v2_exit_contract.md`，更新 `docs/README.md`。离线任务完成收尾，STATUS done，holds R-004-40。
+
+## 2026-12-15 — R-004-48 指令 57 / checkpoint 1：v2 候选 Windows PowerShell 5.1 验证与接入差异清单
+
+- 领取 R-004-48（来源 `04e6018`），回执 `35ed617` 并转 active；合并候选文档 `docs/firewall_v2_candidate.md` 与测试、`97570c3` 修正后的 `test_firewall_v2_e2e`；仅离线测试与文档，未改生产脚本/锁定文档/候选文档，未创建真实启动入口，未做真实防火墙/提权/重试/恢复/部署/启动/采集/训练；R-004-40 hold 保留。
+- 解释器【已验证】：`powershell.exe` 5.1.19041.6456 / Desktop。`test_firewall_v2_candidate`（4488 枚举 + 9 边界）通过；`test_firewall_v2_e2e` 6/6 通过。
+- 新增 `tests/test_firewall_v2_candidate_e2e.py`：普通权限独立 PowerShell 5.1 子进程加载候选原函数 `Get-PPDiagnosticCode` 处理合成输入并 `exit $code`（无预设码/真实主块/真实查询/共享文件），父进程等待同一子进程后以实际 `ExitCode` 调用 `Get-PPDiagnosticHint`；覆盖 20/121/122/123/22、残留/矛盾不降级、v1/v2/v3 版本错配、v2 收到 21 unknown、未完成等待 unknown、v1 旧 21 保留；2/2 通过。
+- Windows 全套跟踪 23 个模块 **276/276 通过**（约 137 秒，无弹窗）。新增 `reports/017_v2_candidate_windows_and_integration_diff.md`：列明需替换的旧父端 `Get-PPOutcomeCode` 映射、子端分类位置、需保持的归属/清理/Full/IP 掩码/恢复前提，以及受保护审计记录由授权提权只读复核的主体/条件与异常中止报告规则。R-004-48 收尾 done，holds R-004-40。
