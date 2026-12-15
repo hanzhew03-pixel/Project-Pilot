@@ -660,3 +660,5 @@
   - 内存父端副本仅固化 `<LOCKED_COMMIT>` 为 `9ea8f02...` 并启用末尾 `# $exe` 到 `# Write-Output "HINT=$hint"` 13 行已审代码（保留两行说明注释）；变换后 2565 字符/2739 字节 SHA256 `5d16e4117abfcd22585bcf0e76d9f0e697d4af5a7844b51606d1720081a03788`，AST 0 错误无 exit、保留显式 v2/主块哈希检查；未落地执行脚本、未绕过执行策略。
   - 执行事实：父块打印 `ATTEMPT_ID=232833e414e84bb39d0dd3a97d83e2a7` 后在本地 Git 调用处因父进程中文路径编码错误（Git 无法切换含中文路径）抛出 `locked_document_invalid`，在 `Start-Process` 前中止。UAC 次数 0，未出现 UAC/无用户确认或取消；无提权子进程、未进入主块、未执行真实防火墙创建/查询/修改/删除；无原始子进程退出码、无 v2 提示（`COMPLETED=False`、`HINT_AFTER=unknown`、`RUNNER_ERROR=locked_document_invalid`）；失败时未自动创建本地登记，随后独占补建 `.pilot-local/firewall-attempts/232833e414e84bb39d0dd3a97d83e2a7.json`（`blocked_incomplete_prelaunch`）保留编号防复用。
   - 按指令第 4 条结果不完整视为可能残留并立即本机告警：不重试、不追加提权、不手删、不运行恢复块或独立提权审计、不编造七字段；已恢复 `holds: ["R-004-40"]`，STATUS 标 `blocked` checkpoint 1；脱敏报告 `reports/021_v2_real_verification_incomplete.md`。未部署/启动游戏或专服/读取真实游戏日志/采集/训练；真实隔离未证明；等待 Codex 审核。
+
+- R-004-53 已收到指令 62，来源 fe03a27687ddbc9346757c2d32f32716e42f2b35，尚未执行。
