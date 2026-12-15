@@ -58,9 +58,9 @@
 
 1. 解析 `attempt_id`：非严格字符串或不匹配 `\A[0-9a-f]{32}\Z` → 记录为 attempt 无效。
 2. 解析记录：`None` → `record_missing`；精确等于 `PP_TEMP_BLOCK_ATTEMPT_V1|ID=<ID>|STATE=ATTEMPTED` 且编号有效 → `bound`；符合记录格式但编号不同 → `record_id_mismatch`；其余（多余换行、错误状态、空串、非字符串等）→ `record_invalid`。
-3. 观察两存储：只有快照为字典、对应存储为字典、`query` 严格等于 `"ok"`、`count` 为严格整数（拒绝 `bool`、浮点、字符串、`None`、缺失）且 `count >= 0` 时才算有效观察；任一已成功查询观察到 `count > 0` 即 `object_seen=True`（即使另一侧查询失败或记录无效也保留告警）；任一存储查询未确认成功或计数非法 → `query_unknown=True`。
+3. 观察两存储：只有快照为字典且仅含 `persistent` 和 `active`、对应存储为字典且仅含 `query` 和 `count`、`query` 严格等于 `"ok"`、`count` 为严格整数（拒绝 `bool`、浮点、字符串、`None`、缺失）且 `count >= 0` 时才算有效观察；任一存储报告严格整数 `count > 0` 即 `object_seen=True`（即使另一侧查询失败或记录无效也保留告警）；任一存储查询未确认成功或计数非法 → `query_unknown=True`。
 4. 状态优先级：
-   - 任一有效观察 `count > 0` → `object_seen`（保留告警）；
+   - 任一严格整数 `count > 0` → `object_seen`（保留告警）；
    - 否则编号无效 → `attempt_invalid`；
    - 记录缺失 → `record_missing`；编号不符 → `record_id_mismatch`；记录无效 → `record_invalid`；
    - 查询失败/计数非法 → `query_unknown`；
@@ -71,7 +71,7 @@
 
 - 记录缺失（创建前中止可能没有记录）：返回 `record_missing`，不得据此推测已创建或已清理，不得返回无残留提示。
 - 记录编号不符、格式/状态错误、非字符串：分别返回 `record_id_mismatch`/`record_invalid`，不返回无残留。
-- 查询异常/未确认成功、快照或存储缺失、查询状态非严格 `"ok"`：返回 `query_unknown`（或若另一侧已见对象则 `object_seen` 且 `query_unknown=True`）。
+- 未知字段、查询异常/未确认成功、快照或存储缺失、查询状态非严格 `"ok"`：返回 `query_unknown`（若任一侧报告正整数，即使查询中途失败，也只保留告警，不采信不完整计数，返回 `object_seen` 且 `query_unknown=True`）。
 - 计数为负、布尔、浮点、字符串、`None` 或缺失：视为无效观察，不得当作 0，也不得返回无残留；若另一侧有效计数 > 0，则保留 `object_seen` 告警。
 - 仅 ActiveStore 非零、或一侧查询失败而另一侧仍见对象：必须保留 `object_seen` 告警。
 - 退出码/阶段提示（20/21/22/121/122/123/unknown）不能作为上述任何输入；旧 21 与 R-004-42 原因仍未知。
@@ -80,6 +80,8 @@
 
 - 普通权限父进程无法读取固定记录目录（报告 014 已确认）；受保护记录与两存储只读快照只能由**用户在场、经 Codex 明确审查授权后的管理员/提权只读复核流程**采集，并把固定结果/脱敏摘要交 Codex 审核；本任务未执行提权或真实读取。
 - 复核条件：新的 Codex 明确指令与锁定提交/主哈希；精确尝试编号；仅在一次执行出现异常中止/未知/`cleanup_or_unknown`/旧 21 或授权运行结束后审计闭环时；先确认目录/祖先非重解析与可信前提；记录必须精确绑定；只读结果不得作为自动删除依据；记录无效、缺失、不一致、查询失败或任一存储见对象时停止并保留现场，上报 Codex，不重试、不使用通配删除。
+
+快照结构严格校验只能拒绝不合约的数据。计数本身不携带来源，不能识别结构正确但跨轮次拼接的快照。实际接入前须由采集端绑定本次尝试、精确名称与同一轮次。
 
 ## 5. 仍需用户决定的真实操作与风险
 
@@ -92,5 +94,5 @@
 
 ## 6. 离线验证证据
 
-- `tests/test_firewall_readonly_audit.py`：4 项测试（含 34 个合成快照表驱动用例、无退出码/系统输入检查、仅完整有效快照提示无残留、记录缺失不推断创建/清理）全部通过。
+- `tests/test_firewall_readonly_audit.py`：6 项测试（含补充的未知字段和部分查询告警回归、原 34 个合成快照表驱动用例、无退出码/系统输入检查、仅完整有效快照提示无残留、记录缺失不推断创建/清理）全部通过。
 - 既有：`tests/test_firewall_v2_candidate.py`（1/1）、`tests/test_firewall_v2_candidate_e2e.py`（2/2）、`tests/test_firewall_v2_e2e.py`（6/6）、`tests/test_firewall_v2_contract.py`（6/6）保持通过；Windows 全套跟踪测试结果见报告 018。

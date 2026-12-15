@@ -21,11 +21,14 @@ def observe_store(snapshot, key):
     if type(store) is not dict:
         return False, None, False
     query = store.get("query")
-    if type(query) is not str or query != "ok":
-        return False, None, False
     count = store.get("count")
     if type(count) is not int or count < 0:
         return False, None, False
+    # Partial results can warn, but cannot establish an exact count.
+    if (type(query) is not str or query != "ok"
+            or store.keys() != {"query", "count"}
+            or not snapshot.keys() <= {"persistent", "active"}):
+        return False, None, count > 0
     return True, count, count > 0
 
 
@@ -530,6 +533,24 @@ class ReadonlyAuditTests(unittest.TestCase):
                 self.assertFalse(result["deletion_permitted"])
                 self.assertFalse(result["isolation_proven"])
                 json.dumps(result)
+
+    def test_unexpected_snapshot_metadata_cannot_clear_an_attempt(self):
+        for snap in (dict(OK_ZERO, attempt_id=OTHER_ATTEMPT),
+                     snapshot(store(attempt_id=OTHER_ATTEMPT), store()),
+                     snapshot(store(), store(round_id="stale"))):
+            result = evaluate_readonly_audit(ATTEMPT, RECORD_TEXT, snap)
+            self.assertEqual(result["status"], "query_unknown")
+            self.assertFalse(result["counts_valid"])
+
+    def test_partial_positive_counts_warn_without_certifying_totals(self):
+        for partial in (store("failed", 1), store("ok", 1, extra=True)):
+            for snap in (snapshot(partial, store()), snapshot(store(), partial)):
+                result = evaluate_readonly_audit(ATTEMPT, RECORD_TEXT, snap)
+                self.assertEqual(result["status"], "object_seen")
+                self.assertTrue(result["query_unknown"])
+                self.assertFalse(result["counts_valid"])
+                self.assertFalse(result["deletion_permitted"])
+                self.assertFalse(result["isolation_proven"])
 
     def test_only_fully_valid_snapshot_hints_no_residue(self):
         allowed = {
