@@ -587,3 +587,5 @@
   - 独占捕获：报告 012 原 Out-File 包装默认覆盖不安全，已废弃并从模块移除；新 `build_exclusive_capture_wrapper` 先 CreateNew 原子独占打开捕获文件（已存在/缺目录退出 90 且不启动正文），再启动子 PowerShell 捕获 stdout 到内存并写入独占流，成功保留退出码，异常退出 91。无害 PowerShell 桩临时目录验证：正常 20/21/22/7 分类、目标已存在字节不变且正文标记未生成、缺目录退出 90 无产物/正文未启动、截断文件判 unknown、旧文件对新尝试判 stale unknown。提权/ACL/重解析/包装命令长度/异常路径仍未验证，明确未解决，不接入真实执行。
   - 测试：`test_firewall_result_review` 13/13；Windows 19 个跟踪模块 **256/256 通过**（约 170 秒，无弹窗）。文档：新增 `reports/013_firewall_review_control_flow.md`，更新 `reports/012_firewall_result_channel.md` 修正与限制、`docs/README.md`。
   - 未操作真实防火墙/提权/改规则/重试/恢复/部署/启动游戏或专服/采集/训练；不改锁定主块；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。R-004-44 离线任务完成收尾（STATUS done，checkpoint 1，holds R-004-40）；通知：推送核实后按新规则直接向唯一打开的 Codex 会话发送一次 ASCII 提醒。
+
+- R-004-45 已收到指令 54，来源 b75fc2ac7fd23f921a2dfe26ebb4a90b84252c52，尚未执行。
