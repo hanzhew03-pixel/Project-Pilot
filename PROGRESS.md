@@ -798,3 +798,11 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 解释器【已验证】：`powershell.exe` 5.1.19041.6456 / Desktop。`test_firewall_v2_candidate`（4488 枚举 + 9 边界）通过；`test_firewall_v2_e2e` 6/6 通过。
 - 新增 `tests/test_firewall_v2_candidate_e2e.py`：普通权限独立 PowerShell 5.1 子进程加载候选原函数 `Get-PPDiagnosticCode` 处理合成输入并 `exit $code`（无预设码/真实主块/真实查询/共享文件），父进程等待同一子进程后以实际 `ExitCode` 调用 `Get-PPDiagnosticHint`；覆盖 20/121/122/123/22、残留/矛盾不降级、v1/v2/v3 版本错配、v2 收到 21 unknown、未完成等待 unknown、v1 旧 21 保留；2/2 通过。
 - Windows 全套跟踪 23 个模块 **276/276 通过**（约 137 秒，无弹窗）。新增 `reports/017_v2_candidate_windows_and_integration_diff.md`：列明需替换的旧父端 `Get-PPOutcomeCode` 映射、子端分类位置、需保持的归属/清理/Full/IP 掩码/恢复前提，以及受保护审计记录由授权提权只读复核的主体/条件与异常中止报告规则。R-004-48 收尾 done，holds R-004-40。
+
+## 2026-12-15 — R-004-49 指令 58 / checkpoint 1：独立只读审计判定与最终候选接入差异审查材料
+
+- 领取 R-004-49（来源 `a909d71`），回执 `f9e7255` 并转 active；仅纯函数/合成快照/普通权限离线测试与文档，未改锁定或候选文档，未新增真实执行入口，未读真实记录、未操作真实防火墙、未提权、未重试/恢复、未部署/启动/采集/训练；R-004-40 hold 保留。
+- 报告 017 追加 §4 勘误：恢复块默认只读分支仅统计 PersistentStore 精确名称数量（0/多条同为 `persistent_not_unique`），未统计 ActiveStore 同名项；`read_only_verified` 仅证明一条持久对象通过归属/形状检查，不能证明双存储为零；不得用 `-Apply` 验证清理。
+- 新增 `tests/test_firewall_readonly_audit.py`：纯函数 `evaluate_readonly_audit(attempt_id, record_text, snapshot)` 仅接受合成参数、无系统访问、不接收退出码；仅编号有效 + 记录精确绑定 + 同次两次查询均严格 `"ok"` 且计数均为严格非负整数 0 才提示 `no_residue_in_snapshot`；任一已见对象（含仅 ActiveStore 非零、一侧失败另一侧见对象）保留 `object_seen` 告警；记录缺失/编号不符/格式错误/查询失败/计数非法或负值均不返回无残留；记录缺失不推断创建/清理；结果固定 `deletion_permitted=False`/`isolation_proven=False`；4 项测试（34 个表用例）通过。
+- 新增 `docs/firewall_v2_integration_review.md`：以锁定 v1 与 v2 函数为基准，仅文档列明父端、子端、独立只读审计的变更位置/数据来源/判断顺序/异常分支，保持项，受保护审计复核主体与条件，以及仍需用户决定的真实操作与风险；未新增执行入口。
+- Windows 全套跟踪 24 个模块 **280/280 通过**（约 197 秒，无弹窗）。新增报告 018。R-004-49 收尾 done，holds R-004-40。

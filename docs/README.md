@@ -33,7 +33,8 @@
 - [`../reports/014_exclusive_capture_windows_checks.md`](../reports/014_exclusive_capture_windows_checks.md)：独占捕获 Windows 路径/异常验证与接入差距清单（指令 54 / R-004-45 checkpoint 1）。
 - [`../reports/015_firewall_v2_exit_contract.md`](../reports/015_firewall_v2_exit_contract.md)：退出码 v2 契约离线可行性验证（指令 55 / R-004-46 checkpoint 1）。
 - [`../reports/016_firewall_v2_e2e.md`](../reports/016_firewall_v2_e2e.md)：退出码 v2 离线端到端链路验证（指令 56 / R-004-47 checkpoint 1）。
-- [`../reports/017_v2_candidate_windows_and_integration_diff.md`](../reports/017_v2_candidate_windows_and_integration_diff.md)：v2 候选 Windows PowerShell 5.1 验证与接入差异清单（指令 57 / R-004-48 checkpoint 1）。
+- [`../reports/017_v2_candidate_windows_and_integration_diff.md`](../reports/017_v2_candidate_windows_and_integration_diff.md)：v2 候选 Windows PowerShell 5.1 验证与接入差异清单（指令 57 / R-004-48 checkpoint 1；含指令 58 勘误）。
+- [`../reports/018_readonly_audit_and_integration_review.md`](../reports/018_readonly_audit_and_integration_review.md)：独立只读审计判定与最终候选接入差异审查材料（指令 58 / R-004-49 checkpoint 1）。
 
 ## 现有长期文档
 
@@ -41,6 +42,8 @@
 - [`NOTIFICATIONS.md`](NOTIFICATIONS.md)：对话绑定与通知规范（含指令 48/49 的限定范围与纯 ASCII 通知正文）。
 - [`SESSION_003.md`](SESSION_003.md)：会话 003 历史交接记录。
 - [`firewall_temp_block_plan.md`](firewall_temp_block_plan.md)：UDP 37016 临时阻止方案（R-004-40 暂停，未重新执行）。
+- [`firewall_v2_candidate.md`](firewall_v2_candidate.md)：v2 诊断纯函数候选（离线审查）。
+- [`firewall_v2_integration_review.md`](firewall_v2_integration_review.md)：最终候选接入差异审查材料与独立只读审计设计（仅文档，未接入真实流程）。
 
 ## 后续建议新增
 

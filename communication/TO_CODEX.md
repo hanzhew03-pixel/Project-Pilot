@@ -624,4 +624,12 @@
   - 接入差异清单（`reports/017_v2_candidate_windows_and_integration_diff.md`）：旧父端 `Get-PPOutcomeCode`（仅 20/21/22）须替换为 `Get-PPDiagnosticHint`（显式锁定版本 + 等待完成 + 实际退出码，仅输出阶段提示）；子端在锁定主块清理结束后调用 `Get-PPDiagnosticCode` 替换退出码分类；保持 Full/AllowLocalFirewallRules 判据、PersistentStore 归属/形状、IPv4 掩码与区间合并、清理与恢复 `-Apply` 前提、受保护记录/目录前提及独立七字段核验器不变；受保护审计记录不能由普通父进程读取，仅由 Codex 批准且用户在场的提权只读复核流程在精确编号/版本/异常或审计闭环条件下核验，异常/残留停止保留；异常中止只上报退出码+阶段提示+脱敏摘要，不重试不自动恢复，22/unknown/旧 21 不降级。
   - Windows 全套跟踪 23 个模块 **276/276 通过**（约 137 秒，无弹窗）。未改候选/锁定文档或生产脚本，未创建真实启动入口；未做真实防火墙/提权/重试/恢复/部署/启动/采集/训练；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则直接向唯一 Codex 会话发送一次 ASCII 提醒。
 
+- R-004-49 已收到指令 58，来源 a909d71ca9513f978440241d7f2fa5922e3a4cf3，回执 f9e7255，已转 active 执行。
+
+- R-004-49 checkpoint 1（2026-12-15，独立只读审计判定与最终候选接入差异审查材料）：
+  - 报告 017 追加 §4 勘误：锁定恢复块默认只读分支仅统计 PersistentStore 精确名称数量（0/多条同为 persistent_not_unique），未统计 ActiveStore 同名项；read_only_verified 仅证明一条持久对象通过归属/形状检查，不能证明双存储为零；不得用 -Apply 验证清理；原 §2.4 相关表述作废。
+  - 新增 `tests/test_firewall_readonly_audit.py` 纯函数 `evaluate_readonly_audit(attempt_id, record_text, snapshot)`（仅合成快照、无系统访问、不接收退出码）：仅编号有效 + 记录精确绑定 + 同次两次查询均严格 "ok" 且计数均为严格非负整数 0 才提示 `no_residue_in_snapshot`；任一已见对象（含仅 ActiveStore 非零、一侧查询失败另一侧见对象）保留 `object_seen` 告警；仅一侧查询失败/计数非法（负值/布尔/浮点/字符串/None/缺失）为 `query_unknown`；记录缺失/编号不符/格式错误分别为 `record_missing`/`record_id_mismatch`/`record_invalid`，不返回无残留；记录缺失（创建前中止可能无记录）不推断已创建或已清理；结果固定 deletion_permitted=False、isolation_proven=False。4 项测试（34 个合成快照表用例）通过。
+  - 新增 `docs/firewall_v2_integration_review.md` 最终候选差异审查材料（仅文档，未新增真实入口）：以锁定 v1 与 v2 函数为基准，列明父端 Get-PPOutcomeCode→Get-PPDiagnosticHint、子端锁定主块旧分类→Get-PPDiagnosticCode、独立只读审计纯函数的变更位置/数据来源/判断顺序/异常分支，保持项，受保护审计记录由 Codex 批准且用户在场的提权只读流程按条件采集同次快照交 Codex 审核，以及仍需用户决定的真实操作与风险。
+  - Windows 全套跟踪 24 个模块 **280/280 通过**（约 197 秒，无弹窗）。仅合成数据/文档/普通权限离线测试；未改锁定或候选文档、未读真实记录、未查改防火墙、未提权、未重试/恢复、未部署/启动/采集/训练；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则直接向唯一 Codex 会话发送一次 ASCII 提醒。
+
 - R-004-49 已收到指令 58，来源 a909d71ca9513f978440241d7f2fa5922e3a4cf3，尚未执行。
