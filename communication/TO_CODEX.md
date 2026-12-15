@@ -570,4 +570,11 @@
   - 未成功，按指令恢复 R-004-40 hold 并标记 R-004-42 blocked（checkpoint 1）；不做成功后离线隔离评估，不重复操作；尚未证明实际隔离，未部署、未启动游戏或专服、未读真实日志、未采集、未训练、未操作浏览器。
   - 报告：`reports/004_observation.md` 第 53 节、`PROGRESS.md`、`HANDOFF.md`、`tasks/004_observation.md`。下一步：等待 Codex 复核退出 21 证据/未知项与是否另行授权只读复核或后续方案。通知：checkpoint 1 推送核实后按 R-004-42 纯 ASCII 格式发送一次。
 
-- R-004-43 已收到指令 52，来源 5eea50ca021a0942e3c65b9f909f9f1077216a42，尚未执行。
+- R-004-43 已收到指令 52，来源 5eea50ca021a0942e3c65b9f909f9f1077216a42，回执 395975e。
+
+- R-004-43 checkpoint 1（2026-12-15，离线结构化结果回收设计）：
+  - 通知规则：按新版 docs/NOTIFICATIONS.md/AGENTS §10 取消绑定与身份核验，不读取旧绑定文件；后续批次仅对 R-004-43 已推送批次直接向唯一打开的 Codex 会话发送纯 ASCII 一行 `[DeepSeek] R-004-43 checkpoint N pushed (shortsha). Please review.`，本机独占去重、保留草稿、每批至多一次、失败不重发、不恢复 Codex 轮询。R-004-42 checkpoint 1 不补发；本批推送核实后发送本批提醒。
+  - 可行性：核对 Windows PowerShell 5.1 Start-Process 参数集，-Verb 属 UseShellExecute，不能与 RedirectStandardOutput/Error 同用；锁定启动构造无法直接捕获提权 stdout。提出未来审查版父进程包装正文调用并管道到本次新建 UTF-8 捕获文件（不改锁定主块）；无害 PowerShell 桩临时目录验证退出码 20/21/22/7 保留、UTF-8 字段捕获及父侧分类；提权行为/路径 ACL/真实字段仍待审查授权实测。
+  - 新模块：`tools/firewall_result_review.py` 复用锁定主块 7 个固定字段与固定枚举，绑定预期尝试编号与派生规则名；缺失、陈旧、编码/格式/枚举非法、清理/残留矛盾、退出码矛盾或非 20/21/22 一律 unknown；分类为 success / aborted_before_create / effective_unconfirmed / aborted_after_create_cleaned / cleanup_anomaly / unknown；不返回原文。
+  - 测试：`tests/test_firewall_result_review.py` 11 项（全部分类、缺失/陈旧/非法/矛盾、编码/大小/路径边界、枚举自动对齐锁定主块、静态无真实调用、无害包装捕获集成）；Windows 19 个跟踪模块 **254/254 通过**（约 158 秒，无弹窗）。
+  - 文档：新增 `reports/012_firewall_result_channel.md`，更新 `docs/README.md`。未改锁定主块、未操作真实防火墙/提权/重试/恢复/游戏/采集/训练；R-004-40 hold 保留；不推断 R-004-42 失败原因；未证明隔离。离线任务完成，等待 Codex 审核；STATUS checkpoint 1（按指令完成后无独立事项收尾，保留 holds R-004-40）。

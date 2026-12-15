@@ -28,6 +28,7 @@
 - [`../reports/009_clock_probe_encoding.md`](../reports/009_clock_probe_encoding.md)：清单严格 UTF-8 编码修复与通知范围更新（指令 48 / checkpoint 8）。
 - [`../reports/010_observation_closure.md`](../reports/010_observation_closure.md)：P2-06/P2-08 离线收尾、字段证据表与通知 ASCII 化（指令 49 / checkpoint 9）。
 - [`../reports/011_cli_privacy_and_transition_docs.md`](../reports/011_cli_privacy_and_transition_docs.md)：状态转移表述纠正与 CLI 参数固定错误/隐私回归（指令 50 / checkpoint 10）。
+- [`../reports/012_firewall_result_channel.md`](../reports/012_firewall_result_channel.md)：临时阻止脚本结构化结果回收与父侧严格核验设计（指令 52 / R-004-43 checkpoint 1）。
 
 ## 现有长期文档
 

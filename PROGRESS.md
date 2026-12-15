@@ -759,3 +759,11 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 执行：仅用户确认一次 UAC，按锁定启动构造运行；输出 `SHA_OK=true`、`BODY_LEN=15995`、`CHILD_EXIT=21`、`OUTCOME=21`。
 - 结果解读：按锁定脚本契约，退出 21 = 中止且确认清理（非成功 20，非可能残留 22/异常）；但未捕获提权子进程固定输出，具体中止原因、是否实际调用创建、生效判据执行情况与固定字段均未知，不凭退出码臆造原因；未追加提权/未手删/未执行恢复 Apply，未独立提权复核双存储（未知）。
 - 未达到成功结果，按指令恢复 R-004-40 hold、R-004-42 标记 blocked，checkpoint 1；不重复操作，不进行成功后的离线隔离评估；未部署、未启动游戏或专服、未读取真实日志、未采集、未训练、未操作浏览器。报告：`reports/004_observation.md` 第 53 节。
+
+## 2026-12-15 — R-004-43 指令 52 / checkpoint 1：结构化结果回收离线设计
+
+- 领取 R-004-43（来源 `5eea50c`），回执 `395975e` 已推送验证；按新规则取消绑定/身份核验，完工通知后续按新版 docs/NOTIFICATIONS.md 直接发唯一打开的 Codex 会话 ASCII 一行；保留 R-004-40 hold，R-004-42 真实操作仍阻塞。
+- 可行性检查：Windows PowerShell 5.1 `Start-Process -Verb` 属 UseShellExecute 参数集，不支持 RedirectStandardOutput/Error；现有锁定启动构造无法直接捕获提权 stdout。提出并经无害桩临时目录验证：未来审查版可在不修改锁定主块的前提下用父进程包装正文调用并把输出写入本次新建的 UTF-8 捕获文件，包装保留退出码 20/21/22/7；提权/路径 ACL 等仍需后续审查授权。
+- 新增 `tools/firewall_result_review.py`：复用锁定主块 7 个固定字段与固定枚举；绑定预期尝试编号与派生规则名；缺失/陈旧/非法/枚举/退出码矛盾一律 unknown；固定分类 success / aborted_before_create / effective_unconfirmed / aborted_after_create_cleaned / cleanup_anomaly / unknown。
+- 新增 `tests/test_firewall_result_review.py` 11 项回归：各分类、缺失/陈旧/非法/矛盾、编码/大小/路径边界、枚举与锁定主块自动对齐、静态无真实调用、无害 PowerShell 包装捕获集成；Windows 19 个跟踪模块 **254/254 通过**（约 158 秒，无弹窗）。
+- 文档：新增 `reports/012_firewall_result_channel.md`，更新 `docs/README.md`；未修改锁定主块、未做真实防火墙/提权/重试/恢复/启动/部署/采集/训练；不推断 R-004-42 失败原因；未证明隔离。R-004-43 离线任务完成，等待 Codex 审核，R-004-40 hold 保留。
