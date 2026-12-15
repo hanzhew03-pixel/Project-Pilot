@@ -669,3 +669,5 @@
   - 新增 `tools/firewall_v2_preflight.py`：锁定提交 `9ea8f02...`/路径 `docs/firewall_v2_integration_candidate.md`、全文 42271 字节 SHA256 `b74815e3...` 与三块长度/SHA256；`verify_locked_candidate` 使用 Python `subprocess.run` 参数列表、已知仓库目录 cwd、二进制 `git cat-file blob`、`shell=False`、不退回 HEAD/工作树；先查返回码/全文哈希再严格 UTF-8（拒 BOM）、恰好三块、LF/Trim 逐块校验；成功/失败仅固定状态与长度/摘要，不回显正文/路径/stderr；不生成启动命令、不执行提取内容。`register_attempt_exclusive`/`preflight_and_register` 先预检后独占登记（`already_exists` 不覆盖、`write_failed` 停止、已登记记录不因失败删除不复用）。真实仓库 CLI 只读验证返回 `status=ok`、full_bytes 42271 与三块哈希均与报告 020 一致，输出无路径/正文/stderr。
   - 测试：`tests/test_firewall_v2_preflight.py` **8/8 通过**（真实仓库 + CLI 脱敏、Git 非零/OSError/缺对象、截断/乱码/BOM/哈希不符/块数/块哈希、临时仓库工作树篡改仍读锁定对象、错误对象 hash_mismatch、临时目录虚构编号登记顺序/失败不复用/独占失败不覆盖、四类路径旧逻辑对照与新预检全通过）；Windows 全套 27 个跟踪模块 **295/295 通过**（约 259 秒，无弹窗）。新增 `docs/firewall_v2_parent_preflight_fix.md` 最小父端修正差异草案（参数列表 cwd、单次严格 UTF-8 解码、避免二次解码及校验后换源、登记顺序与失败不复用）；新增报告 022。
   - 未提权、未查询/修改真实防火墙、未读取受保护记录、未恢复/重试/部署/启动游戏或专服/采集/训练；R-004-40 hold 保留；R-004-52 保持 blocked；后续真实验证待重新审查与用户授权。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则直接提醒唯一 Codex 会话。
+
+- R-004-54 已收到指令 63，来源 c362f00a3d5a01bcb63cd3b84a6b37b263e4306e，尚未执行。
