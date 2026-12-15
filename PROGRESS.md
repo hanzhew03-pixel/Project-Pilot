@@ -726,3 +726,12 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 回归：新增孤立高代理码 manifest 用例（build/CLI 固定错误、退出 2、无产物）；新增合法 Unicode（`合法 Unicode 😀`）正对照构建成功；build/candidate/draft 相关 24 项通过；Windows 18 个跟踪模块 **238/238 通过**（约 105 秒，无弹窗）。
 - 文档：新增 `reports/009_clock_probe_encoding.md`；更新 `docs/NOTIFICATIONS.md` 限定恢复说明、`communication/README.md` 启动说明、`docs/README.md`。
 - 下一步：提交推送 checkpoint 8 并核实远端；随后按指令 48 通过 Ego 向已绑定唯一会话发送 checkpoint 8 完工提醒（结果在下批信箱脱敏说明）；继续独立离线工作与信箱轮询。
+
+## 2026-12-15 — R-004-41 指令 49 / checkpoint 9：P2-06/P2-08 离线收尾与通知 ASCII 化
+
+- 收到指令 49（来源 `d1878f9`），回执 `3097d10` 已推送并验证。checkpoint 8 推送核实后已按指令 48 向绑定唯一会话发送中文完工提醒，确认消息出现并记为已送达（唯一一次、未重发；标识/地址/会话内容未入报告）。自本批起通知正文改为纯 ASCII 一行。
+- 文档：`docs/OBSERVATIONS.md` 新增“字段—校验项—证据—待实测总表”；`docs/README.md` 移除失效 `data_schema.md` 建议并新增现有长期文档索引；`docs/NOTIFICATIONS.md` 更新指令 48/49 限定范围与 ASCII 通知格式；`TASKS.md` 更新过期阻塞/下一步并加入 COMM-003 通知例外；新增 `reports/010_observation_closure.md`。
+- 合成定向验证：新增负/浮点 seq、负/布尔/字符串 time_s、version/map/session/source 类型边界、position/velocity 含布尔/null/非列表/长度错误、forward/right 类型错误、重复 JSON 键（首行与后续行）、CLI 目录路径退出 2、quality/check 错误一致性等测试；未发现新的可复现实现缺陷，未新增工具、未改语义/阈值。
+- 测试：观测相关模块 **36/36 通过**；Windows 18 个跟踪模块 **241/241 通过**（约 102 秒，无弹窗）。
+- 离线可验收：格式/字段/序号/时间/混合精度/缺失与零/跨端/重复键/CLI/质量摘要/时钟探针构建边界与编码；剩余阻塞：R-004-40 暂停、真实游戏字段/时钟/跳跃/输入/墙跑与隔离仍待实测，部署/启动/真实日志/采集/训练未授权。
+- 下一步：提交推送 checkpoint 9 并核实远端；按指令 49 用纯 ASCII 一行通知已绑定唯一会话（结果下批脱敏说明）；继续轮询信箱与独立离线工作，不空转。

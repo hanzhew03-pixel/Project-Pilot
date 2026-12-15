@@ -165,12 +165,21 @@ class ObservationQualityTests(unittest.TestCase):
             check([line])
 
     def test_validation_errors_match_check(self):
+        duplicate_row = json.loads(sample(1))
+        duplicate = json.dumps(duplicate_row)[:-1] + ',"right":0}'
         cases = (
             [sample(0), sample(2)],
             [sample(0), sample(1, time_s=0.0)],
             [sample(0), sample(1, source="client")],
             [sample(0), sample(1, session="other")],
             [sample(0), sample(1, forward=True)],
+            [sample(0), sample(1, seq=-1)],
+            [sample(0), sample(1, time_s=-0.1)],
+            [sample(0), sample(1, version=2)],
+            [sample(0), sample(1, session="   ")],
+            [sample(0), sample(1, position=[1, 2, True])],
+            [sample(0), sample(1, grounded="false")],
+            [sample(0), duplicate],
         )
         for lines in cases:
             with self.subTest(lines=lines):
@@ -181,6 +190,7 @@ class ObservationQualityTests(unittest.TestCase):
                 self.assertEqual(
                     str(expected.exception), str(actual.exception)
                 )
+                self.assertNotIn("duplicate", str(actual.exception))
 
     def test_static_uniform_and_whole_missing(self):
         lines = [

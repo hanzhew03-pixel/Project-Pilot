@@ -86,6 +86,55 @@ class ObservationTests(unittest.TestCase):
         ])
         self.assertEqual(report["duration_s"], 2.0)
 
+    def test_constraints_negative_missing_and_type_boundaries(self):
+        cases = (
+            dict(seq=-1),
+            dict(seq=1.0),
+            dict(time_s=-0.1),
+            dict(time_s=True),
+            dict(time_s="0.2"),
+            dict(version=2),
+            dict(version=1.0),
+            dict(version="1"),
+            dict(session=""),
+            dict(session="   "),
+            dict(session=123),
+            dict(map="other"),
+            dict(map=123),
+            dict(source="Server"),
+            dict(position="123"),
+            dict(position=[1, 2, True]),
+            dict(position=[1, 2, 3, 4]),
+            dict(velocity=[0, None, 0]),
+            dict(grounded="false"),
+            dict(forward=False),
+            dict(right="0"),
+        )
+        for change in cases:
+            with self.subTest(change=change):
+                with self.assertRaisesRegex(ValueError, "第 2 行：格式或字段值无效"):
+                    check([sample(0), sample(1, **change)])
+
+    def test_duplicate_json_keys_rejected(self):
+        row = json.loads(sample(1))
+        text = json.dumps(row)
+        duplicate = text[:-1] + ',"seq":1}'
+        with self.assertRaisesRegex(ValueError, "第 2 行：格式或字段值无效"):
+            check([sample(0), duplicate])
+        row = json.loads(sample(0))
+        duplicated = json.dumps(row)[:-1] + ',"source":"client"}'
+        with self.assertRaisesRegex(ValueError, "第 1 行：格式或字段值无效"):
+            check([duplicated, sample(1)])
+
+    def test_cli_directory_path_unreadable(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = io.StringIO()
+            with patch("sys.argv", ["check_observations.py", folder]), \
+                    contextlib.redirect_stdout(output):
+                code = check_main()
+            self.assertEqual(code, 2)
+            self.assertEqual(output.getvalue().strip(), "无法读取 UTF-8 文件")
+
     def run_cli(self, content=None, *, args=None, binary=False):
         with tempfile.TemporaryDirectory() as folder:
             if content is not None:

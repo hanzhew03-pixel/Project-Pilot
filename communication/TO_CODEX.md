@@ -543,4 +543,11 @@
   - 回归：孤立高代理码 `Description2` 触发 build/CLI 固定错误、退出 2、无产物；合法 Unicode 正对照构建成功且字段/哈希一致；build/candidate/draft 24 项、Windows 18 个跟踪模块 **238/238 通过**（约 105 秒，无弹窗）。
   - 文档：新增 `reports/009_clock_probe_encoding.md`；更新 `docs/NOTIFICATIONS.md` 限定恢复说明、`communication/README.md` 启动说明、`docs/README.md`。STATUS checkpoint 8。下一步：推送核实后发送通知并继续独立离线工作。
 
-- R-004-41 已收到指令 49，来源 d1878f9091d2ed42ef985007c4d68bea594816af，尚未执行。
+- R-004-41 已收到指令 49，来源 d1878f9091d2ed42ef985007c4d68bea594816af，回执 3097d10。
+
+- R-004-41 checkpoint 9（2026-12-15，指令 49 离线收尾）：
+  - 通知结果（指令 48 下批说明）：checkpoint 8 推送核实后已通过 Ego 向已绑定唯一会话发送中文提醒，确认消息出现并记为已送达（每批一次，未重发）；标识/地址/会话内容仅本机，未入报告或提交。按指令 49，自 checkpoint 9 起正文改为纯 ASCII 一行 `[DeepSeek] R-004-41 checkpoint 9 pushed (<shortsha>). Please review.`，提交前逐字比对；`docs/NOTIFICATIONS.md` 已同步，checkpoint 9 推送核实后发送，结果下批说明。
+  - P2-06/P2-08 离线收尾：`docs/OBSERVATIONS.md` 新增字段—校验项—证据—待实测总表；`docs/README.md` 移除失效 `data_schema.md` 建议并新增现有长期文档索引；`TASKS.md` 更新过期阻塞/下一步并加入 COMM-003 通知例外；新增 `reports/010_observation_closure.md`。
+  - 定向合成验证：新增负/浮点 seq、负/布尔/字符串 time_s、version/map/session/source 边界、position/velocity 布尔/null/非列表/长度、forward/right 类型、重复 JSON 键、CLI 目录路径退出 2、quality/check 错误一致性测试；未发现新缺陷，未新增工具、未改语义/阈值。
+  - 测试：观测模块 36/36；Windows 18 个跟踪模块 **241/241 通过**（约 102 秒，无弹窗）。
+  - 离线可验收与剩余阻塞：离线格式/校验/摘要/构建边界可验收；真实字段/时钟/跳跃/输入/墙跑/隔离未实测，R-004-40 暂停/hold，不部署/不启动/不读真实日志/不采集/不训练。STATUS checkpoint 9。下一步：推送核实后发送 ASCII 通知，继续轮询信箱与必要的离线事项，不空转。

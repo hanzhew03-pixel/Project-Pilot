@@ -26,10 +26,17 @@
 - [`../reports/007_clock_probe_build.md`](../reports/007_clock_probe_build.md)：空服时钟探针离线构建工具与测试（R-004-41 checkpoint 6）。
 - [`../reports/008_clock_probe_build_hardening.md`](../reports/008_clock_probe_build_hardening.md)：暂存边界、畸形源文件与防火墙桩证据补强（指令 47 / checkpoint 7）。
 - [`../reports/009_clock_probe_encoding.md`](../reports/009_clock_probe_encoding.md)：清单严格 UTF-8 编码修复与通知范围更新（指令 48 / checkpoint 8）。
+- [`../reports/010_observation_closure.md`](../reports/010_observation_closure.md)：P2-06/P2-08 离线收尾、字段证据表与通知 ASCII 化（指令 49 / checkpoint 9）。
+
+## 现有长期文档
+
+- [`OBSERVATIONS.md`](OBSERVATIONS.md)：天使城观测格式 v1（离线草案）、质量摘要接口、字段证据与待实测总表。此前 `docs/README.md` 建议的 `docs/data_schema.md` 尚未创建，当前字段定义以本文件为准。
+- [`NOTIFICATIONS.md`](NOTIFICATIONS.md)：对话绑定与通知规范（含指令 48/49 的限定范围与纯 ASCII 通知正文）。
+- [`SESSION_003.md`](SESSION_003.md)：会话 003 历史交接记录。
+- [`firewall_temp_block_plan.md`](firewall_temp_block_plan.md)：UDP 37016 临时阻止方案（R-004-40 暂停，未重新执行）。
 
 ## 后续建议新增
 
-- `docs/data_schema.md`：状态/动作/奖励字段定义。
 - `docs/experiment_protocol.md`：实验流程、随机种子、评估指标。
 - `docs/modding_notes.md`：Squirrel/插件接口笔记。
 - `docs/troubleshooting.md`：安装与运行问题。
