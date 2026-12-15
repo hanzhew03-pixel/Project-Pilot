@@ -517,3 +517,9 @@
   - 文档补记首次自动清理失败及人工清理与恢复校验差异（人工清理未做完整地址形状校验，与恢复块只读 `rule_mismatch` 不等价；恢复 -Apply 前须审查）；更新过时授权/待执行说明。
   - 测试证据：plan 28/28；PS 10/10（掩码+Full→20；掩码+NotApplicable 形状通过/生效未确认/清理成功/双存储空→21；RemoveFail 或残留→22；目录仅 .attempt）；Windows 17 个跟踪模块 **226/226 通过**（约 89 秒，无弹窗）。主正文 15,995 字符、明文完整 16,077、余量 16,690、语法通过。
   - 报告：`reports/004_observation.md` 第 52 节、`docs/firewall_temp_block_plan.md`、`PROGRESS.md`、`HANDOFF.md`。STATUS checkpoint 5。下一步：等待 Codex 审核，重新锁定与下一次真实操作另行确认；继续无依赖离线工作。
+
+- R-004-41 checkpoint 6（2026-12-15，无依赖离线工作）：
+  - 新增 `tools/build_clock_probe.py`：从固定候选包离线生成暂存目录（`mod.json`、`mod/scripts/vscripts/pp_clock_probe.gnut`），严格 32 位小写批次、固定源包单一占位符、无残留占位符/draft_only、输出必须不存在且拒绝源包内路径、独占创建不覆盖、固定错误不回显输入、不部署不写游戏目录。
+  - 新增 `tests/test_clock_probe_build.py`（5 项）与 `reports/007_clock_probe_build.md`；更新 docs/northstar README 与 TASKS 当前下一步/阻塞说明。
+  - 测试：clock build/candidate/draft 合计 17/17；Windows 18 个跟踪模块 **231/231 通过**（约 93 秒，无弹窗）。
+  - 未部署、未启动游戏/专服、未读真实日志、未采集/训练、未操作浏览器；R-004-40 真实操作保持暂停、无已知规则残留。STATUS checkpoint 6。下一步：等待 Codex 审核 checkpoint 5；继续同阶段无依赖离线准备。

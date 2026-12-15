@@ -700,3 +700,11 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 长度/语法：主正文 15,995 字符（<16,000），明文完整 16,077、余量 16,690，代码块语法通过。
 - 文档：`docs/firewall_temp_block_plan.md` 更新暂停/授权已用说明、严格掩码/Full/清理与人工恢复差异；`reports/004_observation.md` 第 52 节记录审查纠正与证据。
 - 下一步：推送 checkpoint 5；重新锁定前由 Codex 审核，下一次真实操作另行确认；继续无依赖离线工作。
+
+## 2026-12-15 — R-004-41 checkpoint 6：空服时钟探针离线构建工具
+
+- 按指令 46 “勿空等，继续无依赖离线工作”：新增 `tools/build_clock_probe.py`，从固定候选包 `northstar/drafts/clock_probe_0.0.3/` 离线生成暂存目录（`mod.json` 与 `mod/scripts/vscripts/pp_clock_probe.gnut`）。
+- 安全/契约：批次严格 32 位小写十六进制；固定源包、占位符恰好一次、替换后无占位符/`draft_only`；输出必须不存在且非符号链接、拒绝输出到源包内部；目录/文件独占创建不覆盖；错误固定文案不回显输入；不部署、不写游戏目录。
+- 测试：新增 `tests/test_clock_probe_build.py` 5 项覆盖布局/内容/哈希/源不变、非法批次拒绝且不建目录、已存在不覆盖、源包内输出拒绝、CLI 成功/失败固定输出；与 candidate/draft 测试合计 17/17 通过；Windows 18 个跟踪模块 **231/231 通过**（约 93 秒，无弹窗）。
+- 文档：新增 `reports/007_clock_probe_build.md`，更新 `docs/README.md`、`northstar/README.md`、`TASKS.md` 当前下一步与阻塞说明。
+- 未部署、未启动游戏/专服、未读真实日志、未采集/训练、未操作浏览器；R-004-40 真实操作仍暂停，无已知防火墙规则残留。下一步：等待 Codex 审核 checkpoint 5，同时可继续同阶段无依赖离线准备。

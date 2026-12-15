@@ -23,6 +23,7 @@
 - [`../reports/004_observation.md`](../reports/004_observation.md)：任务 004 观测验证、离线工具与隔离/防火墙方案记录。
 - [`../reports/005_handoff.md`](../reports/005_handoff.md)：2026-12-15 连续执行对账与交接说明。
 - [`../reports/006_offline_validation.md`](../reports/006_offline_validation.md)：观测格式离线合成核验、修复记录与待实测清单（R-004-41 checkpoint 2）。
+- [`../reports/007_clock_probe_build.md`](../reports/007_clock_probe_build.md)：空服时钟探针离线构建工具与测试（R-004-41 checkpoint 6）。
 
 ## 后续建议新增
 

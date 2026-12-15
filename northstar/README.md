@@ -3,6 +3,7 @@
 本目录用于存放 Project Pilot 自己的 Northstar 配置、模组和脚本的**开发副本**，例如：
 
 - `northstar/mods/ProjectPilot.Observation/`：仅服务端的观测脚手架（尚未部署，未启用采样）。
+- `northstar/drafts/clock_probe_0.0.3/`：空服时钟探针候选文本；可用 `python tools/build_clock_probe.py --batch <32位小写十六进制> --out <不存在的暂存目录>` 离线生成暂存副本（不部署、不覆盖）。
 - `northstar/configs/`：本地服务器配置模板。
 - `northstar/notes/`：版本、启动参数、日志位置等笔记。
 
