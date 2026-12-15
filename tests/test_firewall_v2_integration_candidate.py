@@ -204,10 +204,13 @@ class CandidateStaticDiffTests(unittest.TestCase):
                 "$n -is [System.Management.Automation.Language.CommandAst] "
                 "}, $true) | ForEach-Object { $_.GetCommandName() } | "
                 "Where-Object { $_ })\n"
+                "    $hasExit = $null -ne $ast.Find({ param($n) "
+                "$n -is [System.Management.Automation.Language.ExitStatementAst] "
+                "}, $true)\n"
                 "    Write-Output ('BLOCK=' + $i + ' ERRORS=' + $errors.Count + "
                 "' FUNCS=' + ($funcs -join ',') + "
                 "' START=' + ($cmds -contains 'Start-Process') + "
-                "' EXIT=' + ($cmds -contains 'exit'))\n"
+                "' EXIT=' + $hasExit)\n"
                 "}\n"
             )
             result = ps_test.run_script(script)
@@ -226,6 +229,8 @@ class CandidateStaticDiffTests(unittest.TestCase):
         self.assertNotIn("Get-PPOutcomeCode", parent_funcs)
         self.assertEqual(parsed[1]["START"], "False")
         self.assertEqual(parsed[1]["EXIT"], "False")
+        # Positive control: exit is a statement, not a command.
+        self.assertEqual(parsed[2]["EXIT"], "True")
         main_funcs = parsed[2]["FUNCS"].split(",")
         self.assertIn("Get-PPDiagnosticCode", main_funcs)
         recovery_funcs = parsed[3]["FUNCS"].split(",")
