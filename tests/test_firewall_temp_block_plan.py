@@ -136,6 +136,50 @@ try { Get-PPMergedSet @('host.example') | Out-Null; 'UNKNOWN_ACCEPTED' } catch {
         self.assertIn("ANY_REJECTED", result.stdout)
         self.assertIn("UNKNOWN_REJECTED", result.stdout)
 
+    @requires_powershell
+    def test_powershell_address_set_accepts_ipv4_mask_form(self):
+        main, recovery = load_blocks()
+        for label, code, marker in (
+            ("main", main, "\nfunction Assert-PPDeadline"),
+            ("recovery", recovery, "\nfunction Test-PPRecoveryRule"),
+        ):
+            with self.subTest(block=label):
+                start = code.index("function ConvertTo-PPBigInt")
+                end = code.index(marker)
+                helpers = code[start:end]
+                script = helpers + """
+$a=@('0.0.0.0/192.0.0.0','64.0.0.0/224.0.0.0','96.0.0.0/240.0.0.0','112.0.0.0/248.0.0.0','120.0.0.0/252.0.0.0','124.0.0.0/254.0.0.0','126.0.0.0/255.0.0.0','128.0.0.0/128.0.0.0')
+$b=@('0.0.0.0/2','64.0.0.0/3','96.0.0.0/4','112.0.0.0/5','120.0.0.0/6','124.0.0.0/7','126.0.0.0/8','128.0.0.0/1')
+Write-Output ('MASK_EQ=' + ((@(Get-PPMergedSet $a) -join ',') -eq (@(Get-PPMergedSet $b) -join ',')))
+$z1=@('0.0.0.0/0.0.0.0'); $z2=@('0.0.0.0/0')
+Write-Output ('ZERO_EQ=' + ((@(Get-PPMergedSet $z1) -join ',') -eq (@(Get-PPMergedSet $z2) -join ',')))
+$h1=@('192.168.1.10/255.255.255.255'); $h2=@('192.168.1.10/32')
+Write-Output ('HOST32_EQ=' + ((@(Get-PPMergedSet $h1) -join ',') -eq (@(Get-PPMergedSet $h2) -join ',')))
+foreach($bad in @('0.0.0.0/255.0.255.0','192.168.1.10/255.255.255.0','0.0.0.1/255.0.0.0','0.0.0.0/256.0.0.0','0.0.0.0/255.255.255','0.0.0.0/01.0.0.0')){
+  try { Get-PPMergedSet @($bad) | Out-Null; Write-Output ('BAD_ACCEPTED=' + $bad) } catch { }
+}
+Write-Output 'BADMASKS_REJECTED'
+"""
+                result = run_powershell(script)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("MASK_EQ=True", result.stdout)
+                self.assertIn("ZERO_EQ=True", result.stdout)
+                self.assertIn("HOST32_EQ=True", result.stdout)
+                self.assertIn("BADMASKS_REJECTED", result.stdout)
+                self.assertNotIn("BAD_ACCEPTED", result.stdout)
+
+    def test_main_and_recovery_address_helpers_aligned(self):
+        main, recovery = load_blocks()
+        main_helpers = main[
+            main.index("function ConvertTo-PPBigInt"):
+            main.index("\nfunction Assert-PPDeadline")
+        ]
+        recovery_helpers = recovery[
+            recovery.index("function ConvertTo-PPBigInt"):
+            recovery.index("\nfunction Test-PPRecoveryRule")
+        ]
+        self.assertEqual(main_helpers, recovery_helpers)
+
     def test_rule_contract_static(self):
         main, recovery = load_blocks()
         for marker in (
@@ -149,7 +193,7 @@ try { Get-PPMergedSet @('host.example') | Out-Null; 'UNKNOWN_ACCEPTED' } catch {
             "Get-PPRuleRows", "rule_query_failed", "persistent_mismatch",
             "$recordRoot", "CreateNew", "attempt_record_failed",
             "invalid_attempt_id", "AllowLocalFirewallRules",
-            "effective_not_confirmed",
+            "effective_not_confirmed", "EnforcementStatus -ne 'Full'",
         ):
             self.assertIn(marker, main)
         for forbidden in (
@@ -167,6 +211,7 @@ try { Get-PPMergedSet @('host.example') | Out-Null; 'UNKNOWN_ACCEPTED' } catch {
         self.assertIn("Test-PPRecoveryRule", recovery)
         self.assertIn("read_only_verified", recovery)
         self.assertIn("record_invalid", recovery)
+        self.assertNotIn("NotApplicable", main)
         self.assertIn("SilentlyContinue", DOC.read_text(encoding="utf-8"))
 
     def test_launcher_construction_static(self):

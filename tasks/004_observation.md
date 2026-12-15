@@ -72,3 +72,4 @@
 - 2026-12-15：checkpoint 2 完成 P2-06/P2-08 离线核验；修复混合整数/浮点间隔舍入错误接受缺陷，新增回归；新增报告 006（字段证据与待实测清单）；观测模块 33/33、Windows 17 个跟踪模块 223/223 通过。
 - 2026-12-15：checkpoint 3 按用户 D-019 授权建立专用父目录与记录子目录并仅限制两个新目录权限（移除继承，仅 SYSTEM/BUILTIN\Administrators 完全控制，所有者 Administrators）；二次提权只读复核通过，目录为空。未操作防火墙、未执行临时阻止、未启动游戏或专服、未采集/训练。
 - 2026-12-15：checkpoint 4 首次真实临时阻止验证（提交 9232758，正文 SHA256 97e46aad...）返回 22；发现实际 IPv4 RemoteAddress 掩码形式与 ActiveStore EnforcementStatus=NotApplicable 不符离线假设，主方案未删除规则（persistent_mismatch）。已按精确名称/owner 提权清理，两存储复核无残留（CLEANUP_RESULT=no_residue）。未启动游戏/专服或采集。待修复解析/状态后重验。
+- 2026-12-15：按 Codex 指令 46 暂停 R-004-40 真实操作并保留 hold；一次验证授权已用。checkpoint 5 严格修复主/恢复 IPv4 点分掩码归一化与保留 `EnforcementStatus=Full` 判据（NotApplicable 不成功），清理保持完整归属/形状校验；plan 28/28、PS 10/10、Windows 17 个跟踪模块 226/226 通过；记录人工清理与恢复校验差异，待 Codex 审核后另行确认下一次真实操作。

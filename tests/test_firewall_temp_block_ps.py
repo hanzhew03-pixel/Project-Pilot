@@ -61,6 +61,8 @@ $script:CreateFailAfter = $false
 $script:CreateBadPersistent = $false
 $script:CreateBadEffective = $false
 $script:ActiveNotConfirmed = $false
+$script:ActiveNotApplicable = $false
+$script:MaskAddresses = $false
 $script:ActiveMissing = $false
 $script:RemoveFail = $false
 $script:ResidueAfterRemove = $false
@@ -79,7 +81,8 @@ function Get-NetFirewallServiceFilter { param($AssociatedNetFirewallRule) return
 function Get-NetFirewallAddressFilter { param($AssociatedNetFirewallRule) return $AssociatedNetFirewallRule.Filters.Addr }
 function Get-NetFirewallInterfaceFilter { param($AssociatedNetFirewallRule) return $AssociatedNetFirewallRule.Filters.Iface }
 function Get-NetFirewallInterfaceTypeFilter { param($AssociatedNetFirewallRule) return $AssociatedNetFirewallRule.Filters.IfType }
-function New-NetFirewallRule { param($PolicyStore,$Name,$DisplayName,$Description,$Direction,$Action,$Protocol,$LocalPort,$RemoteAddress,$Profile,$Enabled) if($script:CreateFailBefore){throw 'q'}; $rule=New-FakeRule -Name $Name -DisplayName $DisplayName -Description $Description -Protocol $Protocol -LocalPort $LocalPort -RemoteAddress $RemoteAddress; $script:Rules[$PolicyStore][$Name]=$rule; if(-not $script:ActiveMissing){$primary='OK';$enforcement='Full'; if($script:ActiveNotConfirmed){$primary='Inactive';$enforcement='None'}; $script:Rules['ActiveStore'][$Name]=New-FakeRule -Name $Name -DisplayName $DisplayName -Description $Description -Protocol $Protocol -LocalPort $LocalPort -RemoteAddress $RemoteAddress -Primary $primary -Enforcement $enforcement}; $script:Created++; if($script:CreateBadPersistent){$script:Rules[$PolicyStore][$Name].Filters.Addr.RemoteAddress=@($RemoteAddress | Select-Object -First 135)}; if($script:CreateBadEffective){$script:Rules['ActiveStore'][$Name].Filters.Port.Protocol='TCP'}; if($script:CreateFailAfter){throw 'q'}; return $rule }
+function ConvertTo-PPTestMaskForm { param($Values) $map=@{'0.0.0.0/2'='0.0.0.0/192.0.0.0';'64.0.0.0/3'='64.0.0.0/224.0.0.0';'96.0.0.0/4'='96.0.0.0/240.0.0.0';'112.0.0.0/5'='112.0.0.0/248.0.0.0';'120.0.0.0/6'='120.0.0.0/252.0.0.0';'124.0.0.0/7'='124.0.0.0/254.0.0.0';'126.0.0.0/8'='126.0.0.0/255.0.0.0';'128.0.0.0/1'='128.0.0.0/128.0.0.0'}; return @($Values | ForEach-Object { $k=[string]$_; if($map.ContainsKey($k)){ $map[$k] } else { $k } }) }
+function New-NetFirewallRule { param($PolicyStore,$Name,$DisplayName,$Description,$Direction,$Action,$Protocol,$LocalPort,$RemoteAddress,$Profile,$Enabled) if($script:CreateFailBefore){throw 'q'}; $storedRemote=$RemoteAddress; if($script:MaskAddresses){$storedRemote=ConvertTo-PPTestMaskForm $RemoteAddress}; $rule=New-FakeRule -Name $Name -DisplayName $DisplayName -Description $Description -Protocol $Protocol -LocalPort $LocalPort -RemoteAddress $storedRemote; $script:Rules[$PolicyStore][$Name]=$rule; if(-not $script:ActiveMissing){$primary='OK';$enforcement='Full'; if($script:ActiveNotConfirmed){$primary='Inactive';$enforcement='None'} elseif($script:ActiveNotApplicable){$enforcement='NotApplicable'}; $script:Rules['ActiveStore'][$Name]=New-FakeRule -Name $Name -DisplayName $DisplayName -Description $Description -Protocol $Protocol -LocalPort $LocalPort -RemoteAddress $storedRemote -Primary $primary -Enforcement $enforcement}; $script:Created++; if($script:CreateBadPersistent){$script:Rules[$PolicyStore][$Name].Filters.Addr.RemoteAddress=@($storedRemote | Select-Object -First 135)}; if($script:CreateBadEffective){$script:Rules['ActiveStore'][$Name].Filters.Port.Protocol='TCP'}; if($script:CreateFailAfter){throw 'q'}; return $rule }
 function Remove-NetFirewallRule { param($PolicyStore,$Name) if($script:RemoveFail){throw 'q'}; $script:RemoveCalls++; $script:LastRemoved=$Name; $script:Rules[$PolicyStore].Remove($Name); if(-not $script:ResidueAfterRemove){$script:Rules['ActiveStore'].Remove($Name)} }
 function Start-Sleep { param($Milliseconds) }
 $required = @('Get-NetUDPEndpoint','Get-NetFirewallProfile','Get-NetFirewallRule','Get-NetFirewallPortFilter','Get-NetFirewallApplicationFilter','Get-NetFirewallServiceFilter','Get-NetFirewallAddressFilter','Get-NetFirewallInterfaceFilter','Get-NetFirewallInterfaceTypeFilter','New-NetFirewallRule','Remove-NetFirewallRule','Start-Sleep')
@@ -278,6 +281,37 @@ class FirewallTempBlockPowerShellTests(unittest.TestCase):
                 self.assertEqual(fields["OUTCOME"], expected)
                 names = [p.name for p in Path(root).iterdir()]
                 self.assertFalse(any(n.endswith(".result") for n in names))
+
+    @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
+    def test_main_mask_form_and_not_applicable_paths(self):
+        cases = (
+            ("full_positive", "$script:MaskAddresses = $true", "20"),
+            (
+                "not_applicable_cleanup_ok",
+                "$script:MaskAddresses = $true; $script:ActiveNotApplicable = $true",
+                "21",
+            ),
+            (
+                "not_applicable_remove_fail",
+                "$script:MaskAddresses = $true; $script:ActiveNotApplicable = $true; $script:RemoveFail = $true",
+                "22",
+            ),
+            (
+                "not_applicable_residue",
+                "$script:MaskAddresses = $true; $script:ActiveNotApplicable = $true; $script:ResidueAfterRemove = $true",
+                "22",
+            ),
+        )
+        for name, setup, expected in cases:
+            with self.subTest(name=name):
+                result, fields, root = self.run_main(setup)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(fields["CHILD_EXIT"], expected)
+                self.assertEqual(fields["OUTCOME"], expected)
+                self.assertEqual(
+                    sorted(p.name for p in Path(root).iterdir()),
+                    [TOKEN + ".attempt"],
+                )
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
     def test_main_timeout_exit_code(self):

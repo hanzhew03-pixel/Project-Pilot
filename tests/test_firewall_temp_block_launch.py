@@ -24,7 +24,7 @@ class FirewallTempBlockLaunchTests(unittest.TestCase):
         launcher = load_launcher()
         outcome = launcher[
             launcher.index("function Get-PPOutcomeCode"):
-            launcher.index("# 未来执行指令")
+            launcher.index("# 当前暂停真实操作")
         ]
         script = outcome + "\n" + "\n".join(
             f"$c = Get-PPOutcomeCode {code}; Write-Output \"{code}=$c\""

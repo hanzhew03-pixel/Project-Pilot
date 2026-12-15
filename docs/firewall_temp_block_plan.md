@@ -1,13 +1,13 @@
 # UDP 37016 临时外部入站阻止方案（离线逻辑已审核；目录前提已建立，待执行）
 
-- 状态：**离线逻辑已审核通过；固定记录目录已于 2026-12-15 建立并复核。首次真实验证返回 22：实际 IPv4 RemoteAddress 为掩码形式且 ActiveStore `EnforcementStatus=NotApplicable`，与离线假设不符；已按精确名称/owner 清理并复核无残留。本文件待修复后重新锁定验证。**
+- 状态：**R-004-40 真实操作已暂停并保留 hold；第 51 节所述一次临时阻止验证授权已使用，不得再次提权重试或改规则**。首次真实验证返回 22（IPv4 掩码形式与 `EnforcementStatus=NotApplicable` 不符离线假设），已按精确名称/owner 清理并复核无残留；现已离线修复两处 IPv4 点分掩码归一化并严格保留 `EnforcementStatus=Full` 才可能成功（`NotApplicable` 不算成功），待 Codex 审核；下一次真实操作另行确认。
 - 用途：记录并执行一次临时阻止规则的创建、核验与清理；执行窗口内不等待信箱或用户输入。
 - 范围：仅创建、核验、清理一条本次新增的入站 Block 规则；不修改已有规则、默认策略、出站或接口。
 - 非目标：不验证网络可达性，不启动游戏/专服，不读取真实日志，不执行端口探测。
 
-## 创建前：普通端编号与离线启动构造（未执行）
+## 创建前：普通端编号与离线启动构造（真实操作暂停）
 
-普通端生成并保留 32 位小写十六进制随机编号（大小写敏感、绝对首尾校验），只把经验证的单个编号传给固定已审核脚本。脚本在可信本地固定目录按编号派生独立尝试记录；不接收任意路径，不依赖环境继承、`cmd.exe` 或手动粘贴。以下为离线启动构造，真正的提权行只在未来执行指令中使用：
+普通端生成并保留 32 位小写十六进制随机编号（大小写敏感、绝对首尾校验），只把经验证的单个编号传给固定已审核脚本。脚本在可信本地固定目录按编号派生独立尝试记录；不接收任意路径，不依赖环境继承、`cmd.exe` 或手动粘贴。以下为离线启动构造；当前暂停真实操作，未来仅在 Codex 审核并另行确认后使用：
 
 ```powershell
 function New-PPCommandText {
@@ -35,7 +35,7 @@ function Get-PPOutcomeCode {
     if ($ExitCode -in @(20, 21, 22)) { return $ExitCode }
     return 22
 }
-# 未来执行指令才可提权唯一该进程；本方案不执行：
+# 当前暂停真实操作；仅审查通过并另行确认后才可提权唯一该进程：
 # $exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 # $p = Start-Process -FilePath $exe -Verb RunAs -ArgumentList $launchArgs -PassThru
 # $p.WaitForExit()
@@ -43,7 +43,7 @@ function Get-PPOutcomeCode {
 # exit $outcome
 ```
 
-- 固定记录目录为 `C:\ProgramData\ProjectPilot\TempBlockAttempts`；2026-12-15 已按用户授权由管理员提权创建并复核：父/子目录均为目录、非重解析，继承已移除，DACL 仅保留 `NT AUTHORITY\SYSTEM` 与 `BUILTIN\Administrators` 完全控制，所有者 `BUILTIN\Administrators`，记录子目录为空。脚本执行时仍检查目录/祖先可信前提；目录缺失、祖先重解析或权限不明时直接停止，不创建系统目录。
+- 固定记录目录为 `C:\ProgramData\ProjectPilot\TempBlockAttempts`；2026-12-15 已按用户授权由管理员提权创建并复核：父/子目录均为目录、非重解析，继承已移除，DACL 仅保留 `NT AUTHORITY\SYSTEM` 与 `BUILTIN\Administrators` 完全控制，所有者 `BUILTIN\Administrators`；记录子目录内有首次验证留下的 1 条 `ATTEMPTED` 审计记录。脚本执行时仍检查目录/祖先可信前提；目录缺失、祖先重解析或权限不明时直接停止，不创建系统目录。
 - 启动正文从锁定提交 `docs/firewall_temp_block_plan.md` 的第二个 PowerShell 代码块提取，归一 LF/去首尾空白后计算 SHA256，必须与执行指令提供的锁定值一致；不一致不启动。禁止使用固定路径脚本正文、放置真实脚本或规避执行策略。
 - 主方案在调用创建前，以 `CreateNew` 排他创建 `<ID>.attempt`，写入 `PP_TEMP_BLOCK_ATTEMPT_V1|ID=<ID>|STATE=ATTEMPTED`，刷新并读回一致、确认文件非重解析后，才允许调用创建；文件已存在、写入失败或读回不一致即中止，绝不覆盖。
 - 恢复使用同一固定目录和同源记录；`param([switch]$Apply)` 默认只读，`-Apply` 只能由未来执行指令显式传入，不继承环境变量。缺失、伪造、编号不同、状态不符或无法确认时，即使对象匹配也不删除。
@@ -57,7 +57,7 @@ function Get-PPOutcomeCode {
 - IPv6：`::/128`、从 `::2/127` 到 `4000::/2` 的 126 个前缀，以及 `8000::/1`；共 128 个 CIDR，覆盖除 `::1` 外的全部 IPv6 地址。
 - 地址条目总数固定为 **136**。创建前核对数量、不含 `Any`/回环。
 - 创建后把实际 RemoteAddress 与预期列表都解析为 IPv4/IPv6 闭区间，按地址族合并后比较：等价范围、拆分前缀可通过；回环越界、缺口、`Any`、主机名或未知格式拒绝。主方案和恢复使用同一区间合并逻辑。
-- Windows Firewall 对单条规则地址条目上限、IPv6 CIDR/范围的实际返回表示未在本机离线核实；若创建失败或合并集合不一致，中止并清理。
+- 2026-12-15 实测 IPv4 `RemoteAddress` 返回 `地址/点分掩码` 形式（如 `0.0.0.0/192.0.0.0` 等价于 `0.0.0.0/2`）；主方案与恢复块使用同一解析/区间合并函数，同时接受数字前缀与点分掩码。点分掩码仅接受严格四段、每段 0..255、无前导零、连续 1 后 0 且主机位为 0 的规范形式，歧义、非连续、越界、主机位非零（会扩大/缩小原范围）均拒绝；IPv6 仍按数字前缀/范围解析。Windows Firewall 对单条规则地址条目上限、IPv6 边界的完整返回表示仍待重验确认；若创建失败或合并集合不一致，中止并清理。
 
 ## 策略存储与不确定性
 
@@ -65,7 +65,7 @@ function Get-PPOutcomeCode {
 - `PersistentStore` 是否可写、规则何时出现在 `ActiveStore`、GPO/第三方策略是否覆盖，均**未在本机离线验证**。预检或创建后核验失败即中止。
 - 清理归属只以 `PersistentStore` 中唯一、精确名称、owner 标记和全部规则属性一致的持久对象为准；`ActiveStore` 副本不能证明持久对象归属，其缺失（0 条）不阻止清理已核实的持久对象，但其查询失败或残留必须报告为未知/残留。
 - 主流程和清理的持久/生效查询分开处理：`PersistentStore` 查询失败不删除；`ActiveStore` 查询失败不丢弃已读取的持久对象结果，仍按持久对象条件决定是否精确清理，但双存储复核不完整时报告未知。
-- 成功还要求 ActiveStore 规则的 `PrimaryStatus=OK`、`EnforcementStatus=Full`，且配置文件 `AllowLocalFirewallRules` 明确允许本地规则。该属性的实际返回类型未在本机离线核实（无官方资料链接/脱敏实测证据）；方案只把布尔 `True` 或类型名可识别为 `GpoBoolean` 且值为 `True` 视为允许；`False`、`NotConfigured`、未知类型、缺失均不得报成功。`AllowLocalPolicyMerge` 是策略/GPO 名称，未找到与 `Get-NetFirewallProfile` 属性一一对应证据，标为【未知】，不作独立属性检查。仍按持久对象条件清理本次规则。
+- 成功还要求 ActiveStore 规则的 `PrimaryStatus=OK` 且 `EnforcementStatus=Full`，且配置文件 `AllowLocalFirewallRules` 明确允许本地规则。2026-12-15 首次实测该入站 Block 规则返回 `EnforcementStatus=NotApplicable`，`PrimaryStatus=OK` 与 `NotApplicable` 组合**不被视为生效证明**，不得返回成功；按第 46 条审查意见保持严格 `Full` 及全部原条件才可能返回 20，且仍不代表网络隔离实测通过。该属性的实际返回类型未在本机离线核实（无官方资料链接/脱敏实测证据）；方案只把布尔 `True` 或类型名可识别为 `GpoBoolean` 且值为 `True` 视为允许；`False`、`NotConfigured`、未知类型、缺失均不得报成功。`AllowLocalPolicyMerge` 是策略/GPO 名称，未找到与 `Get-NetFirewallProfile` 属性一一对应证据，标为【未知】，不作独立属性检查。仍按持久对象条件清理本次规则。
 - 这些只是策略状态检查，不是实际流量、监听范围或隔离证明。
 - 不使用 `netsh` 文本解析作为成功依据；以结构化 `Get-NetFirewall*` 返回值为准。
 - 所有规则查询使用全量查询后按精确名称/前缀筛选，不使用 `-Name` 查找的“未找到”异常，也不使用 `SilentlyContinue`；查询失败与确切无匹配严格区分，查询失败时预检中止、复核记未知。
@@ -155,7 +155,15 @@ function Get-PPIntervals {
     }
     if ($parts.Count -eq 2) {
         $prefix = 0
-        if (-not [int]::TryParse($parts[1], [ref]$prefix)) { throw 'address' }
+        if (-not [int]::TryParse($parts[1], [ref]$prefix)) {
+            if ($family -ne 'IPv4' -or $parts[1] -notmatch '^(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}$') { throw 'address' }
+            $mb = [System.Net.IPAddress]::Parse($parts[1]).GetAddressBytes()
+            $bits=0; $zero=$false
+            foreach ($b in $mb) { for ($k=7; $k -ge 0; $k--) { if (($b -shr $k) -band 1) { if ($zero) { throw 'address' }; $bits++ } else { $zero=$true } } }
+            $ib = $ip.GetAddressBytes()
+            for ($i=0; $i -lt 4; $i++) { if ($ib[$i] -band (-bnot $mb[$i]) -band 255) { throw 'address' } }
+            $prefix = $bits
+        }
     } else {
         $prefix = $max
     }
@@ -548,7 +556,15 @@ function Get-PPIntervals {
     }
     if ($parts.Count -eq 2) {
         $prefix = 0
-        if (-not [int]::TryParse($parts[1], [ref]$prefix)) { throw 'address' }
+        if (-not [int]::TryParse($parts[1], [ref]$prefix)) {
+            if ($family -ne 'IPv4' -or $parts[1] -notmatch '^(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}$') { throw 'address' }
+            $mb = [System.Net.IPAddress]::Parse($parts[1]).GetAddressBytes()
+            $bits=0; $zero=$false
+            foreach ($b in $mb) { for ($k=7; $k -ge 0; $k--) { if (($b -shr $k) -band 1) { if ($zero) { throw 'address' }; $bits++ } else { $zero=$true } } }
+            $ib = $ip.GetAddressBytes()
+            for ($i=0; $i -lt 4; $i++) { if ($ib[$i] -band (-bnot $mb[$i]) -band 255) { throw 'address' } }
+            $prefix = $bits
+        }
     } else {
         $prefix = $max
     }
@@ -666,11 +682,12 @@ if ($leftP.Count -eq 0 -and $leftA.Count -eq 0) {
 - 规则存在期间不等待信箱或用户输入；创建、核验、清理在同一本机流程完成。
 - 60 秒是协作式上限，不能抢占阻塞的 cmdlet 或覆盖进程强制终止；强制终止按恢复步骤处理。
 - 不修改默认策略、已有规则、出站规则或接口；只新增并删除本次唯一命名对象。
-- 执行前须锁定本文件提交与正文 SHA256，并由用户本人确认 UAC；每次执行只运行一次，不重试、不使用通配删除。
+- 首次真实验证的自动清理因旧解析器不识别 IPv4 点分掩码而失败（返回 22，规则仍在）；随后以一次性提权脚本按精确名称、owner 标记、基本字段及两存储显示名前缀唯一性核对后删除并复核双存储为空。该人工清理未执行恢复块的完整地址集合形状校验，与恢复块默认只读返回 `rule_mismatch` 不等价；恢复块 `-Apply` 在执行前须经 Codex 审查，不得直接重试。
+- R-004-40 真实操作当前暂停；不得再次提权重试、改规则、启动游戏/专服、部署、采集或训练。下一次真实操作须先经 Codex 审核本修复并在新锁定提交/SHA256 上另行确认；每次仅运行一次，不重试、不使用通配删除。
 
-## 后续最小步骤
+## 后续最小步骤（当前暂停真实操作）
 
-1. 用户已授权建立目录前提（D-019）；执行前锁定本文件提交与正文 SHA256。
-2. 在普通权限窗口生成并记录 token；执行前由用户本人确认 UAC；仅运行一次。
-3. 只回传固定输出和脱敏摘要；异常按精确恢复步骤处理。
+1. 等待 Codex 审核本次离线修复（严格掩码归一化、严格 Full 生效条件、主/恢复块一致性与回归证据）；下一次真实操作另行确认并重新锁定提交/SHA256。
+2. 仅经审查并另行确认后，在普通权限窗口生成并记录 token；由用户本人确认 UAC；仅运行一次。
+3. 只回传固定输出和脱敏摘要；异常按精确恢复步骤处理，恢复 `-Apply` 前须经审查。
 4. 若无法确认规则归属、查询失败或两存储残留，停止并报告，不重试、不使用通配删除。
