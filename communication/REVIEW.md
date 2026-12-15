@@ -13,3 +13,5 @@
 已审至 912c17093b887720f772dd5c2d356b810c0986c9，R-004-41 checkpoint 7。固定暂存、常见畸形输入和防火墙桩证据通过审查。Linux 构建测试 10 通过、1 个 Windows junction 跳过，Windows 237 通过据本机报告。临时副本清单额外字段含 JSON 转义的孤立高代理码时复现 UnicodeEncodeError，残留空 mod.json，需补回归。R-004-40 保留。
 
 已审至 6dc8b67761807e2c3ce985967ff7c7744b29ea79，R-004-41 checkpoint 8 通过。Linux 构建测试 11 通过、1 项 Windows junction 跳过；另用 CLI 复测孤立高、低代理码均退出 2、无暂存产物，合法中文和 emoji 输出双文件哈希一致。Windows 238 通过据本机报告。首次提醒已到，中文显示问号，编号和提交一致。保留 R-004-40。
+
+已审至 004daca5b1862258bb48975b709542ef3be9461f，R-004-41 checkpoint 9。ASCII 提醒清晰，Linux 观测测试 36/36，Windows 全套 241/241 据本机报告。另测明确状态切换与 null 间隔，计数正确。新增总表误写 false→false，墙跑结束实际为 true→false；CLI 多传路径时 argparse 在 stderr 回显额外路径。字段校验与摘要逻辑通过，文档和参数脱敏待修，保留 R-004-40。
