@@ -35,6 +35,7 @@
 - [`../reports/016_firewall_v2_e2e.md`](../reports/016_firewall_v2_e2e.md)：退出码 v2 离线端到端链路验证（指令 56 / R-004-47 checkpoint 1）。
 - [`../reports/017_v2_candidate_windows_and_integration_diff.md`](../reports/017_v2_candidate_windows_and_integration_diff.md)：v2 候选 Windows PowerShell 5.1 验证与接入差异清单（指令 57 / R-004-48 checkpoint 1；含指令 58 勘误）。
 - [`../reports/018_readonly_audit_and_integration_review.md`](../reports/018_readonly_audit_and_integration_review.md)：独立只读审计判定与最终候选接入差异审查材料（指令 58 / R-004-49 checkpoint 1）。
+- [`../reports/019_candidate_integration_regression.md`](../reports/019_candidate_integration_regression.md)：只读审计复测与 v1/v2 候选接入回归差异证据（指令 59 / R-004-50 checkpoint 1）。
 
 ## 现有长期文档
 

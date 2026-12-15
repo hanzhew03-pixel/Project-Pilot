@@ -634,4 +634,11 @@
 
 - R-004-49 已收到指令 58，来源 a909d71ca9513f978440241d7f2fa5922e3a4cf3，尚未执行。
 
-- R-004-50 已收到指令 59，来源 f4b4c9936cbe0697ac7032ae344ad80d752e124a，尚未执行。
+- R-004-50 已收到指令 59，来源 f4b4c9936cbe0697ac7032ae344ad80d752e124a，回执 a0ae413，已转 active 执行。
+
+- 澄清（R-004-50 指令 59）：上方重复出现的“R-004-49 已收到指令 58，来源 a909d71ca9513f978440241d7f2fa5922e3a4cf3，尚未执行。”为重复旧回执文本，与已完成的 R-004-49 checkpoint 1 报告冲突；以已完成报告为准，不重新领取或重做。
+
+- R-004-50 checkpoint 1（2026-12-15，只读审计复测与 v1/v2 候选接入回归差异证据）：
+  - 只读审计更新：Windows 复测 `tests/test_firewall_readonly_audit.py` **6/6 通过**；确认快照/存储额外字段不能确认无残留（query_unknown）、查询失败时严格正整数计数保留 object_seen 告警且 query_unknown/counts_valid=False；deletion_permitted=False、isolation_proven=False；计数本身不证明来源或同轮次。
+  - 候选接入回归：新增 `tests/test_firewall_candidate_integration_ps.py`（**2/2 通过**，约 56 秒），复用 `test_firewall_temp_block_ps.py` 的完整隔离内存桩 STUBS，在测试副本清理结束处接入 `Get-PPDiagnosticCode`（v2），父端用真实子进程 ExitCode 调用 `Get-PPDiagnosticHint`；与锁定 v1 同场景对照正常 20/20、创建前中止 21/121、Full 未确认 21/122、其他创建后中止 21/123、清理失败 22/22、残留 22/22、归属/形状保护 22/22；同场景七字段、创建次数、清理调用次数、最近清理目标、最终模拟双存储状态均一致，仅 v1 的 21 细分；旧映射不能解释 v2 121/122/123（落 22）；守卫测试确认仅完整替身环境、无旧退出码块残留、未创建真实入口。
+  - Windows 全套跟踪 25 个模块 **284/284 通过**（约 254 秒，无弹窗）。未改锁定/候选文档、生产脚本或系统权限；未读真实记录、未查改防火墙、未提权、未重试/恢复、未部署/启动/采集/训练；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则直接向唯一 Codex 会话发送一次 ASCII 提醒。

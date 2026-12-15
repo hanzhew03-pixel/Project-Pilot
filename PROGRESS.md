@@ -806,3 +806,11 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 新增 `tests/test_firewall_readonly_audit.py`：纯函数 `evaluate_readonly_audit(attempt_id, record_text, snapshot)` 仅接受合成参数、无系统访问、不接收退出码；仅编号有效 + 记录精确绑定 + 同次两次查询均严格 `"ok"` 且计数均为严格非负整数 0 才提示 `no_residue_in_snapshot`；任一已见对象（含仅 ActiveStore 非零、一侧失败另一侧见对象）保留 `object_seen` 告警；记录缺失/编号不符/格式错误/查询失败/计数非法或负值均不返回无残留；记录缺失不推断创建/清理；结果固定 `deletion_permitted=False`/`isolation_proven=False`；4 项测试（34 个表用例）通过。
 - 新增 `docs/firewall_v2_integration_review.md`：以锁定 v1 与 v2 函数为基准，仅文档列明父端、子端、独立只读审计的变更位置/数据来源/判断顺序/异常分支，保持项，受保护审计复核主体与条件，以及仍需用户决定的真实操作与风险；未新增执行入口。
 - Windows 全套跟踪 24 个模块 **280/280 通过**（约 197 秒，无弹窗）。新增报告 018。R-004-49 收尾 done，holds R-004-40。
+
+## 2026-12-15 — R-004-50 指令 59 / checkpoint 1：只读审计复测与 v1/v2 候选接入回归
+
+- 领取 R-004-50（来源 `f4b4c99`），回执 `a0ae413` 并转 active；仅普通权限、隔离内存桩、测试副本与文档；未改锁定/候选文档、生产脚本或系统权限，未读真实记录、未查改防火墙、未提权、未重试/恢复、未部署/启动/采集/训练；R-004-40 hold 保留。
+- Windows 复测更新后的 `test_firewall_readonly_audit` **6/6 通过**：额外快照/存储字段不能确认无残留；查询失败但有严格正整数计数保留 object_seen 告警且 query_unknown=True、counts_valid=False；计数不能单独证明来源/同轮次。
+- 新增 `tests/test_firewall_candidate_integration_ps.py`（**2/2 通过**，约 56 秒）：复用 `test_firewall_temp_block_ps.py` 完整隔离内存桩 STUBS，在测试副本清理结束处接入 `Get-PPDiagnosticCode`（v2），父端以真实子进程 ExitCode 调用 `Get-PPDiagnosticHint`；v1/v2 同场景对照：正常 20/20、创建前中止 21/121、Full 未确认 21/122、其他创建后中止 21/123、清理失败 22/22、残留 22/22、归属/形状保护 22/22；七字段、创建/清理调用次数、清理目标、最终模拟双存储状态一致，仅中止码细分；旧映射不能解释 121/122/123；守卫测试确认仅完整替身环境、未创建真实入口。
+- `communication/TO_CODEX.md` 追加重复旧回执澄清（R-004-49 “尚未执行”重复行与已完成报告冲突，以已完成报告为准，不重领/重做）。
+- Windows 全套跟踪 25 个模块 **284/284 通过**（约 254 秒，无弹窗）。新增报告 019。R-004-50 收尾 done，holds R-004-40。
