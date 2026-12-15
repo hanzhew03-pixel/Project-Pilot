@@ -38,7 +38,7 @@
 | seq | 整数、非负、从 0 开始连续每条 +1；缺失/重复/乱序拒绝 | 离线实现与合成测试【已验证】 | 真实采样卡顿/漏样与截断（连续序号不能排除） |
 | time_s | 非负有限数值（布尔/字符串拒绝）；严格递增；相邻间隔与总跨度有限且 >0；混合 int/float 且整数不可精确表示时拒绝 | 离线实现与合成测试【已验证】 | `Time()` 单位（秒/毫秒）、精度、单调性、重载/重生重置、跨端时钟对齐 |
 | position、velocity | 长度 3 的有限数值数组；布尔/非数值/长度不符拒绝；保留原单位 | 离线实现与合成测试【已验证】 | 普通铁驭 server/client 的 `GetOrigin`/`GetVelocity` 可用性、坐标轴/单位 |
-| grounded、wall_running、jump_pressed | 布尔或 null；null 与 false/0 区分；缺失不桥接状态转移；仅明确 false→true/false→false 计候选，不把 `jump_pressed=True` 当落地 | 离线实现与合成测试【已验证】 | 普通铁驭 API/回调可用性、`OnPlayerJump` 语义与序号对齐、跳过落地/墙跑语义 |
+| grounded、wall_running、jump_pressed | 布尔或 null；null 与 false/0 区分；相邻 grounded 仅 false→true 计落地候选；wall_running 仅 false→true 计开始、true→false 计结束；值不变或任一侧为 null 不计；`jump_pressed` 仅统计 true 样本数，不把按下当落地或起跳 | 离线实现与合成测试【已验证】 | 普通铁驭 API/回调可用性、`OnPlayerJump` 语义与序号对齐、跳过落地/墙跑语义 |
 | forward、right | 有限数值或 null；布尔/字符串拒绝；不推断为原始手柄读数 | 离线实现与合成测试【已验证】 | 输入轴量程/死区/键鼠与手柄差异；原始手柄信号独立字段（未来版本） |
 | 质量摘要接口 | 与 `check` 共用逐行校验；允许单样本；时间差 min/median/max、五个可空字段最长连续缺失、落地/墙跑开始结束候选、jump_pressed True 计数；不输出会话/轨迹/原始行 | 离线实现与合成测试【已验证】 | 真实轨迹的统计合理性与性能；真实日志适配/落盘流程 |
 | CLI | 退出码 0 合法、1 数据无效、2 文件读取/参数问题；BOM/CRLF 可读；固定错误不回显原始内容/路径/会话 | 离线实现与合成测试【已验证】 | 真实日志路径/编码与权限；读取真实游戏日志需另行授权 |

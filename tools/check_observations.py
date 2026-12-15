@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 import json
 import math
+import sys
 
 FLAGS = ("grounded", "wall_running", "jump_pressed")
 AXES = ("forward", "right")
@@ -125,8 +126,13 @@ def check(lines):
             "landing_candidates": landings, "missing": dict(missing)}
 
 
+class FixedArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, "命令参数无效\n")
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = FixedArgumentParser(description=__doc__)
     parser.add_argument("file")
     args = parser.parse_args()
     try:

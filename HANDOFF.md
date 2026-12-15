@@ -29,6 +29,7 @@
 - checkpoint 7（2026-12-15，指令 47）：`tools/build_clock_probe.py` 改为固定忽略暂存根 `logs/clock_probe_staging/<batch>`、无 `--out`；拒绝路径穿越/绝对路径/重解析点与真实 Windows junction，先写脚本最后发布 manifest，失败只清本次产物；畸形源文件（列表、Scripts null、非法 UTF-8、SERVER 范围/回调改动）固定错误无 traceback/路径/源内容且无产物；保持 SERVER 范围与回调。防火墙桩补强断言 NotApplicable/未知/空/null 均到达 `effective_not_confirmed`、仅移除本次一条、双存储 0/0，清理失败/残留返回 22，Full 正对照 20。新增 `reports/008_clock_probe_build_hardening.md`；Windows 18 个跟踪模块 **237/237 通过**（约 169 秒）。R-004-40 仍暂停、无已知规则残留。
 - checkpoint 8（2026-12-15，指令 48）：修复清单孤立高代理码导致的严格 UTF-8 编码异常（创建目录前预编码、固定错误、二进制独占写入、无产物，合法 Unicode 正对照通过）；build/candidate/draft 24 项、Windows 18 个跟踪模块 **238/238 通过**（约 105 秒）。按 AGENTS §10/docs/NOTIFICATIONS.md 限定范围完成本机唯一 Codex 会话只读核验与绑定（旧绑定已失效；标识/地址/会话内容仅存本机，未入报告）；推送核实后发送 checkpoint 8 提醒，结果下批说明。更新 `docs/NOTIFICATIONS.md`、`communication/README.md` 与报告 009。
 - checkpoint 9（2026-12-15，指令 49）：`docs/OBSERVATIONS.md` 增加字段—校验项—证据—待实测总表；修正 `docs/README.md` 失效 `data_schema.md` 引用；`docs/NOTIFICATIONS.md` 改为 checkpoint 9 起纯 ASCII 通知格式并保留限定范围；`TASKS.md` 更新过期下一步/阻塞与 COMM-003 通知例外；新增 `reports/010_observation_closure.md`。新增定向合成测试未发现新缺陷；观测模块 36/36、Windows 18 个跟踪模块 **241/241 通过**（约 102 秒）。checkpoint 8 通知已送达不重发；checkpoint 9 通知待推送核实后发送。
+- checkpoint 10（2026-12-15，指令 50 收尾）：纠正 `docs/OBSERVATIONS.md` 状态转移表述（grounded 仅 false→true 落地；wall_running false→true 开始/true→false 结束；不变或 null 不计；jump_pressed 仅统计 true）；`tools/check_observations.py` 参数错误固定“命令参数无效”退出 2，不回显路径/未知选项/私有值/traceback，保留 --help、合法调用、数据错误 1、读取错误 2；新增 2 项进程级隐私回归，观测模块 38/38、Windows 18 个跟踪模块 **243/243 通过**（约 101 秒）。checkpoint 9 ASCII 通知已送达；checkpoint 10 推送核实后发送一次提醒。R-004-41 离线可做事项收尾，STATUS 转 done（保留 holds R-004-40）。
 - 对账事实（截至 checkpoint 4）：无已知临时防火墙规则残留；原一次防火墙授权已用于本次验证执行（结果 22 并已清理）；未修改已有规则/默认策略/接口；未启动游戏或专服、未部署、未读真实日志、未采集、未训练、未操作浏览器。
 - 旧文档与本轮同步前工作备份在 `.pilot-local/handoff-20261215/` 与 `.pilot-local/pre-sync-20261215/`（已忽略，不上传）。
 
@@ -460,13 +461,16 @@
 4. 是否接受地图重载作为回合重置基线。
 5. 是否长期保留 Windows 10，是否考虑升级系统或增加内存。
 
-## 下一步（D-018 连续执行，2026-12-15）
+## 下一步（R-004-41 收尾，2026-12-15）
 
-1. R-004-41 指令 45 的 checkpoint 1（对账与交接同步、测试弹窗修复、新版信箱与 Windows 216 项测试）与 checkpoint 2（P2-06/P2-08 离线合成核验、混合精度缺陷修复、字段证据与待实测清单、全量 223 项测试）已完成并同步；详见 `reports/005_handoff.md`、`reports/006_offline_validation.md`。
-2. 下一步：R-004-40 真实操作暂停（hold 保留）；第 51 节一次授权已用，不得再次提权重试、改规则、启动游戏/专服、部署、采集或训练。checkpoint 5 离线修复（严格掩码、严格 Full、主/恢复一致、人工清理与恢复差异记录）与 checkpoint 6/7 离线工具/测试补强待 Codex 审核；重新锁定前须审查，下一次真实操作另行确认。历史第 51 节已记录首次执行的 22、自动清理失败与精确清理；恢复块 `-Apply` 前须审查。checkpoint 7 已按指令 47 加固暂存边界与防火墙桩证据；等待审核期间继续同阶段无依赖离线准备，不空等、不空测。
-3. 任务包完成后在同阶段已授权范围内自主选择未完成事项；不反复空测，真实部署/启动/采集/训练/浏览器操作前按用户最新授权与安全边界评估并记录。
-4. 第三次防火墙查询结果不完整且不重试、不再次提权；隔离前提未成立前不启动游戏或专服。
-5. 后续本地回环测试需在客户端控制台先执行 `net_usesocketsforloopback 1`；未写入启动配置。纯无头训练能力仍未证实，近期仍以“专服 + 客户端”混合架构为基础。
+R-004-41 离线可做事项已按指令 50 收尾（STATUS `done`，保留 `holds: ["R-004-40"]`）；R-004-40 真实操作保持暂停。恢复实际验证前仍需解决/确认：
+
+1. **解除 R-004-40 暂停与真实执行授权**：需 Codex 明确新指令与用户确认；第 51 节一次临时阻止验证授权已用，不得再次提权重试、改规则或擅自解除 hold；恢复块 `-Apply` 前须审查。
+2. **重新锁定与执行前确认**：下一次真实操作须指定新锁定提交与正文 SHA256、用户在场确认 UAC，并完成执行前目录/祖先/记录前提核对（固定记录目录已建立，但执行脚本按方案仍在创建前检查）。
+3. **隔离前提**：UDP 37016 实际监听/绑定范围与防火墙允许规则未确认；不能在未证明隔离前部署、启动专服或客户端。
+4. **真实游戏验证未执行**：字段 API 可用性（GetOrigin/GetVelocity/IsOnGround/IsWallRunning/输入轴）、`Time()` 单位/精度、跳跃回调语义、采样轮换/文件落盘、重置/时间加速均待实测；部署、启动游戏或专服、读取真实日志、采集、训练仍需另行授权。
+5. 继续仅做无依赖离线事项（未来如有明确离线任务）；不空转、不反复空测；实际验证不可用合成结果替代。
+6. 后续本地回环测试需在客户端控制台先执行 `net_usesocketsforloopback 1`；未写入启动配置。纯无头训练能力仍未证实，近期仍以“专服 + 客户端”混合架构为基础。
 
 ## 同步规则（必须遵守）
 

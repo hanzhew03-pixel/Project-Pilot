@@ -2,11 +2,17 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from tools.check_observations import check, main as check_main, validated_span
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOL = ROOT / "tools" / "check_observations.py"
+CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def sample(i, **changes):
@@ -135,6 +141,79 @@ class ObservationTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertEqual(output.getvalue().strip(), "无法读取 UTF-8 文件")
 
+    def run_cli_process(self, *args):
+        return subprocess.run(
+            [sys.executable, str(TOOL), *args],
+            capture_output=True, text=True, encoding="utf-8", timeout=30,
+            creationflags=CREATE_NO_WINDOW,
+        )
+
+    def test_process_cli_parameter_errors_are_fixed_and_private(self):
+        with tempfile.TemporaryDirectory() as folder:
+            valid = Path(folder) / "a.jsonl"
+            valid.write_text(
+                sample(0) + "\n" + sample(1) + "\n", encoding="utf-8"
+            )
+            cases = (
+                ("extra_path", [str(valid), "private-demo/b.jsonl"],
+                 ("private-demo", "b.jsonl", str(valid), folder)),
+                ("unknown_option_private", [
+                    "--private-demo-secret=private-value-123", str(valid)
+                ], ("private-demo", "private-value-123")),
+                ("unknown_option_pair", [
+                    "--secret", "private-demo/value", str(valid)
+                ], ("secret", "private-demo", "value")),
+                ("missing_argument", [], ()),
+            )
+            for name, args, forbidden in cases:
+                with self.subTest(name=name):
+                    result = self.run_cli_process(*args)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, "")
+                    self.assertEqual(result.stderr.strip(), "命令参数无效")
+                    combined = result.stdout + result.stderr
+                    self.assertNotIn("Traceback", combined)
+                    self.assertNotIn("usage:", combined.lower())
+                    for value in forbidden:
+                        self.assertNotIn(value, combined)
+
+    def test_process_cli_help_and_existing_error_classes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            valid = Path(folder) / "valid.jsonl"
+            valid.write_text(
+                sample(0) + "\n" + sample(1) + "\n", encoding="utf-8"
+            )
+            invalid = Path(folder) / "invalid.jsonl"
+            invalid.write_text(sample(0) + "\n", encoding="utf-8")
+            missing = str(Path(folder) / "private-demo" / "missing.jsonl")
+
+            help_result = self.run_cli_process("--help")
+            self.assertEqual(help_result.returncode, 0)
+            self.assertIn("usage:", help_result.stdout.lower())
+            self.assertIn("check_observations.py", help_result.stdout)
+            self.assertEqual(help_result.stderr, "")
+
+            ok = self.run_cli_process(str(valid))
+            self.assertEqual(ok.returncode, 0)
+            self.assertEqual(ok.stderr, "")
+            summary = json.loads(ok.stdout.strip())
+            self.assertEqual(summary["samples"], 2)
+            self.assertNotIn("synthetic", ok.stdout)
+
+            data_error = self.run_cli_process(str(invalid))
+            self.assertEqual(data_error.returncode, 1)
+            self.assertEqual(data_error.stdout.strip(), "至少需要两条样本")
+            self.assertEqual(data_error.stderr, "")
+            self.assertNotIn("Traceback", data_error.stdout + data_error.stderr)
+            self.assertNotIn(str(invalid), data_error.stdout + data_error.stderr)
+
+            read_error = self.run_cli_process(missing)
+            self.assertEqual(read_error.returncode, 2)
+            self.assertEqual(read_error.stdout.strip(), "无法读取 UTF-8 文件")
+            self.assertEqual(read_error.stderr, "")
+            self.assertNotIn("private-demo", read_error.stdout + read_error.stderr)
+            self.assertNotIn("missing.jsonl", read_error.stdout + read_error.stderr)
+
     def run_cli(self, content=None, *, args=None, binary=False):
         with tempfile.TemporaryDirectory() as folder:
             if content is not None:
@@ -147,7 +226,9 @@ class ObservationTests(unittest.TestCase):
             else:
                 argv = args
             output = io.StringIO()
-            with patch("sys.argv", argv), contextlib.redirect_stdout(output):
+            errors = io.StringIO()
+            with patch("sys.argv", argv), contextlib.redirect_stdout(output), \
+                    contextlib.redirect_stderr(errors):
                 code = check_main()
             return code, output.getvalue()
 
