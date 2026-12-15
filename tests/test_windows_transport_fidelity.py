@@ -167,17 +167,17 @@ class TransportMetricsTests(unittest.TestCase):
         self.assertEqual(sum(1 for ch in main if ord(ch) > 0xFFFF), 0)
         self.assertEqual(main.count("\x00"), 0)
 
-        attempt_id = "0" * 32
-        command_text = (
-            "& {\n" + main + "\n} -AttemptId '" + attempt_id + "'"
-        )
-        self.assertEqual(len(command_text) - len(main), 52)
-        self.assertEqual(len(command_text), 16952)
-        args = ["-NoProfile", "-NonInteractive", "-Command", command_text]
-        self.assertEqual(len(" ".join(args)), 16988)
-        self.assertEqual(len(EXPECTED_PS_EXE), 57)
-        command_line = EXPECTED_PS_EXE + " " + " ".join(args) + "\x00"
-        total_units = len(command_line.encode("utf-16-le")) // 2
+        # Count fixed overhead separately. Never construct a launch string.
+        wrapper_units = len("& {\n") + len("\n} -AttemptId '") + 32 + 1
+        self.assertEqual(wrapper_units, 52)
+        options_units = sum(len(flag) + 1 for flag in (
+            "-NoProfile", "-NonInteractive", "-Command"
+        ))
+        argument_units = MAIN_UTF16_UNITS + wrapper_units + options_units
+        self.assertEqual(argument_units, 16988)
+        exe_units = len(EXPECTED_PS_EXE.encode("utf-16-le")) // 2
+        self.assertEqual(exe_units, 57)
+        total_units = exe_units + 1 + argument_units + 1  # separator + NUL
         self.assertEqual(total_units, 17047)
         self.assertEqual(COMMAND_LINE_LIMIT - total_units, 15720)
 
@@ -193,6 +193,7 @@ class TransportMetricsTests(unittest.TestCase):
         self.assertIn("\n", payload)
         self.assertIn("\r\n", payload)
         data = payload.encode("utf-8")
+        self.assertEqual(len(data), 16906)  # UTF-8 bytes, not UTF-16 units
         expected = (len(data), hashlib.sha256(data).hexdigest())
         for name, command in stdin_receivers():
             with self.subTest(receiver=name, size="equal"):
