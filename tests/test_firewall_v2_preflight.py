@@ -224,6 +224,7 @@ class ParentPreflightIntegrationTests(unittest.TestCase):
                 repo_base, "repo", {preflight.CANDIDATE_PATH: raw}
             )
             captured = []
+            endpoint_ids = []
             stop_calls = []
             endpoint_calls = []
 
@@ -233,9 +234,10 @@ class ParentPreflightIntegrationTests(unittest.TestCase):
                 (repo / preflight.CANDIDATE_PATH).write_bytes(b"tampered-after-verify")
                 return False
 
-            def endpoint(content):
+            def endpoint(content, attempt_id):
                 endpoint_calls.append(1)
                 captured.append(content)
+                endpoint_ids.append(attempt_id)
                 (repo / preflight.CANDIDATE_PATH).write_bytes(b"tampered-at-endpoint")
 
             with mock.patch.object(preflight, "LOCKED_COMMIT", commit), \
@@ -262,6 +264,7 @@ class ParentPreflightIntegrationTests(unittest.TestCase):
             )
             self.assertEqual(stop_calls, [1])
             self.assertEqual(endpoint_calls, [1])
+            self.assertEqual(endpoint_ids, ["1" * 32])
             self.assertEqual(len(captured), 1)
             content = captured[0]
             self.assertEqual(content.raw_blob, raw)
@@ -300,18 +303,25 @@ class ParentPreflightIntegrationTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory(prefix="pp_integration_attempts_") as attempts:
             captured = []
+            endpoint_ids = []
+
+            def endpoint(content, attempt_id):
+                captured.append(content)
+                endpoint_ids.append(attempt_id)
+
             with tempfile.TemporaryDirectory(prefix="pp_integration_cwd_") as cwd:
                 with mock.patch.object(
                     preflight.subprocess, "run", side_effect=[first, second]
                 ) as run_mock:
                     result = preflight.run_parent_preflight(
-                        cwd, attempts, captured.append,
+                        cwd, attempts, endpoint,
                         stop_check=lambda: False,
                         attempt_id_factory=lambda: "2" * 32,
                     )
             self.assertEqual(result["status"], "preflight_endpoint_reached")
             self.assertEqual(run_mock.call_count, 1)
             self.assertEqual(len(captured), 1)
+            self.assertEqual(endpoint_ids, ["2" * 32])
             self.assertEqual(captured[0].raw_blob, raw)
             self.assertEqual(
                 hashlib.sha256(captured[0].blocks[1].text.encode("utf-8")).hexdigest(),
@@ -701,19 +711,256 @@ Write-Output ("CP=" + [Console]::OutputEncoding.CodePage)
                         attempts_dir = Path(base) / ("attempts_" + label)
                         attempts_dir.mkdir(parents=True, exist_ok=True)
                         captured = []
+                        endpoint_ids = []
+
+                        def endpoint(content, attempt_id):
+                            captured.append(content)
+                            endpoint_ids.append(attempt_id)
+
                         flow = preflight.run_parent_preflight(
-                            repo, attempts_dir, captured.append,
+                            repo, attempts_dir, endpoint,
                             stop_check=lambda: False,
                             attempt_id_factory=lambda: "9" * 32,
                         )
                         self.assertEqual(flow["status"], "preflight_endpoint_reached")
                         self.assertEqual(len(captured), 1)
+                        self.assertEqual(endpoint_ids, ["9" * 32])
                         self.assertEqual(
                             hashlib.sha256(captured[0].raw_blob).hexdigest(),
                             preflight.FULL_SHA256,
                         )
         finally:
             shutil.rmtree(base, ignore_errors=True)
+
+
+BASE_BODY = "# 64 R-004-55\nsynthetic instruction"
+BASE_HASH = hashlib.sha256(BASE_BODY.encode("utf-8")).hexdigest()
+
+
+class MailboxFixture:
+    def __init__(self, parent):
+        self.remote = Path(parent) / "remote"
+        self.local = Path(parent) / "local"
+        git_run(["init", "--quiet", "-b", "main", str(self.remote)], parent)
+        (self.remote / "communication").mkdir(parents=True)
+        self.publish(BASE_BODY)
+        git_run(["clone", "--quiet", str(self.remote), str(self.local)], parent)
+
+    def publish(self, body, *, status=None, stop=False):
+        if status is None:
+            status = {
+                "request": "R-004-55", "received": 64,
+                "state": "active", "holds": [],
+            }
+        comm = self.remote / "communication"
+        (comm / "STATUS.json").write_bytes(
+            (json.dumps(status) + "\n").encode("utf-8")
+        )
+        (comm / "TO_DEEPSEEK.md").write_bytes(body.encode("utf-8"))
+        stop_path = comm / "STOP.md"
+        if stop:
+            stop_path.write_bytes(b"halt\n")
+        elif stop_path.exists():
+            stop_path.unlink()
+        git_run(["add", "-A", "communication"], self.remote)
+        git_run([
+            "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "publish",
+        ], self.remote)
+        return hashlib.sha256(body.encode("utf-8")).hexdigest()
+
+
+@unittest.skipUnless(GIT is not None, "git unavailable")
+class MailboxClearanceTests(unittest.TestCase):
+    def test_normal_clear_is_strict_false_and_generic_helpers_not_used(self):
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = MailboxFixture(folder)
+            out, err = io.StringIO(), io.StringIO()
+            with mock.patch.object(
+                preflight._mailbox, "poll",
+                side_effect=AssertionError("generic poll used"),
+            ), mock.patch.object(
+                preflight._mailbox, "inspect",
+                side_effect=AssertionError("generic inspect used"),
+            ), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                result = preflight.mailbox_clearance_check(
+                    fixture.local, "R-004-55", 64, BASE_HASH
+                )
+            self.assertIs(type(result), bool)
+            self.assertIs(result, False)
+            self.assertEqual(out.getvalue(), "")
+            self.assertEqual(err.getvalue(), "")
+            for args in (
+                ("bad request", 64, BASE_HASH),
+                ("R-004-55", 0, BASE_HASH),
+                ("R-004-55", True, BASE_HASH),
+                ("R-004-55", 64, "A" * 64),
+                ("R-004-55", 64, "short"),
+            ):
+                with self.subTest(args=args[:2]):
+                    self.assertIs(
+                        preflight.mailbox_clearance_check(fixture.local, *args),
+                        True,
+                    )
+
+    def test_abnormal_mailbox_snapshots_stop_strictly(self):
+        cases = []
+
+        def add(name, setup):
+            cases.append((name, setup))
+
+        add("stop_file", lambda f: (f.publish(BASE_BODY, stop=True),))
+        add("same_seq_body_changed", lambda f: (f.publish(
+            "# 64 R-004-55\nchanged body"),))
+        add("old_instruction", lambda f: (f.publish(
+            "# 63 R-004-55\nold instruction"),))
+        add("new_instruction_header", lambda f: (f.publish(
+            "# 65 R-004-55\nnew instruction"),))
+        add("received_newer", lambda f: (f.publish(
+            BASE_BODY, status={"request": "R-004-55", "received": 65,
+                               "state": "active", "holds": []}),))
+        add("received_older", lambda f: (f.publish(
+            BASE_BODY, status={"request": "R-004-55", "received": 63,
+                               "state": "active", "holds": []}),))
+        add("request_switched", lambda f: (f.publish(
+            "# 64 R-004-99\nswitch",
+            status={"request": "R-004-99", "received": 64,
+                    "state": "active", "holds": []}),))
+        add("header_request_mismatch", lambda f: (f.publish(
+            "# 64 R-004-99\nheader switch",
+            status={"request": "R-004-55", "received": 64,
+                    "state": "active", "holds": []}),))
+        for state in ("waiting", "received", "done", "blocked"):
+            add("non_active_" + state, lambda f, state=state: (f.publish(
+                BASE_BODY, status={"request": "R-004-55", "received": 64,
+                                   "state": state, "holds": []}),))
+        add("missing_state", lambda f: (f.publish(
+            BASE_BODY, status={"request": "R-004-55", "received": 64,
+                               "holds": []}),))
+        for label, holds in (
+            ("nonempty", ["R-004-40"]),
+            ("null", None),
+            ("string", ""),
+            ("dict", {}),
+        ):
+            add("holds_" + label, lambda f, holds=holds: (f.publish(
+                BASE_BODY, status={"request": "R-004-55", "received": 64,
+                                   "state": "active", "holds": holds}),))
+        add("holds_missing", lambda f: (f.publish(
+            BASE_BODY, status={"request": "R-004-55", "received": 64,
+                               "state": "active"}),))
+        add("malformed_body", lambda f: (f.publish("not an instruction header"),))
+        add("empty_message", lambda f: (f.publish("# 64 R-004-55\n"),))
+        add("bad_status_json", lambda f: (
+            (f.remote / "communication" / "STATUS.json").write_bytes(b"not-json\n"),
+            git_run(["add", "-A", "communication"], f.remote),
+            git_run(["-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                     "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "bad"],
+                    f.remote),
+        ))
+
+        for name, setup in cases:
+            with self.subTest(case=name), \
+                    tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+                fixture = MailboxFixture(folder)
+                setup(fixture)
+                # Use a fresh temporary origin; never touch the real mailbox.
+                result = preflight.mailbox_clearance_check(
+                    fixture.local, "R-004-55", 64, BASE_HASH
+                )
+                self.assertIs(type(result), bool)
+                self.assertIs(result, True)
+
+    def test_sync_failure_and_timeout_stop_strictly(self):
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = MailboxFixture(folder)
+            missing = Path(folder) / "missing_remote"
+            git_run(["remote", "set-url", "origin", str(missing)], fixture.local)
+            result = preflight.mailbox_clearance_check(
+                fixture.local, "R-004-55", 64, BASE_HASH
+            )
+            self.assertIs(type(result), bool)
+            self.assertIs(result, True)
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = MailboxFixture(folder)
+            with mock.patch.object(
+                preflight._mailbox, "git",
+                side_effect=subprocess.TimeoutExpired("git", 20),
+            ):
+                result = preflight.mailbox_clearance_check(
+                    fixture.local, "R-004-55", 64, BASE_HASH
+                )
+            self.assertIs(type(result), bool)
+            self.assertIs(result, True)
+
+    def test_integration_reaches_endpoint_only_with_registered_id(self):
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = MailboxFixture(folder)
+            attempts = Path(folder) / "attempts"
+            attempts.mkdir()
+            candidate = object()
+            summary = {
+                "ok": True, "status": "ok", "full_bytes": 42271,
+                "full_sha256": preflight.FULL_SHA256, "blocks": [],
+            }
+            endpoint_records = []
+
+            def endpoint(content, attempt_id):
+                endpoint_records.append((content, attempt_id))
+
+            factory = mock.Mock(return_value="a" * 32)
+            stop_check = preflight.make_mailbox_stop_check(
+                fixture.local, "R-004-55", 64, BASE_HASH
+            )
+            with mock.patch.object(
+                preflight, "_load_verified_candidate",
+                return_value=(candidate, summary),
+            ):
+                result = preflight.run_parent_preflight(
+                    ROOT, attempts, endpoint,
+                    stop_check=stop_check, attempt_id_factory=factory,
+                )
+            self.assertEqual(result["status"], "preflight_endpoint_reached")
+            self.assertTrue(result["ok"])
+            self.assertEqual(factory.call_count, 1)
+            self.assertEqual(endpoint_records, [(candidate, "a" * 32)])
+            saved = json.loads((attempts / ("a" * 32 + ".json")).read_bytes())
+            self.assertEqual(saved["attempt_id"], "a" * 32)
+            self.assertNotIn(str(fixture.local), json.dumps(result))
+            self.assertNotIn(BASE_BODY, json.dumps(result))
+
+    def test_registered_attempt_retained_when_clearance_pauses(self):
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = MailboxFixture(folder)
+            fixture.publish(BASE_BODY, stop=True)
+            attempts = Path(folder) / "attempts"
+            attempts.mkdir()
+            candidate = object()
+            summary = {
+                "ok": True, "status": "ok", "full_bytes": 42271,
+                "full_sha256": preflight.FULL_SHA256, "blocks": [],
+            }
+            endpoint = mock.Mock()
+            factory = mock.Mock(return_value="b" * 32)
+            stop_check = preflight.make_mailbox_stop_check(
+                fixture.local, "R-004-55", 64, BASE_HASH
+            )
+            with mock.patch.object(
+                preflight, "_load_verified_candidate",
+                return_value=(candidate, summary),
+            ):
+                result = preflight.run_parent_preflight(
+                    ROOT, attempts, endpoint,
+                    stop_check=stop_check, attempt_id_factory=factory,
+                )
+            self.assertEqual(result, {"ok": False, "status": "stopped"})
+            self.assertEqual(factory.call_count, 1)
+            endpoint.assert_not_called()
+            saved_path = attempts / ("b" * 32 + ".json")
+            self.assertTrue(saved_path.exists())
+            saved = json.loads(saved_path.read_bytes())
+            self.assertEqual(saved["attempt_id"], "b" * 32)
+            self.assertEqual(saved["state"], "attempting")
 
 
 if __name__ == "__main__":

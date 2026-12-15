@@ -53,7 +53,17 @@ $doc = (& git -C $repo show ($lockedCommit + ':docs/firewall_v2_integration_cand
   3. 校验后不得换源：未来父端若需要主块文本构造执行内容，必须从**同一份已校验原始字节**在内存中提取并只解码一次，不再次调用 `git show`、不读取工作树/HEAD 覆盖；若任何环节失败或重试，禁止复用原尝试编号。
   4. 尝试登记顺序：锁定 Git 对象预检通过 → 全新随机编号 → 独占创建本地记录（`open(..., "x")`/`CreateNew` 语义；失败即停止且不触碰既有文件）→ 临执行复核 STOP/信箱 → 一次用户在场 UAC → 等待同一进程。已登记后任何失败/取消/不确定均保留记录且不复用编号。
 
-## 3. 未纳入/未验证条件
+## 3. 信箱暂停检查适配与登记编号交接方案（R-004-55 补充）
+
+- **通用信箱行为保持不变**：`tools/mailbox.py` 的 `git`/`read` 仅增加可选 `root=None` 关键字参数（默认仍为项目 `ROOT`），`check`/`ack`/`wait` 行为与输出保持原样；专用检查复用其 Git 命令封装与信箱文件路径常量，不调用、也不把通用检查退出码/`None`/无新指令当作许可。
+- **专用检查**：`mailbox_clearance_check(repo_dir, expected_request, expected_sequence, expected_instruction_sha256, *, timeout=20)` 与 `make_mailbox_stop_check(...)`：
+  1. 仅执行一次成功 `git fetch` 更新 `refs/remotes/origin/main`，记录该次远端 main 提交号，并只从该同一提交读取 `communication/STOP.md` 树项、`communication/STATUS.json` 与 `communication/TO_DEEPSEEK.md`；不做真实轮询。
+  2. 仅当以下全部成立时返回严格布尔 `False`（允许继续）：STOP 不存在；STATUS 为字典且 `request` 等于预期；`state == "active"`；`received` 为严格整数且等于本次预期已领序号；`holds` 字段存在且为严格空列表 `[]`；TO_DEEPSEEK 首行匹配 `# <序号> <请求号>` 且序号与请求号都精确等于预期；正文非空且 UTF-8 内容 SHA256 等于领取时版本摘要。任意条件不成立、解析异常、同步失败或超时均返回严格布尔 `True`（默认停止）。
+  3. **领取时版本摘要**：在本次指令 `check`/`ack` 领取后，记录该次同步提交中 `communication/TO_DEEPSEEK.md` 的 UTF-8 内容 SHA256（小写 64 位十六进制）与预期请求号/预期已领序号（领取后的计数器值，与指令头序号一致），供后续预检调用；不得使用猜测值或通用检查返回码。
+- **登记编号交接**：`run_parent_preflight` 单一流程为：预检单次读取校验成功 → 生成全新编号并独占登记 → 调用专用信箱 `stop_check`（只有严格 `False` 放行；任意真值、`None`/数字/空值/异常均停止且保留已登记记录）→ 调用无害模拟终点 `endpoint(candidate, attempt_id)`。终点收到的 `attempt_id` 就是同一次已登记编号，记录文件、未来规则名/命令构造等必须使用该参数，**不得重新调用 `new_attempt_id()`**；若后续阶段失败，记录保留且该编号不可复用。本批仍不生成或执行真实启动命令，终点仅是无害内存回调。
+- **测试隔离**：仅在临时本地 origin + 临时本地克隆 + 合成流程中验证正常/新增 STOP/同序号正文变化/旧指令/新指令/切换请求/非 active/hold/同步失败/超时/登记后暂停；绝不对当前真实信箱制造放行条件、不输出记录/正文/路径/凭据。
+
+## 4. 未纳入/未验证条件
 
 - 本草案未修改旧候选原件 `docs/firewall_v2_integration_candidate.md`、锁定文档或真实执行入口；未生成启动命令、未执行任何真实防火墙或 UAC 操作。
 - 临时仓库复现仅覆盖普通权限、无害文本与路径形态；真实提权启动、Windows 任务环境、双存储审计与网络隔离仍未验证。

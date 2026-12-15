@@ -21,16 +21,17 @@ class Stop(Exception):
     pass
 
 
-def git(*args, timeout=10):
+def git(*args, timeout=10, root=None):
     return subprocess.run(
-        ["git", *args], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        ["git", *args], cwd=ROOT if root is None else root,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         check=True, timeout=timeout,
         env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"},
     ).stdout.decode("utf-8")
 
 
-def read(commit, path):
-    return git("show", f"{commit}:{path}")
+def read(commit, path, root=None):
+    return git("show", f"{commit}:{path}", root=root)
 
 
 def inspect(request, cache=None):
