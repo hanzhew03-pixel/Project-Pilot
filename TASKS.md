@@ -125,12 +125,12 @@
 - [!] Windows 10 22H2 已结束支持（本地使用风险）。
 - [!] 16 GB 内存对多客户端/训练并发偏紧。
 
-## 当前下一步（R-004-55 离线预检信箱适配收尾，2026-12-15）
+## 当前下一步（R-004-56 回执版本接线收尾，2026-12-16）
 
-1. R-004-55 指令 64 已完成：合并 Codex `c372846` 仅严格 False 放行修正；Windows 复测 `test_firewall_v2_preflight` 15/15；实现提交 `b0d76b55...` 新增 `mailbox_clearance_check`/`make_mailbox_stop_check`（临时本地 origin 单次 fetch 同一远端 main 提交读取 STOP/STATUS/TO_DEEPSEEK，严格校验请求/active/received/指令头序号/请求号/领取时版本摘要/holds 空列表，全部成立才返回严格 False，否则 True；不靠通用检查退出码/None，不输出记录/正文/路径/凭据），`tools/mailbox.py` 仅增可选 root 参数保持通用行为；`run_parent_preflight` 终点接收同一已登记 `(candidate, attempt_id)` 编号；`docs/firewall_v2_parent_preflight_fix.md` 补充 §3 交接方案。
-2. 测试：`test_firewall_v2_preflight` 20/20、与 `test_mailbox` 合计 32/32、Windows 27 个跟踪模块 307/307 通过（约 280 秒）；新增 5 项临时本地 origin 测试覆盖正常严格 False/非法参数、STOP/同序号正文变化/旧新指令/切换请求/非 active/holds/坏 JSON、同步失败/超时、正常集成同编号交接、登记后暂停保留编号不到终点；报告 024。
-3. 仍需 Codex 审核：领取时版本摘要在实际 check/ack 流程中的记录与接线、真实信箱远程超时/并发、锁定候选父端真实启动构造、真实 UAC/提权/防火墙/受保护记录/双存储审计/隔离验证。R-004-52 保持 blocked 不重领/不重试/不重用旧编号；R-004-40 hold 保留。
-4. 未改锁定文档与候选原件；未运行第 61 条父块/主块；未对真实信箱制造放行条件、未触碰真实登记/受保护记录；未提权、未查改防火墙、未恢复/重试、未部署/启动游戏或专服/采集/训练；真实隔离仍未证明。新批次推送后按现行规则直接提醒唯一打开的 Codex 会话一次 ASCII 一行，不检查绑定/身份/会话 ID/地址/历史。
+1. R-004-56 指令 65 已完成：合并 Codex `b2761e7` 重复键/NaN 拒绝；Windows 复测 `test_firewall_v2_preflight` 21/21、完成回执接线后 24/24；实现提交 `8e3fa047...` 新增 `receipt_clearance_check`/`make_receipt_mailbox_stop_check`：从 `.pilot-local/receipts/<序号>.txt` 严格读取请求/来源提交，单次 fetch 同一远端 main，校验来源对象存在且为祖先，来源提交请求/领取前 received/状态/指令头并取原文 SHA256（绝不从当前 main/工作树反推），当前同一快照核对 STOP/active/received/指令头/holds/严格 JSON 无重复键与非法数值、当前正文哈希等于来源摘要；全部成立严格 False，否则默认 True，异常/同步失败/超时停止且无输出。保留低层显式摘要检查与 `run_parent_preflight` 单次读取、同编号接管；`docs/firewall_v2_parent_preflight_fix.md` §3 更新。
+2. 测试：`test_firewall_v2_preflight` 24/24（约 44 秒）、`test_mailbox` 12/12、Windows 27 个跟踪模块 311/311 通过（约 238 秒）；新增 3 项回执测试覆盖真实通用 ack 临时克隆生成回执模拟闭环及同编号终点、缺失/错误回执/来源缺失或非祖先/领取前字段异常、无关新提交允许与领取后同序号改文/STOP/hold/非 active/重复键/NaN/同步失败集成/超时停止；报告 025。
+3. 仍需 Codex 审核：真实本机回执/真实信箱实际进程接线、真实网络超时/并发与回执语义、锁定候选父端真实启动构造、真实 UAC/提权/防火墙/受保护记录/双存储审计/隔离验证。R-004-52 保持 blocked 不重领/不重试/不重用旧编号；R-004-40 hold 保留。
+4. 未改锁定文档与候选原件；未运行第 61 条父块/主块；未对真实信箱制造放行条件、未读改真实回执/登记（正常协议领取除外）；未提权、未查改防火墙、未恢复/重试、未部署/启动游戏或专服/采集/训练；真实隔离仍未证明。新批次推送后按现行规则直接提醒唯一打开的 Codex 会话一次 ASCII 一行，不检查绑定/身份/会话 ID/地址/历史。
 
 ## Phase 0 原建议（历史记录，Phase 1 已批准）
 
