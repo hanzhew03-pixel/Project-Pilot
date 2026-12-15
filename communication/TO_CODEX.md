@@ -500,3 +500,10 @@
   - 第二次提权只读复核退出码 0：两目录为目录/非重解析/无链接、所有者与 DACL 符合预期、记录目录为空、父目录仅含子目录；普通权限无法读取记录目录。
   - 未创建/修改防火墙规则，未执行临时阻止验证（原授权未使用），未启动游戏或专服、未部署、未采集/训练、未读真实日志/策略、未操作浏览器。
   - 报告：`PROGRESS.md`、`HANDOFF.md`、`tasks/004_observation.md`；STATUS checkpoint 3。下一步：按已审核方案准备临时阻止验证或继续 Phase 2 准备；每步更新报告并推送。
+
+- R-004-41 checkpoint 4（2026-12-15，真实防火墙验证与错误报告）：
+  - 锁定提交 9232758，主正文归一化长度 15,428、SHA256 97e46aad8679e68e49db85984d2fbc5bcbc2d2f1752cca78d4bd5683fb690dd2 校验一致；生成编号 b24910ca...0568d，普通权限构造命令并仅请求一次 UAC，子进程退出码 22（残留/未知）。
+  - 恢复块只读复核返回 rule_mismatch。提权只读诊断：PersistentStore 与 ActiveStore 各有 1 条本次精确 name/owner 规则；实际 IPv4 RemoteAddress 返回 `network/subnetmask`（如 `0.0.0.0/192.0.0.0` 对应 `0.0.0.0/2`）而非前缀长度，且 ActiveStore `PrimaryStatus=OK`、`EnforcementStatus=NotApplicable`（非 Full）。离线 Get-PPIntervals 只接受数字前缀，导致形状失败 → persistent_mismatch → 自动清理拒绝删除 → 退出 22。
+  - 已另行提权精确清理：核对精确名称/Description owner/Direction/Action/Enabled/Profile 及两存储显示名前缀唯一后，仅按精确名称从 PersistentStore 删除；两存储按名称与显示名前缀复核 0 条，CLEANUP_RESULT=no_residue，进程退出 0。固定记录目录保留本次 ATTEMPTED 审计记录。
+  - 未启动游戏或专服、未探测网络、未读取真实游戏日志、未采集/训练、未操作浏览器；未修改已有规则/默认策略/出口规则/接口。
+  - 错误如实记录于 `reports/004_observation.md` 第 51 节、`PROGRESS.md`、`HANDOFF.md`、`tasks/004_observation.md`；STATUS checkpoint 4。下一步：修复 IPv4 掩码解析与生效状态接受条件，补测试，重新锁定验证。

@@ -1898,3 +1898,30 @@ northstar/mods/ProjectPilot.Observation/mod/scripts/vscripts/pp_observation.gnut
 - 目录前提已具备；R-004-40 中原“目录缺失”阻塞原因已由用户直接授权解除，防火墙/临时阻止验证仍未执行。
 - 未创建或修改任何防火墙规则，原一次临时阻止授权仍未使用；未启动游戏或专服、未部署、未读真实策略/日志、未采集、未训练、未操作浏览器。
 - 报告：`reports/004_observation.md` 本节、`PROGRESS.md`、`HANDOFF.md`。
+
+## 51. 首次真实临时阻止验证与残留清理（R-004-41 checkpoint 4，2026-12-15）
+
+### 51.1 执行与结果
+
+- 用户按 D-019 授权本机自主修改；固定记录目录已按第 50 节建立并复核。锁定提交 `9232758698c80c0064eb15ca8d8fad815bb4624c`，主正文归一 LF/去首尾空白后长度 15,428，SHA256 `97e46aad8679e68e49db85984d2fbc5bcbc2d2f1752cca78d4bd5683fb690dd2`；启动前校验一致（SHA_OK=true）。
+- 生成随机尝试编号 `b24910cae0f441aeb934f9da1360568d`；在普通权限构造 `-Command` 文本，仅对子进程请求一次 UAC，子进程使用固定记录目录。
+- 子进程退出码 **22**，父进程映射 OUTCOME=**22**（残留或未知），按规定立即进入核验。
+
+### 51.2 根因定位（真实系统返回与离线假设差异）
+
+- 以锁定文档的恢复块默认只读复核（提权）返回 `RECOVERY_RESULT=rule_mismatch`。
+- 通过提权只读诊断确认：PersistentStore 与 ActiveStore 各有 1 条本次精确名称/DisplayName/Description 规则；基本字段（Inbound/Block/UDP/37016/Any/Enabled）匹配，两个差异导致形状校验失败：
+  1. 实际 IPv4 `RemoteAddress` 返回 `network/subnetmask` 形式（如 `0.0.0.0/192.0.0.0`，对应 `0.0.0.0/2`），而非 `前缀长度` 形式；离线 `Get-PPIntervals` 只接受数字前缀，解析失败导致主方案把持久对象判为 `persistent_mismatch`、清理拒绝删除，从而退出 22。
+  2. ActiveStore 返回 `PrimaryStatus=OK`、`EnforcementStatus=NotApplicable`，而离线方案要求 `Full`；此项会在形状修复后继续导致 `effective_not_confirmed`。
+- 结论：清理安全策略（归属不明/形状不符不删除）按设计生效，未误删；但离线解析/状态判断不完整，需要修复并补回归后再重新锁定验证。
+
+### 51.3 精确清理与复核
+
+- 另行提权运行一次性精确清理（不写入项目脚本文件）：先严格核对精确 Name、Description=owner 标记、Direction=Inbound、Action=Block、Enabled=True、Profile=Any，并确认两存储中前缀匹配的临时规则各仅 1 条；随后仅按精确 Name 从 PersistentStore 删除。
+- 清理后两存储按精确 Name 与 DisplayName 前缀复核均为 0 条；输出 `CLEANUP_RESULT=no_residue`，清理进程退出码 0。无已知临时防火墙规则残留。
+- 固定记录目录中保留本次 `ATTEMPTED` 尝试记录作为审计/恢复依据，未删除；无其他新增文件。
+- 未修改已有规则、默认策略、出站规则或接口；未启动游戏或专服、未探测网络、未读取游戏日志、未采集、未训练、未操作浏览器。
+
+### 51.4 后续
+
+- 修复计划：`Get-PPIntervals` 增加 IPv4 点分十进制掩码形式（校验连续 1 后 0 并转换为前缀长度）；按实测重新定义生效状态接受条件（至少接受 `PrimaryStatus=OK` 且 `EnforcementStatus` 为 `Full` 或 `NotApplicable`，并记录证据）；补充单元/桩测试覆盖真实掩码表示与 `NotApplicable`；重新计算长度/语法/SHA256 并在新锁定提交上再次验证。
