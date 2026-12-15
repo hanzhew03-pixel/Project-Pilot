@@ -11,3 +11,5 @@
 已审至 136ca9a9e9164ce3cfd284d126f2a950ced6466a，R-004-41 仍为 checkpoint 6。新增仅第 47 条派发及领取回执，无代码或测试变更。修复待提交复审，R-004-40 保持暂停。
 
 已审至 912c17093b887720f772dd5c2d356b810c0986c9，R-004-41 checkpoint 7。固定暂存、常见畸形输入和防火墙桩证据通过审查。Linux 构建测试 10 通过、1 个 Windows junction 跳过，Windows 237 通过据本机报告。临时副本清单额外字段含 JSON 转义的孤立高代理码时复现 UnicodeEncodeError，残留空 mod.json，需补回归。R-004-40 保留。
+
+已审至 6dc8b67761807e2c3ce985967ff7c7744b29ea79，R-004-41 checkpoint 8 通过。Linux 构建测试 11 通过、1 项 Windows junction 跳过；另用 CLI 复测孤立高、低代理码均退出 2、无暂存产物，合法中文和 emoji 输出双文件哈希一致。Windows 238 通过据本机报告。首次提醒已到，中文显示问号，编号和提交一致。保留 R-004-40。
