@@ -1,7 +1,7 @@
 {
   "request": "R-004-49",
-  "received": 57,
-  "state": "waiting",
+  "received": 58,
+  "state": "received",
   "checkpoint": 0,
   "holds": [
     "R-004-40"
