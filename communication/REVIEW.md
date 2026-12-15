@@ -21,3 +21,5 @@
 已审至 1511afdada05c22763b68b11a43c47e956ca3a80，R-004-42 checkpoint 1。报告 004 §53 退出 21 与锁定脚本中止且清理完成或无需清理的约定一致，未独立复核双存储。无法确定是否创建、具体原因或实际隔离。一次授权已用，保留 R-004-40 暂停和 R-004-42 阻塞。第 52 条仅派发独立离线任务。
 
 已审至 e09a442dfa010d188f73ea646784da7ac51ecae0，R-004-43 checkpoint 1。提醒已收到。Linux 10 通过、1 项 PowerShell 跳过，Windows 254 通过据本机报告。父侧分类原型需修正：CREATE_STARTED=True 与 port_in_use 或 attempt_record_failed 组合在退出 22 时可误判 cleanup_anomaly；非法退出码可回显任意对象。Out-File 默认可覆盖，不能据此认定独占新建。第 53 条仅离线补强，R-004-40 暂停不变。
+
+已审至 dabfa6fa171fbcb383cf7c9aaa7f074acdd6b605，R-004-44 checkpoint 1。阶段冲突、退出码脱敏通过，独占创建仅认可离线原型。原版 Linux 12 通过、1 项 PowerShell 跳过，Windows 256 通过据本机报告。额外复测 14 种阶段冲突及退出 90/91 均为 unknown。Codex 修复捕获路径中模板占位符被二次替换及 NUL 路径异常，补测后 Linux 14 通过、1 跳过。第 54 条仅无害桩复核，R-004-40 保留。

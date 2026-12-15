@@ -262,6 +262,8 @@ def review_result_bytes(data, expected_attempt_id, exit_code):
 def review_result_file(path, expected_attempt_id, exit_code):
     try:
         target = Path(path)
+        if "\x00" in str(target):
+            return _unknown("path_unsafe", exit_code)
     except (TypeError, ValueError, OSError):
         return _unknown("read_error", exit_code)
     try:
@@ -294,11 +296,11 @@ def build_exclusive_capture_wrapper(body, attempt_id, capture_path):
     if any(line == "'@" for line in body.splitlines()):
         raise ValueError("body conflicts with here-string")
     path_text = str(capture_path)
-    if "\r" in path_text or "\n" in path_text:
+    if any(ch in path_text for ch in "\r\n\x00"):
         raise ValueError("invalid capture path")
     escaped = path_text.replace("'", "''")
     inner = "& {\n" + body + "\n} -AttemptId '" + attempt_id + "'"
-    return """$ErrorActionPreference = 'Stop'
+    template = """$ErrorActionPreference = 'Stop'
 $stream = $null
 try {
     $stream = [IO.File]::Open('__PP_CAPTURE_PATH__', [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
@@ -332,5 +334,7 @@ __PP_INNER_BODY__
 } catch {
     try { if ($null -ne $stream) { $stream.Dispose() } } catch {}
     exit 91
-}""".replace("__PP_CAPTURE_PATH__", escaped).replace(
-        "__PP_INNER_BODY__", inner)
+}"""
+    # Substitute each template slot once, without scanning inserted data.
+    before, after = template.split("__PP_CAPTURE_PATH__")
+    return before + escaped + after.replace("__PP_INNER_BODY__", inner)

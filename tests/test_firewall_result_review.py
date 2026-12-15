@@ -360,6 +360,21 @@ class FirewallResultReviewTests(unittest.TestCase):
                 })
                 self.assertIsNone(result["fields"])
 
+    def test_capture_slots_are_not_reexpanded(self):
+        path = "test/__PP_INNER_BODY__/O'Brien/result.txt"
+        body = "Write-Output '__PP_CAPTURE_PATH__'"
+        wrapper = review.build_exclusive_capture_wrapper(body, ATTEMPT, path)
+        self.assertIn("::Open('test/__PP_INNER_BODY__/O''Brien/result.txt',", wrapper)
+        self.assertEqual(wrapper.count(body), 1)
+
+    def test_null_in_capture_path(self):
+        path = "test\x00demo"
+        result = review.review_result_file(path, ATTEMPT, 21)
+        self.assertEqual(result["classification"], "unknown")
+        self.assertIsNone(result["fields"])
+        with self.assertRaises(ValueError):
+            review.build_exclusive_capture_wrapper("exit 7", ATTEMPT, path)
+
     def test_bytes_and_file_boundaries(self):
         text = render(fields(CREATE_STARTED="True", PLAN_RESULT="ok",
                              PLAN_REASON="none", CLEANUP_STATUS="ok",
