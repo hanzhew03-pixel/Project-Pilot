@@ -44,8 +44,12 @@ def render(values):
 
 def compute_exit_from_state(state):
     """无害子端逻辑：仅从合成字段状态计算 v2 退出码，不接收预期退出码。"""
+    if (type(state) is not dict or set(state) != set(review.RESULT_FIELDS)
+            or any(type(value) is not str for value in state.values())):
+        return 22
     fields_text = render(state)
-    attempt_id = state.get("ATTEMPT_ID", ATTEMPT)
+    # Bind to the simulated launch, never to the submitted result itself.
+    attempt_id = ATTEMPT
     if review.review_result_text(fields_text, attempt_id, 20)[
         "classification"
     ] == "success":
@@ -62,9 +66,9 @@ def compute_exit_from_state(state):
 
 def decode_parent_phase_hint(launch_version, launch_result, exit_code):
     """父端纯函数：只读版本、启动/等待结果和退出码，返回阶段提示字符串。"""
-    if launch_version not in KNOWN_VERSIONS:
+    if type(launch_version) is not str or launch_version not in KNOWN_VERSIONS:
         return "unknown"
-    if launch_result != "completed":
+    if type(launch_result) is not str or launch_result != "completed":
         return "unknown"
     if type(exit_code) is not int:
         return "unknown"
@@ -272,6 +276,29 @@ class FirewallV2EndToEndTests(unittest.TestCase):
                 )
                 self.assertEqual(hint, "unknown")
                 json.dumps(hint)
+
+    def test_stale_or_malformed_state_cannot_report_success(self):
+        stale = "a" * 32
+        cases = [
+            dict(SUCCESS, ATTEMPT_ID=stale, RULE_NAME=review.RULE_PREFIX + stale),
+            dict(SUCCESS, EXTRA="unexpected"),
+            {k: v for k, v in SUCCESS.items() if k != "RESIDUE"},
+            dict(SUCCESS, CREATE_STARTED=True),
+            None,
+        ]
+        for state in cases:
+            child = run_state_child(state)
+            self.assertEqual(child.returncode, 22)
+            self.assertEqual((child.stdout, child.stderr), ("", ""))
+            self.assertEqual(
+                decode_parent_phase_hint(V2_CONTEXT, "completed", child.returncode),
+                "cleanup_or_unknown",
+            )
+
+    def test_unhashable_launch_metadata_is_unknown(self):
+        for value in ([], {}):
+            self.assertEqual(decode_parent_phase_hint(value, "completed", 20), "unknown")
+            self.assertEqual(decode_parent_phase_hint(V2_CONTEXT, value, 20), "unknown")
 
     def test_decoder_signature_and_no_side_channel(self):
         signature = inspect.signature(decode_parent_phase_hint)
