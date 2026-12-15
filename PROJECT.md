@@ -26,7 +26,7 @@
 - 在本阶段安装任何软件或修改系统。
 - 训练大型模型或下载大型数据集（当前硬件与阶段均不适合）。
 
-## 3. 当前环境（2026-12-14 只读检查）
+## 3. 当前环境（2026-12-15 更新；初始只读检查见 `reports/001_environment.md`）
 
 | 项目 | 结果 |
 |---|---|
@@ -35,16 +35,16 @@
 | 内存 | 15.95 GiB（2 × 8 GB，2667 MT/s） |
 | GPU | AMD Radeon RX 6800，16 GB 显存 |
 | GPU 驱动 | 32.0.21045.29003（版本号与 Adrenalin 26.11.2 的 RDNA1/2 分支一致） |
-| 系统盘 C: | 237.79 GB，剩余 51.39 GB |
-| 数据盘 D: | 931.51 GB，剩余 663.31 GB |
+| 系统盘 C: | 237.79 GB，剩余 51.39 GB（初始检查值） |
+| 数据盘 D: | 931.51 GB，剩余 663.31 GB（初始检查值） |
 | Python | 3.11.9（用户目录安装），pip 24.0 |
-| Git | 未检测到 |
+| Git | 已安装 Git for Windows 2.56.1（含 Git Credential Manager 3.1.0），见 `reports/002_git_sync.md` |
 | Visual Studio Build Tools | 未检测到（仅有 VS Code） |
 | Steam | `D:\steam` |
-| Titanfall 2 | **未完成安装**；存在 2023 年的旧版 Northstar v1.15.3 残留 |
-| Northstar | **未安装当前版本**；残留文件约 0.14 GB |
+| Titanfall 2 | 已通过 Steam 安装（Phase 1 验证） |
+| Northstar | v1.31.16 已安装，安装后 832/832 文件校验一致（见 `reports/003_northstar.md`） |
 
-详细证据见 `reports/001_environment.md`。
+> 说明：初始环境调查保留在 `reports/001_environment.md`；安装与验证结果见 `reports/003_northstar.md`。
 
 ## 4. 当前技术理解（Phase 0 结论）
 
@@ -70,7 +70,7 @@
 
 > 以上技术结论的逐条来源、证据等级和未知事项，见 `reports/001_northstar_research.md` 与 `reports/001_amd_research.md`；本机事实见 `reports/001_environment.md`。
 
-## 5. 推荐技术路线（待审核）
+## 5. 推荐技术路线（Phase 1 已采用；Phase 3 方向仍待用户确认）
 
 ### 5.1 训练环境
 
@@ -110,26 +110,26 @@
 
 ## 7. 成功标准（阶段性）
 
-### Phase 0（当前）
+### Phase 0（已完成）
 
 - 目录与文档建立。
 - 环境事实清楚，风险与未知项明确。
 - Northstar 关键问题有来源、有结论、有不确定性标注。
 - AMD ML 兼容性结论不夸大、不虚构。
 
-### Phase 1
+### Phase 1（已完成，Go `9d43262`）
 
 - 游戏与 Northstar 稳定安装，本地服务器可启动。
 - `mp_angel_city` 可加载，客户端可连接。
 - 无头/软件渲染服务器可运行并记录资源占用。
 
-### Phase 2
+### Phase 2（已获批准，进行中）
 
 - 可稳定采集铁驭运动状态（位置、速度、朝向、地面/墙跑/蹲下/输入）。
 - 可重复重置实验（至少地图重载级别）。
 - 明确动作接口的可行路径（Squirrel 或 C++ 插件）。
 
-### Phase 3+
+### Phase 3+（未开始）
 
 - 训练出可复现的移动基线策略。
 - 在天使城完成指定路线/技能的成功率评估。

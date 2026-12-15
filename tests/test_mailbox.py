@@ -7,6 +7,8 @@ from unittest.mock import patch
 
 from tools import mailbox as box
 
+CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
 
 class MailboxTests(unittest.TestCase):
     def setUp(self):
@@ -26,7 +28,8 @@ class MailboxTests(unittest.TestCase):
     def run_git(self, *args, cwd=None):
         subprocess.run(["git", "-c", "user.name=Test", "-c",
                         "user.email=test@example.invalid", *args],
-                       cwd=cwd or self.remote, check=True, capture_output=True)
+                       cwd=cwd or self.remote, check=True, capture_output=True,
+                       creationflags=CREATE_NO_WINDOW)
 
     def publish(self, body="# 1 T-1\nread only", received=0, request="T-1"):
         (self.remote / box.STATUS).write_text(json.dumps(

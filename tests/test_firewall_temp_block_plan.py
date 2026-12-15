@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "firewall_temp_block_plan.md"
 SIM = ROOT / "tests" / "firewall_temp_block_sim.py"
 POWERSHELL = shutil.which("powershell") or shutil.which("pwsh")
+CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 requires_powershell = unittest.skipUnless(
     POWERSHELL, "PowerShell runtime unavailable"
 )
@@ -37,6 +38,7 @@ def run_powershell(script):
     return subprocess.run(
         [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", script],
         capture_output=True, text=True, timeout=60,
+        creationflags=CREATE_NO_WINDOW,
     )
 
 
@@ -62,6 +64,7 @@ class FirewallTempBlockPlanTests(unittest.TestCase):
                      "if($e.Count -gt 0){$e|ForEach-Object{$_.Message};exit 1};"
                      "'SYNTAX_OK'"],
                     capture_output=True, text=True, timeout=60, env=env,
+                    creationflags=CREATE_NO_WINDOW,
                 )
                 self.assertEqual(
                     result.returncode, 0, result.stdout + result.stderr

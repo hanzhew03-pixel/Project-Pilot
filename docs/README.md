@@ -19,6 +19,9 @@
 - [`../reports/001_amd_research.md`](../reports/001_amd_research.md)：AMD RX 6800 的 ML 环境兼容性。
 - [`../reports/001_summary.md`](../reports/001_summary.md)：给架构审核 AI 的汇总。
 - [`../reports/002_git_sync.md`](../reports/002_git_sync.md)：GitHub 同步机制与首次推送记录。
+- [`../reports/003_northstar.md`](../reports/003_northstar.md)：Northstar 安装、天使城本地专服与客户端验证（Phase 1）。
+- [`../reports/004_observation.md`](../reports/004_observation.md)：任务 004 观测验证、离线工具与隔离/防火墙方案记录。
+- [`../reports/005_handoff.md`](../reports/005_handoff.md)：2026-12-15 Codex 不可用后的独立推进交接说明。
 
 ## 后续建议新增
 

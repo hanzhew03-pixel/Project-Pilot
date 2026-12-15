@@ -653,3 +653,13 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 ## 2026-12-15 — D-018 连续实施与并行审查
 
 用户调整分工。main 5640788 仅见第 44 条暂停登记，尚未见独立推进的本地成果。R-004-40 目录授权阻塞保留，另开 R-004-41 对账与离线验证。新增 active、批次、紧急暂停检查和审查记录。Linux 216 项中 198 通过，18 跳过，Windows 待核对。
+
+## 2026-12-15 — R-004-41 指令 45 checkpoint 1：同步对账与本机成果
+
+- 拉取远端 `28f9cf1`（D-018 连续实施协议、指令 45），读取新版 `AGENTS.md`、`communication/README.md`、`REVIEW.md`、`STATUS.json`、`TO_DEEPSEEK.md`；本地未提交改动先备份到 `.pilot-local/pre-sync-20261215/`，旧快照在 `.pilot-local/handoff-20261215/`。
+- 运行 `python tools/mailbox.py check R-004-41` 并 `ack R-004-41 28f9cf122bb42ff6512604ab2c457caeefde22ed`；回执提交 `c339b0b` 已推送并核实远端一致。GitHub 偶发连接重置/超时，经重试成功。
+- 保留并整理本地成果：新增 `reports/005_handoff.md`；更正 `PROJECT.md`（环境/阶段）、`ROADMAP.md`、`TASKS.md`、`HANDOFF.md`、`docs/README.md`；保留未跟踪本机绑定文件不提交。
+- 错误与修复记录：此前在桌面运行全量测试时，防火墙 PowerShell 测试与 git 子进程未隐藏窗口，桌面反复弹出黑色控制台窗口；发现后立即终止后台测试。已为 4 个防火墙测试文件及 `test_mailbox.py` 的 `subprocess.run` 增加 `CREATE_NO_WINDOW`（非 Windows 回退 0），PS 父子链测试中的 `Start-Process` 增加 `-WindowStyle Hidden`。
+- 测试：修复后定向 4 个模块 44 项通过；同步后 Windows 17 个跟踪模块 **216/216 通过**（约 131 秒，含新版信箱 active/ack/STOP/不 wait 回归），不再弹窗。旧基线 213/221 与 216 的差异来自新增 3 项信箱测试；本轮未单独重跑 discover。
+- 本地事实对账：临时阻止方案从未执行，没有创建任何临时防火墙规则，无已知残留；原一次授权未使用；未创建目录、改权限、操作防火墙、部署、启动游戏或专服、采集、训练或操作浏览器。目录/防火墙支线继续由 R-004-40 保留阻塞。
+- 下一步：按指令 45 继续 P2-06 / P2-08 离线验证（缺失与零、跨端混入、时序与异常输入），修可复现缺陷并补回归，完成后 checkpoint 2。

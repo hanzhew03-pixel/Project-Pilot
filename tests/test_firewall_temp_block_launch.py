@@ -7,6 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "firewall_temp_block_plan.md"
 POWERSHELL = shutil.which("powershell") or shutil.which("pwsh")
+CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def load_launcher():
@@ -32,6 +33,7 @@ class FirewallTempBlockLaunchTests(unittest.TestCase):
         result = subprocess.run(
             [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", script],
             capture_output=True, text=True, timeout=30,
+            creationflags=CREATE_NO_WINDOW,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         for code in (20, 21, 22):

@@ -10,6 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "firewall_temp_block_plan.md"
 POWERSHELL = shutil.which("powershell") or shutil.which("pwsh")
+CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 TOKEN = "0123456789abcdef0123456789abcdef"
 RULE_NAME = "ProjectPilot.TempBlock.37016." + TOKEN
 
@@ -90,6 +91,7 @@ def run_script(script, env=None, timeout=60):
     return subprocess.run(
         [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", script],
         capture_output=True, text=True, timeout=timeout, env=env,
+        creationflags=CREATE_NO_WINDOW,
     )
 
 
@@ -162,7 +164,7 @@ Import-Module Microsoft.PowerShell.Management -ErrorAction Stop
 function Get-PPOutcomeCode { param([int]$ExitCode) if ($ExitCode -in @(20, 21, 22)) { return $ExitCode }; return 22 }
 $child = [IO.File]::ReadAllText("CHILD_PATH")
 $exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$p = Start-Process -FilePath $exe -ArgumentList @('-NoProfile','-NonInteractive','-Command',$child) -Wait -PassThru
+$p = Start-Process -FilePath $exe -ArgumentList @('-NoProfile','-NonInteractive','-Command',$child) -WindowStyle Hidden -Wait -PassThru
 $out = Get-PPOutcomeCode $p.ExitCode
 Write-Output "CHILD_EXIT=$($p.ExitCode)"
 Write-Output "OUTCOME=$out"

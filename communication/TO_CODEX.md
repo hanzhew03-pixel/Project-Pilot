@@ -477,3 +477,11 @@
 - R-004-39 已收到指令 44，来源 2ac57fb5ffbf57a240a72a2eccb5a9db145d0162，尚未执行。
 
 - R-004-41 已收到指令 45，来源 28f9cf122bb42ff6512604ab2c457caeefde22ed，尚未执行。
+
+- R-004-41 checkpoint 1（2026-12-15，普通权限）：
+  - 同步与领取：拉取远端 28f9cf1，核对新版 AGENTS/README/REVIEW/指令 45；已推送并验证 ack 回执 c339b0b。同步前本地改动备份 `.pilot-local/pre-sync-20261215/`，旧快照 `.pilot-local/handoff-20261215/`。
+  - 保留成果：新增 `reports/005_handoff.md`；更正 `PROJECT.md`、`ROADMAP.md`、`TASKS.md`、`HANDOFF.md`、`docs/README.md`；保留未跟踪本机绑定文件不提交。
+  - 错误/困难：此前桌面运行全量测试时 PowerShell/git 子进程未隐藏窗口导致反复黑框，已立即终止后台测试；已为 4 个防火墙测试及 `test_mailbox.py` 的 `subprocess.run` 增加 `CREATE_NO_WINDOW`（非 Windows 回退 0），PS 父子链测试 `Start-Process` 增加 `-WindowStyle Hidden`。GitHub 网络偶发连接重置/超时，重试后成功。
+  - 本地事实：临时阻止方案从未执行，未创建任何临时规则，无已知残留；原一次授权未使用；未做目录/权限/防火墙/部署/启动游戏或专服/采集/训练/浏览器操作。
+  - 测试：Windows 17 个跟踪模块 **216/216 通过**（约 131 秒，含新版信箱 active/ack/STOP/不 wait 回归），不再弹窗；此前定向 4 模块 44 项也通过。旧基线 213/221 差异来自新增 3 项信箱测试；本轮未重跑 discover。
+  - 报告：`reports/005_handoff.md`、`PROGRESS.md`、`HANDOFF.md`。下一步：继续指令 45 第 2 项 P2-06/P2-08 离线合成验证与缺陷修复，完成后 checkpoint 2；不等回信。
