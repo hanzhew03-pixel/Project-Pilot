@@ -80,18 +80,58 @@ class ObservationQualityTests(unittest.TestCase):
         self.assertEqual(report["jump_pressed_true_samples"], 0)
 
     def test_unreliable_mixed_precision_interval_rejected(self):
+        cases = (
+            (9007199254740992.0, 9007199254740993),
+            (9007199254740992.0, 9007199254740995),
+        )
+        for first, second in cases:
+            lines = [
+                sample(0, time_s=first),
+                sample(1, time_s=second),
+            ]
+            for function in (summarize_quality, check):
+                with self.subTest(
+                    function=function.__name__, second=second
+                ):
+                    with self.assertRaisesRegex(
+                        ValueError, "时间间隔无法可靠表示"
+                    ) as context:
+                        function(lines)
+                    self.assertNotIn(str(first), str(context.exception))
+                    self.assertNotIn(str(int(second)), str(context.exception))
+
+    def test_exact_mixed_precision_interval_allowed(self):
         lines = [
             sample(0, time_s=9007199254740992.0),
-            sample(1, time_s=9007199254740993),
+            sample(1, time_s=9007199254740994),
         ]
-        for function in (summarize_quality, check):
-            with self.subTest(function=function.__name__):
-                with self.assertRaisesRegex(
-                    ValueError, "时间间隔无法可靠表示"
-                ) as context:
-                    function(lines)
-                self.assertNotIn("9007199254740992", str(context.exception))
-                self.assertNotIn("9007199254740993", str(context.exception))
+        report = summarize_quality(lines)
+        self.assertEqual(report["time_delta_s"]["min"], 2.0)
+        self.assertEqual(check(lines)["duration_s"], 2.0)
+
+    def test_zero_is_not_missing(self):
+        lines = [
+            sample(
+                0, grounded=True, wall_running=False,
+                jump_pressed=False, forward=0, right=-0.0,
+            ),
+            sample(
+                1, grounded=None, wall_running=None,
+                jump_pressed=None, forward=None, right=0,
+            ),
+        ]
+        report = summarize_quality(lines)
+        self.assertEqual(
+            report["longest_missing"],
+            {
+                "grounded": 1,
+                "wall_running": 1,
+                "jump_pressed": 1,
+                "forward": 1,
+                "right": 0,
+            },
+        )
+        self.assertEqual(report["jump_pressed_true_samples"], 0)
 
     def test_large_integer_interval_is_representable(self):
         lines = [

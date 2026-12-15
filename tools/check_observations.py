@@ -21,6 +21,20 @@ def unique(pairs):
     return result
 
 
+def mixed_precision_unreliable(a, b):
+    """整数与浮点混用时，整数无法被浮点精确表示则差值不可靠。"""
+    if not ((type(a) is int and type(b) is float)
+            or (type(a) is float and type(b) is int)):
+        return False
+    try:
+        for value in (a, b):
+            if type(value) is int and float(value) != value:
+                return True
+    except OverflowError:
+        return True
+    return False
+
+
 def parse(line):
     try:
         row = json.loads(line, object_pairs_hook=unique)
@@ -66,6 +80,12 @@ def iter_validated(lines):
                 raise ValueError(f"第 {index + 1} 行：混入其他会话或采样端")
             if row["time_s"] <= previous["time_s"]:
                 raise ValueError(f"第 {index + 1} 行：游戏时间倒退或重复")
+            if mixed_precision_unreliable(
+                row["time_s"], previous["time_s"]
+            ):
+                raise ValueError(
+                    f"第 {index + 1} 行：时间间隔无法可靠表示"
+                )
             delta = row["time_s"] - previous["time_s"]
             if not math.isfinite(delta) or delta <= 0:
                 raise ValueError(
@@ -76,6 +96,8 @@ def iter_validated(lines):
 
 
 def validated_span(first, last):
+    if mixed_precision_unreliable(last["time_s"], first["time_s"]):
+        raise ValueError("时间跨度无法可靠表示")
     span = last["time_s"] - first["time_s"]
     if not math.isfinite(span) or span <= 0:
         raise ValueError("时间跨度无法可靠表示")

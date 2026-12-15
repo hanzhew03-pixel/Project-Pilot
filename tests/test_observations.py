@@ -1,7 +1,12 @@
+import contextlib
+import io
 import json
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
-from tools.check_observations import check, validated_span
+from tools.check_observations import check, main as check_main, validated_span
 
 
 def sample(i, **changes):
@@ -60,3 +65,85 @@ class ObservationTests(unittest.TestCase):
             sample(1, time_s=9007199254740994),
         ])
         self.assertEqual(report["duration_s"], 2)
+
+    def test_mixed_precision_unrepresentable_positive_interval_rejected(self):
+        lines = [
+            sample(0, time_s=9007199254740992.0),
+            sample(1, time_s=9007199254740995),
+        ]
+        with self.assertRaisesRegex(ValueError, "时间间隔无法可靠表示"):
+            check(lines)
+        with self.assertRaisesRegex(ValueError, "时间跨度无法可靠表示"):
+            validated_span(
+                {"time_s": 9007199254740992.0},
+                {"time_s": 9007199254740995},
+            )
+
+    def test_exact_mixed_precision_interval_allowed(self):
+        report = check([
+            sample(0, time_s=9007199254740992.0),
+            sample(1, time_s=9007199254740994),
+        ])
+        self.assertEqual(report["duration_s"], 2.0)
+
+    def run_cli(self, content=None, *, args=None, binary=False):
+        with tempfile.TemporaryDirectory() as folder:
+            if content is not None:
+                path = Path(folder) / "observations.jsonl"
+                if binary:
+                    path.write_bytes(content)
+                else:
+                    path.write_text(content, encoding="utf-8")
+                argv = ["check_observations.py", str(path)]
+            else:
+                argv = args
+            output = io.StringIO()
+            with patch("sys.argv", argv), contextlib.redirect_stdout(output):
+                code = check_main()
+            return code, output.getvalue()
+
+    def test_cli_valid_bom_crlf_and_summary_only(self):
+        content = (
+            "\ufeff"
+            + sample(0, session="secret-session", position=[9, 8, 7])
+            + "\r\n"
+            + sample(1, session="secret-session", grounded=True)
+            + "\r\n"
+        ).encode("utf-8")
+        code, output = self.run_cli(content, binary=True)
+        self.assertEqual(code, 0)
+        summary = json.loads(output.strip())
+        self.assertEqual(summary["samples"], 2)
+        self.assertEqual(summary["source"], "server")
+        self.assertEqual(summary["landing_candidates"], 1)
+        self.assertNotIn("secret-session", output)
+        self.assertNotIn("[9, 8, 7]", output)
+
+    def test_cli_exit_codes_and_fixed_errors(self):
+        cases = (
+            ("one_sample", sample(0), False, 1, "至少需要两条样本"),
+            (
+                "format",
+                sample(0) + "\n" + sample(1, session="other") + "\n",
+                False,
+                1,
+                "混入其他会话或采样端",
+            ),
+            ("invalid_utf8", b"\xff\xfe\x00", True, 2, "无法读取 UTF-8 文件"),
+        )
+        for name, content, binary, expected, marker in cases:
+            with self.subTest(name=name):
+                code, output = self.run_cli(content, binary=binary)
+                self.assertEqual(code, expected)
+                self.assertIn(marker, output)
+                self.assertNotIn("other", output)
+
+    def test_cli_missing_file_and_arguments(self):
+        code, output = self.run_cli(
+            args=["check_observations.py", "missing-file.jsonl"]
+        )
+        self.assertEqual(code, 2)
+        self.assertEqual(output.strip(), "无法读取 UTF-8 文件")
+        with self.assertRaises(SystemExit) as context:
+            self.run_cli(args=["check_observations.py"])
+        self.assertEqual(context.exception.code, 2)
