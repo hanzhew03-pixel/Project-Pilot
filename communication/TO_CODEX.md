@@ -670,4 +670,11 @@
   - 测试：`tests/test_firewall_v2_preflight.py` **8/8 通过**（真实仓库 + CLI 脱敏、Git 非零/OSError/缺对象、截断/乱码/BOM/哈希不符/块数/块哈希、临时仓库工作树篡改仍读锁定对象、错误对象 hash_mismatch、临时目录虚构编号登记顺序/失败不复用/独占失败不覆盖、四类路径旧逻辑对照与新预检全通过）；Windows 全套 27 个跟踪模块 **295/295 通过**（约 259 秒，无弹窗）。新增 `docs/firewall_v2_parent_preflight_fix.md` 最小父端修正差异草案（参数列表 cwd、单次严格 UTF-8 解码、避免二次解码及校验后换源、登记顺序与失败不复用）；新增报告 022。
   - 未提权、未查询/修改真实防火墙、未读取受保护记录、未恢复/重试/部署/启动游戏或专服/采集/训练；R-004-40 hold 保留；R-004-52 保持 blocked；后续真实验证待重新审查与用户授权。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则直接提醒唯一 Codex 会话。
 
-- R-004-54 已收到指令 63，来源 c362f00a3d5a01bcb63cd3b84a6b37b263e4306e，尚未执行。
+- R-004-54 已收到指令 63，来源 c362f00a3d5a01bcb63cd3b84a6b37b263e4306e，回执 4b981da，已转 active 执行。
+
+- R-004-54 checkpoint 1（2026-12-15，普通权限父端预检单次读取接入版本）：
+  - 已合并 Codex `c362f00` 登记修正（尝试编号/锁定提交冲突、编码失败不建空文件、`xb` 写/flush/fsync、同步失败预留编号测试）；Windows 实际仓库复测更新后的 `test_firewall_v2_preflight` 10/10 通过，本次接入修改后 **14/14 通过**（约 5 秒）。
+  - 实现提交 `8c06797b18e783b22ba7a76e4d7fa8dd9c17b01b`；文件摘要：工具 9507 字节 SHA256 `d5ccbbbdd894ce1a074106437e6c630f796b22a260ab76b9ce8fd5ca9e88ce02`，测试 33994 字节 `6ed54c8fe25364c0d071b462f196fc0221694748164db06f376e1ec64bfec64e`。
+  - 工具变更：冻结 `_VerifiedBlock`/`_VerifiedCandidate` 不可变内容（raw bytes、块 tuple、无正文 repr）由单次 `_load_verified_candidate` 读取校验构造；公开 `verify_locked_candidate`/CLI 仍只输出固定状态与长度/摘要；新增 `run_parent_preflight(repo_dir, attempts_dir, endpoint, *, stop_check, attempt_id_factory=None)`：单次 Git 读取校验→预检失败不生成编号/不登记/不检查 STOP/不调用终点→成功生成新编号并独占登记绑定身份→登记失败返回状态且不到终点→STOP 真/异常返回 stopped 保留记录不到终点→无害内存 `endpoint(candidate)` 接收同一不可变对象，异常返回 endpoint_failed 保留记录且同编号复用被拒；成功只返回固定状态 `preflight_endpoint_reached` 与摘要；不生成真实启动命令、不传递或执行脚本、不调用 PowerShell/UAC。
+  - 新增 4 项集成测试覆盖：仅 1 次 Git 调用且验证后修改临时工作树/模拟下一次 Git 不同内容不换源、不可变同源；预检失败无编号生成/无登记/无 STOP/终点；重复编号哨兵不变、STOP 真/异常保留记录、缺失目录 write_failed 不建目录、fsync 失败编号保留且复用 already_exists、终点异常保留记录禁止复用；四类路径（含 Windows 中文）旧逻辑对照与新预检/接入流程全部通过；真实仓库 CLI 输出仍无路径/正文/stderr。Windows 全套跟踪 27 个模块 **301/301 通过**（约 182 秒，无弹窗）。报告 023。
+  - 仅离线工具/测试/文档；未改锁定候选或锁定文档，未运行第 61 条父块或主块，未重用旧编号，未触碰真实登记或受保护记录；未提权、未查改防火墙、未恢复/重试、未部署/启动游戏或专服/采集/训练；R-004-52 保持 blocked，R-004-40 hold 保留；等待 Codex 审核真实父端接入、STOP/信箱回调与后续真实验证审查。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则直接向唯一 Codex 会话发送一次 ASCII 提醒。

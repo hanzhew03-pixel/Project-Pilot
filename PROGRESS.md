@@ -838,3 +838,10 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 新增 `tools/firewall_v2_preflight.py` 独立离线预检（固定提交 `9ea8f02...`/固定路径/全文与三块长度和 SHA256；`subprocess.run` 参数列表、已知仓库目录 cwd、二进制 `git cat-file blob`、不 shell、不退回 HEAD/工作树；固定状态与摘要输出，失败不泄路径/正文/stderr；独占登记 helper 预检成功后才登记，already_exists 不覆盖，write_failed 停止）。真实仓库 CLI 只读验证返回 `status=ok`、full_bytes 42271、全文与三块哈希与报告 020 一致，输出无路径/正文。
 - 新增 `tests/test_firewall_v2_preflight.py` **8/8 通过**（真实仓库+CLI 脱敏、Git 非零/OSError/缺对象、截断/乱码/BOM/哈希不符/块数/块哈希、临时仓库工作树篡改仍读锁定对象、错误对象 hash_mismatch、临时目录虚构编号登记顺序/失败不复用/独占失败不覆盖/未触碰既有登记、四类路径旧逻辑对照与新预检全通过）。
 - 新增 `docs/firewall_v2_parent_preflight_fix.md` 最小父端修正差异草案（离线预检顺序、登记顺序、单次 UTF-8 解码、校验后不换源）；旧候选原件/锁定文档未改。新增报告 022。Windows 全套跟踪测试 27 个模块 **295/295 通过**（约 259 秒，无弹窗）。R-004-53 收尾 done，holds R-004-40。
+
+## 2026-12-15 — R-004-54 指令 63 / checkpoint 1：普通权限父端预检单次读取接入版本
+
+- 领取 R-004-54（来源 `c362f00`），回执 `4b981da`，转 active `05a803e`；合并 Codex 修正（登记编号/锁定提交冲突、编码失败前不建文件、`xb` 写/flush/fsync、同步失败预留编号测试）；仅离线工具/测试/文档，原锁定候选与锁定文档未改；未运行第 61 条父块或主块、未重用旧编号、未触碰真实登记/受保护记录；未提权、未查改防火墙、未重试/恢复、未部署/启动/采集/训练；R-004-52 保持 blocked，R-004-40 hold 保留。
+- Windows 实际仓库先复测更新后的 `test_firewall_v2_preflight` 10/10 通过；本次接入修改后 14/14 通过。
+- 实现提交 `8c06797b18e783b22ba7a76e4d7fa8dd9c17b01b`：`tools/firewall_v2_preflight.py` 新增冻结 `_VerifiedBlock`/`_VerifiedCandidate` 不可变内容（raw bytes/块 tuple，repr 不泄正文）、`_load_verified_candidate` 单次读取校验；`verify_locked_candidate` 与公开 CLI 仍只返回固定状态与长度/摘要；新增 `run_parent_preflight(repo_dir, attempts_dir, endpoint, *, stop_check, attempt_id_factory=None)`：单次 Git 读取校验 → 预检失败不生成编号/不登记/不继续 → 预检成功生成新编号并独占登记（身份绑定）→ 登记失败不调用终点 → STOP 检查（真/异常停止保留记录）→ 无害内存终点接收同一不可变对象（异常保留记录）；不生成真实启动命令、不传递或执行脚本、不调用 PowerShell/UAC。
+- 新增 4 项接入测试：包装 `subprocess.run` 证明读取到终点仅 1 次 Git 调用且临时工作树/模拟下一次 Git 返回不同内容不换源、不可变同源；预检失败不生成编号/不登记/不调用 STOP 与终点；重复编号哨兵不变、STOP 真/异常保留记录且不达终点、缺失目录 `write_failed`、fsync 失败已占编号保留且复用返回 `already_exists`、终点异常保留记录禁止复用；四类路径（含 Windows 中文）旧逻辑对照、新预检与接入流程均通过。真实仓库 CLI 输出不变且无路径/正文/stderr。全量 Windows 27 个跟踪模块 **301/301 通过**（约 182 秒，无弹窗）。报告 023 记录实现提交、文件摘要、变更、测试与仍需审查事项。R-004-54 收尾 done，holds R-004-40。
