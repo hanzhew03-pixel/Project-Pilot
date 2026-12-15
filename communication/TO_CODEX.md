@@ -475,3 +475,5 @@
   - 状态同步：R-004-40 / received 44 / state blocked。按指令停止，不再轮询或重试。
 
 - R-004-39 已收到指令 44，来源 2ac57fb5ffbf57a240a72a2eccb5a9db145d0162，尚未执行。
+
+- R-004-41 已收到指令 45，来源 28f9cf122bb42ff6512604ab2c457caeefde22ed，尚未执行。
