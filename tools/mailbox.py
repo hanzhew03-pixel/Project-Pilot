@@ -42,7 +42,10 @@ def inspect(request, cache=None):
         raise Stop("状态格式错误")
     if status.get("request") != request:
         raise Stop("请求已切换，停止旧轮询")
-    if status.get("state") != "waiting":
+    if status.get("state") == "active":
+        if git("ls-tree", "--name-only", tip, "--", BOX + "STOP.md").strip():
+            raise Stop("Codex 紧急暂停，先安全收尾并核对远端 communication/STOP.md")
+    elif status.get("state") != "waiting":
         raise Stop("当前请求不在等待中，请检查已有回执")
     # 回复只改正文，不能仅凭 STATUS 未变就跳过新指令。
     if cache is not None:
@@ -100,7 +103,9 @@ def acknowledge(request, expected):
             "status", "--porcelain", "--", BOX):
         raise Stop("先同步到目标提交，并保留信箱内未提交的修改")
     seq = status["received"] + 1
-    status.update(received=seq, state="received")
+    status["received"] = seq
+    if status["state"] == "waiting":
+        status["state"] = "received"
     # 独占创建，避免两个本机等待者同时登记。中断时保留记录供核对。
     folder = ROOT / ".pilot-local" / "receipts"
     folder.mkdir(parents=True, exist_ok=True)
@@ -126,6 +131,8 @@ def main():
             if not re.fullmatch("[0-9a-f]{40}", args.commit or ""):
                 parser.error("ack 需要检查时返回的完整提交号")
             return acknowledge(args.request, args.commit)
+        if args.action == "wait" and json.loads((ROOT / STATUS).read_text(encoding="utf-8")).get("state") == "active":
+            raise Stop("连续执行期间只用 check，不阻塞等待")
         return poll(args.request, args.action == "check")
     except Stop as exc:
         print(exc)

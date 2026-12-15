@@ -86,13 +86,7 @@ Project Pilot 是一个**本地私人实验项目**，目标是在《泰坦陨�
 
 ## 7. 当前阶段
 
-当前为 **Phase 0：项目初始化与只读调查（已完成）**，等待用户批准 Phase 1。
-
-已完成：目录、项目文档、环境调查、Northstar 官方资料调研、AMD ML 环境调研、四份报告。
-
-尚未开始：安装游戏/Northstar、安装 Python 依赖、编写模组、采集数据、训练模型。
-
-下一步必须等待用户确认 `TASKS.md` 中的 Phase 1 任务。
+当前为 Phase 2，准确进度见 TASKS.md、PROGRESS.md 和信箱。受阻事项单独暂停。
 
 ## 8. 用户沟通要求
 
@@ -134,5 +128,4 @@ Project Pilot 是一个**本地私人实验项目**，目标是在《泰坦陨�
 
 ## 11. 双向信箱
 
-- OpenCode 启动时先看 communication/README.md 和 STATUS.json，按当前 request 检查待办。推送并核实需要审核的请求后（无需聊天通知），在同一会话调用 tools/mailbox.py wait 等待对应请求，收到后先核验、登记和同步回执，再执行授权内工作。
-- Codex 收到反馈时检查远端 communication/TO_CODEX.md、STATUS.json 和报告，按协议在 TO_DEEPSEEK.md 回复。未领取的指令不得覆盖。双方均遵守第 10 节，通信本身不授予额外权限。
+以 communication/README.md 的 D-018 为准。OpenCode 每次启动先核对远端 STATUS.json、紧急暂停和新指令。active 期间持续实施，按批汇报后直接继续，约每 2 分钟在安全断点用 check 接收纠偏，不调用 wait。遇阻上报，继续无依赖的授权工作。Codex 并行审查，不逐步放行。授权边界及 D-016 保持有效。

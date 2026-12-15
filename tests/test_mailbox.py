@@ -127,3 +127,34 @@ class MailboxTests(unittest.TestCase):
             self.assertEqual([call.args[1] for call in read.call_args_list], [
                 box.STATUS, box.INBOX, box.STATUS, box.STATUS, box.INBOX, box.STATUS,
             ])
+
+    def activate(self):
+        status = dict(request="T-1", received=0, state="active", checkpoint=4,
+                      holds=["directory"])
+        (self.remote / box.STATUS).write_text(json.dumps(status))
+        self.run_git("commit", "-qam", "active")
+        self.run_git("pull", "--ff-only", cwd=self.client)
+
+    def test_active_ack_preserves_progress_and_holds(self):
+        self.activate()
+        tip = box.inspect("T-1")[0]
+        box.acknowledge("T-1", tip)
+        status = json.loads((self.client / box.STATUS).read_text())
+        self.assertEqual(status, dict(request="T-1", received=1, state="active",
+                                      checkpoint=4, holds=["directory"]))
+
+    def test_stop_preempts_pending_and_cached(self):
+        self.activate()
+        tip = box.inspect("T-1")[0]
+        (self.remote / box.BOX / "STOP.md").write_text("stop")
+        self.run_git("add", "communication")
+        self.run_git("commit", "-qm", "halt")
+        with self.assertRaisesRegex(box.Stop, "STOP.md"):
+            box.acknowledge("T-1", tip)
+        self.assertFalse((self.client / ".pilot-local").exists())
+
+    def test_active_does_not_wait(self):
+        self.activate()
+        with patch("sys.argv", ["mailbox", "wait", "T-1"]), patch.object(box, "poll") as poll:
+            self.assertEqual(box.main(), 2)
+            poll.assert_not_called()

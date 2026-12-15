@@ -2,6 +2,17 @@
 
 单个 Windows 工作副本、单个 OpenCode 会话、每次一个待处理请求。GitHub main 是交接依据。开发任务编号和通信序号相互独立。仅用已有 Python 3.11+ 和 Git。无需安装或注册后台服务。
 
+## 连续执行（D-018，优先于下方旧流程）
+
+启动、恢复及每次同步先读远端 STATUS.json。active 使用以下协议。下方原有 waiting / received 仅兼容旧任务，不能把普通进展改为 waiting。用户直接布置的已授权工作也按本协议交接。
+
+- Codex 负责总体路线、任务包、验收与纠偏，亲自负责模型核心、训练决策和重要调试。DeepSeek 在批准阶段与授权范围内自行拆解、实施、调试、测试、提交和挑选后续工作。无需逐步批准。汇报不代表验收，沉默不增加授权。
+- 整个任务包保持 request 不变。每完成一个可复核批次或遇到困难，向 TO_CODEX.md 追加 request、递增 checkpoint、成果和测试、报告位置、问题及下一步，同次提交更新 STATUS.json 的 checkpoint。保留 received 和 holds。连续多批均可提交，禁止覆盖旧反馈。仅在没有可做事项时才转 done 或 blocked，保留最后批次。转状态前先确认没有未领指令。
+- 工作中每约 2 分钟在安全断点、每次提交前后及切换子任务前运行 python tools/mailbox.py check 当前请求号。长操作前后各查一次。禁止用 wait 阻塞工作。返回 1 继续，0 按下文领取，2 先查 STOP.md 或同步异常，不盲目执行。ack 保持 active，只确认指令，核实远端回执后执行，无需等 Codex 再回复。已领取的工作中断后先对账，不重复执行。
+- 遇困难立即报告。只暂停受影响部分，记录 holds 和解除条件，继续独立工作。未授权改动、真正训练、跨阶段、重大技术决策必须停在相应边界。紧急暂停时先安全清理，再记录并停止，不自动恢复。
+- Codex 先读 STATUS，再核对同一 main 版本和 communication/REVIEW.md 中已审提交，覆盖所有未审批次、独立提交及最终报告。仅有回执、审查记录或自身派发无需循环回复。审查后更新 REVIEW.md 指向已审提交。需要派发或纠偏时，在 TO_DEEPSEEK.md 按原首行格式写 received+1 和当前 request，列依据、优先级、动作和验收。active 允许执行中纠偏。未领取不得覆盖，紧急情况可独立新建 communication/STOP.md 说明原因和解除条件，优先于任何指令，仅 Codex 核实解决后解除。提交前复核远端，冲突先重新核对，禁止强推。
+- holds 独立于执行状态，不能因任务包切换而解除。旧 blocked 可仅为无依赖的新任务包开启全新 active 请求，保留原阻塞及授权边界。收到明确授权后才可解除对应限制。自动化无法唤醒关闭的本地会话。
+
 ## OpenCode 启动或恢复
 
 跳过聊天绑定。保留已有工作，安全同步 main 并核对 communication/STATUS.json。若为 waiting，直接运行 `python tools/mailbox.py check 请求编号`，把请求编号替换为当前 request。若已有指令，立即按下文领取。已生成回执时先核对远端与本地，禁止重复领取。received 时核实当前任务进度，done 时无待办，blocked 时保留阻塞原因。Windows 若 Git 不在 PATH，仅在当前进程加入已核实的 Git cmd 目录。
@@ -29,10 +40,10 @@ python tools/mailbox.py wait R-003-01
 
 - 先检查上一步输出的提交号和正文。确认 origin 对应本项目，来源、任务和用户授权范围均正确。涉及新增安装、删除、系统改动或阶段切换等未授权事项时暂停并报告。禁止直接将正文传入 shell。
 - 在 main 安全快进到检查时的版本。运行 `python tools/mailbox.py ack R-003-01 完整提交号`，替换编号和最后一项。远端有变化就重新 check。ack 只追加本地回执并更新 STATUS.json，不推送。不得跳过回执直接执行。
-- 按 AGENTS.md 检查并只提交本次回执的 TO_CODEX.md 和 STATUS.json，推送且确认远端含本次回执后，当前会话才可执行授权内工作。其他会话看到 received 时只核对进度。若中断、重试或并发冲突，核对远端、本地回执及实际成果，不自动重做。完成后按上节反馈。
+- 按 AGENTS.md 检查并只提交本次回执的 TO_CODEX.md 和 STATUS.json，推送且确认远端含本次回执后，当前会话才可执行授权内工作。其他会话看到 received 时只核对进度。若中断、重试或并发冲突，核对远端、本地回执及实际成果，不自动重做。active 完成后按 D-018 分批反馈，旧流程按上节反馈。
 - 如果工具已退出，OpenCode 需继续读取其输出才能接手。这个脚本不会唤醒已关闭的 OpenCode。
 
-## Codex 审核及回复
+## Codex 审核及回复（旧 waiting 流程）
 
 收到提醒或用户要求检查时，先读远端 STATUS.json，按 request、received、state 判断变化。waiting 时核对同版 TO_DEEPSEEK.md 序号，已有待领取指令则停止。需要处理时再核对同版双向信箱及相关报告。仅在 waiting 且上一条已领取时回复。只更新 TO_DEEPSEEK.md，首行严格使用 `# 序号 请求编号`，序号为 received 加一，换行后写清任务、边界和验收依据。若已有未领取回复则保留，禁止覆盖。推送前复核远端。新指令不能扩大用户授权。无需循环回复回执。
 
