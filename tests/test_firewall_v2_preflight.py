@@ -980,5 +980,349 @@ class MailboxClearanceTests(unittest.TestCase):
             self.assertEqual(saved["state"], "attempting")
 
 
+def commit_remote_state(remote, body, status=None, *, stop=False,
+                        raw_status=None, extra_files=None):
+    comm = remote / "communication"
+    comm.mkdir(parents=True, exist_ok=True)
+    if raw_status is not None:
+        (comm / "STATUS.json").write_bytes(raw_status)
+    else:
+        (comm / "STATUS.json").write_bytes(
+            (json.dumps(status) + "\n").encode("utf-8")
+        )
+    (comm / "TO_DEEPSEEK.md").write_bytes(body.encode("utf-8"))
+    stop_path = comm / "STOP.md"
+    if stop:
+        stop_path.write_bytes(b"halt\n")
+    elif stop_path.exists():
+        stop_path.unlink()
+    if extra_files:
+        for rel, data in extra_files.items():
+            target = remote / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+    git_run(["add", "-A"], remote)
+    git_run([
+        "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+        "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "publish",
+    ], remote)
+    return git_run(["rev-parse", "HEAD"], remote).stdout.strip()
+
+
+def write_test_receipt(local, sequence, request, source, *, raw=None):
+    folder = Path(local) / ".pilot-local" / "receipts"
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / (str(sequence) + ".txt")
+    if raw is None:
+        raw = f"{request} {source}\n".encode("utf-8")
+    target.write_bytes(raw)
+
+
+def make_receipt_fixture(parent, *, request="T-1", sequence=1, body=None,
+                         source_status=None, source_status_raw=None,
+                         receipt_source=None, write_receipt_file=True,
+                         publish_current=True, current_body=None,
+                         current_status=None):
+    remote = Path(parent) / "remote"
+    local = Path(parent) / "local"
+    git_run(["init", "--quiet", "-b", "main", str(remote)], parent)
+    (remote / "communication").mkdir(parents=True)
+    source_body = (
+        body if body is not None
+        else f"# {sequence} {request}\nclaim instruction"
+    )
+    if source_status is None:
+        source_status = {
+            "request": request, "received": sequence - 1,
+            "state": "waiting", "holds": [],
+        }
+    source_commit = commit_remote_state(
+        remote, source_body, source_status, raw_status=source_status_raw
+    )
+    git_run(["clone", "--quiet", str(remote), str(local)], parent)
+    if write_receipt_file:
+        write_test_receipt(
+            local, sequence, request,
+            receipt_source if receipt_source is not None else source_commit,
+        )
+    current_commit = None
+    if publish_current:
+        cur_body = current_body if current_body is not None else source_body
+        if current_status is None:
+            current_status = {
+                "request": request, "received": sequence,
+                "state": "active", "holds": [],
+            }
+        current_commit = commit_remote_state(remote, cur_body, current_status)
+    return {
+        "remote": remote, "local": local, "source": source_commit,
+        "body": source_body, "current": current_commit,
+    }
+
+
+@unittest.skipUnless(GIT is not None, "git unavailable")
+class ReceiptClearanceTests(unittest.TestCase):
+    def test_real_ack_receipt_runs_synthetic_closed_loop(self):
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = make_receipt_fixture(
+                folder, write_receipt_file=False, publish_current=False
+            )
+            # Generate the receipt through the real generic acknowledge path
+            # in the temporary clone only.
+            with mock.patch.object(
+                preflight._mailbox, "ROOT", fixture["local"]
+            ), contextlib.redirect_stdout(io.StringIO()):
+                tip, status, _body = preflight._mailbox.inspect("T-1")
+                self.assertEqual(tip, fixture["source"])
+                self.assertEqual(status["received"], 0)
+                self.assertEqual(
+                    preflight._mailbox.acknowledge("T-1", tip), 0
+                )
+            # Simulate the post-ack active snapshot on the temporary remote.
+            commit_remote_state(
+                fixture["remote"], fixture["body"],
+                {"request": "T-1", "received": 1, "state": "active", "holds": []},
+            )
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                result = preflight.receipt_clearance_check(
+                    fixture["local"], "T-1", 1
+                )
+            self.assertIs(type(result), bool)
+            self.assertIs(result, False)
+            self.assertEqual(out.getvalue(), "")
+            self.assertEqual(err.getvalue(), "")
+
+            attempts = Path(folder) / "attempts"
+            attempts.mkdir()
+            candidate = object()
+            summary = {
+                "ok": True, "status": "ok", "full_bytes": 42271,
+                "full_sha256": preflight.FULL_SHA256, "blocks": [],
+            }
+            endpoint_records = []
+
+            def endpoint(content, attempt_id):
+                endpoint_records.append((content, attempt_id))
+
+            factory = mock.Mock(return_value="c" * 32)
+            stop_check = preflight.make_receipt_mailbox_stop_check(
+                fixture["local"], "T-1", 1
+            )
+            with mock.patch.object(
+                preflight, "_load_verified_candidate",
+                return_value=(candidate, summary),
+            ):
+                flow = preflight.run_parent_preflight(
+                    ROOT, attempts, endpoint,
+                    stop_check=stop_check, attempt_id_factory=factory,
+                )
+            self.assertEqual(flow["status"], "preflight_endpoint_reached")
+            self.assertEqual(factory.call_count, 1)
+            self.assertEqual(endpoint_records, [(candidate, "c" * 32)])
+            saved = json.loads((attempts / ("c" * 32 + ".json")).read_bytes())
+            self.assertEqual(saved["attempt_id"], "c" * 32)
+            self.assertNotIn(str(fixture["local"]), json.dumps(flow))
+            self.assertNotIn(fixture["body"], json.dumps(flow))
+
+    def test_receipt_requires_exact_format_and_existing_ancestor_source(self):
+        base_cases = [
+            ("missing_receipt", {"write_receipt_file": False}),
+            ("wrong_request_content", {"receipt_raw": b"OTHER {src}\n"}),
+            ("no_trailing_newline", {"receipt_raw": b"T-1 {src}"}),
+            ("extra_line", {"receipt_raw": b"T-1 {src}\nextra\n"}),
+            ("two_spaces", {"receipt_raw": b"T-1  {src}\n"}),
+            ("invalid_hex", {"receipt_source": "not-a-commit"}),
+            ("missing_source_object", {"receipt_source": "0" * 40}),
+            ("missing_source_with_valid_hex", {"receipt_source": "f" * 40}),
+        ]
+        for name, options in base_cases:
+            with self.subTest(case=name), \
+                    tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+                receipt_raw = options.pop("receipt_raw", None)
+                fixture = make_receipt_fixture(folder, **options)
+                if receipt_raw is not None:
+                    write_test_receipt(
+                        fixture["local"], 1, "T-1", fixture["source"],
+                        raw=receipt_raw.replace(b"{src}", fixture["source"].encode()),
+                    )
+                self.assertIs(
+                    preflight.receipt_clearance_check(
+                        fixture["local"], "T-1", 1
+                    ),
+                    True,
+                )
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = make_receipt_fixture(folder)
+            tree = git_run(["rev-parse", "HEAD^{tree}"], fixture["local"]).stdout.strip()
+            dangling = git_run([
+                "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                "commit-tree", tree, "-m", "unrelated",
+            ], fixture["local"]).stdout.strip()
+            write_test_receipt(fixture["local"], 1, "T-1", dangling)
+            self.assertIs(
+                preflight.receipt_clearance_check(fixture["local"], "T-1", 1),
+                True,
+            )
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = make_receipt_fixture(
+                folder, sequence=2, request="T-1",
+                source_status={"request": "T-1", "received": 0,
+                               "state": "waiting", "holds": []},
+            )
+            self.assertIs(
+                preflight.receipt_clearance_check(fixture["local"], "T-1", 2),
+                True,
+            )
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = make_receipt_fixture(
+                folder, sequence=2, request="T-1",
+                body="# 1 T-1\nwrong header\n",
+                source_status={"request": "T-1", "received": 1,
+                               "state": "waiting", "holds": []},
+            )
+            self.assertIs(
+                preflight.receipt_clearance_check(fixture["local"], "T-1", 2),
+                True,
+            )
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = make_receipt_fixture(
+                folder, sequence=1, request="T-1",
+                source_status={"request": "T-1", "received": 0,
+                               "state": "done", "holds": []},
+            )
+            self.assertIs(
+                preflight.receipt_clearance_check(fixture["local"], "T-1", 1),
+                True,
+            )
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = make_receipt_fixture(
+                folder, sequence=1, request="T-1",
+                source_status_raw=(
+                    b'{"request":"T-1","received":0,"received":0,'
+                    b'"state":"waiting","holds":[]}\n'
+                ),
+            )
+            self.assertIs(
+                preflight.receipt_clearance_check(fixture["local"], "T-1", 1),
+                True,
+            )
+
+    def test_receipt_rejects_post_claim_changes_and_paused_integration(self):
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = make_receipt_fixture(folder)
+            self.assertIs(
+                preflight.receipt_clearance_check(
+                    fixture["local"], "T-1", 1
+                ),
+                False,
+            )
+            # Unrelated new commit on remote main keeps source ancestor and clear.
+            commit_remote_state(
+                fixture["remote"], fixture["body"],
+                {"request": "T-1", "received": 1,
+                 "state": "active", "holds": []},
+                extra_files={"notes.txt": b"unrelated\n"},
+            )
+            self.assertIs(
+                preflight.receipt_clearance_check(
+                    fixture["local"], "T-1", 1
+                ),
+                False,
+            )
+            # Same-sequence instruction body changed after claim: stop.
+            commit_remote_state(
+                fixture["remote"], "# 1 T-1\nchanged after claim\n",
+                {"request": "T-1", "received": 1,
+                 "state": "active", "holds": []},
+            )
+            self.assertIs(
+                preflight.receipt_clearance_check(
+                    fixture["local"], "T-1", 1
+                ),
+                True,
+            )
+        for name, options in (
+            ("stop", {"stop": True}),
+            ("hold", {"status": {"request": "T-1", "received": 1,
+                                 "state": "active", "holds": ["R-004-40"]}}),
+            ("non_active", {"status": {"request": "T-1", "received": 1,
+                                       "state": "received", "holds": []}}),
+            ("duplicate_keys", {"raw_status": (
+                b'{"request":"T-1","received":1,"state":"active",'
+                b'"state":"active","holds":[]}\n')}),
+            ("nan_number", {"raw_status": (
+                b'{"request":"T-1","received":1,"state":"active",'
+                b'"holds":[],"checkpoint":NaN}\n')}),
+        ):
+            with self.subTest(case=name), \
+                    tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+                fixture = make_receipt_fixture(folder, publish_current=False)
+                if name in ("stop", "hold"):
+                    status = options.get("status", {
+                        "request": "T-1", "received": 1,
+                        "state": "active", "holds": [],
+                    })
+                    commit_remote_state(
+                        fixture["remote"], fixture["body"], status,
+                        stop=options.get("stop", False),
+                    )
+                else:
+                    commit_remote_state(
+                        fixture["remote"], fixture["body"],
+                        raw_status=options.get("status") and
+                        (json.dumps(options["status"]) + "\n").encode()
+                        or options.get("raw_status"),
+                    )
+                self.assertIs(
+                    preflight.receipt_clearance_check(
+                        fixture["local"], "T-1", 1
+                    ),
+                    True,
+                )
+
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = make_receipt_fixture(folder)
+            attempts = Path(folder) / "attempts"
+            attempts.mkdir()
+            missing = Path(folder) / "missing_origin"
+            git_run(["remote", "set-url", "origin", str(missing)], fixture["local"])
+            candidate = object()
+            summary = {
+                "ok": True, "status": "ok", "full_bytes": 42271,
+                "full_sha256": preflight.FULL_SHA256, "blocks": [],
+            }
+            endpoint = mock.Mock()
+            factory = mock.Mock(return_value="d" * 32)
+            stop_check = preflight.make_receipt_mailbox_stop_check(
+                fixture["local"], "T-1", 1
+            )
+            with mock.patch.object(
+                preflight, "_load_verified_candidate",
+                return_value=(candidate, summary),
+            ):
+                flow = preflight.run_parent_preflight(
+                    ROOT, attempts, endpoint,
+                    stop_check=stop_check, attempt_id_factory=factory,
+                )
+            self.assertEqual(flow, {"ok": False, "status": "stopped"})
+            self.assertEqual(factory.call_count, 1)
+            endpoint.assert_not_called()
+            saved = json.loads((attempts / ("d" * 32 + ".json")).read_bytes())
+            self.assertEqual(saved["attempt_id"], "d" * 32)
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = make_receipt_fixture(folder)
+            with mock.patch.object(
+                preflight._mailbox, "git",
+                side_effect=subprocess.TimeoutExpired("git", 20),
+            ):
+                self.assertIs(
+                    preflight.receipt_clearance_check(
+                        fixture["local"], "T-1", 1
+                    ),
+                    True,
+                )
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -288,6 +288,69 @@ def _reject_non_json_number(_value):
     raise ValueError("invalid status number")
 
 
+def _parse_status(text):
+    return json.loads(
+        text,
+        object_pairs_hook=_unique_status_fields,
+        parse_constant=_reject_non_json_number,
+    )
+
+
+def _instruction_header(body):
+    header, _separator, message = body.partition("\n")
+    match = re.fullmatch(
+        r"# ([1-9][0-9]{0,8}) (" + _mailbox.REQUEST + ")", header
+    )
+    if match is None or not message.strip():
+        return None
+    return int(match.group(1)), match.group(2)
+
+
+def _fetch_main_tip(repo_dir, timeout):
+    _mailbox.git(
+        "fetch", "--quiet", "--no-tags", "origin",
+        "refs/heads/main:refs/remotes/origin/main",
+        timeout=timeout, root=repo_dir,
+    )
+    tip = _mailbox.git(
+        "rev-parse", "refs/remotes/origin/main", root=repo_dir
+    ).strip()
+    if re.fullmatch(r"[0-9a-f]{40}", tip) is None:
+        raise ValueError("invalid tip")
+    return tip
+
+
+def _snapshot_is_clear(repo_dir, tip, expected_request, expected_sequence,
+                       expected_instruction_sha256):
+    stop_files = _mailbox.git(
+        "ls-tree", "--name-only", tip, "--", _mailbox.BOX + "STOP.md",
+        root=repo_dir,
+    ).strip()
+    if stop_files:
+        return False
+    status = _parse_status(_mailbox.read(tip, _mailbox.STATUS, root=repo_dir))
+    if type(status) is not dict:
+        return False
+    if status.get("request") != expected_request:
+        return False
+    if status.get("state") != "active":
+        return False
+    received = status.get("received")
+    if type(received) is not int or received != expected_sequence:
+        return False
+    if "holds" not in status:
+        return False
+    holds = status.get("holds")
+    if type(holds) is not list or holds != []:
+        return False
+    body = _mailbox.read(tip, _mailbox.INBOX, root=repo_dir)
+    if _instruction_header(body) != (expected_sequence, expected_request):
+        return False
+    if hashlib.sha256(body.encode("utf-8")).hexdigest() != expected_instruction_sha256:
+        return False
+    return True
+
+
 def mailbox_clearance_check(repo_dir, expected_request, expected_sequence,
                             expected_instruction_sha256, *, timeout=20):
     """Return strict boolean False only for one verified clear active mailbox snapshot;
@@ -301,55 +364,11 @@ def mailbox_clearance_check(repo_dir, expected_request, expected_sequence,
         if type(expected_instruction_sha256) is not str or re.fullmatch(
                 r"[0-9a-f]{64}", expected_instruction_sha256) is None:
             return True
-        _mailbox.git(
-            "fetch", "--quiet", "--no-tags", "origin",
-            "refs/heads/main:refs/remotes/origin/main",
-            timeout=timeout, root=repo_dir,
-        )
-        tip = _mailbox.git(
-            "rev-parse", "refs/remotes/origin/main", root=repo_dir
-        ).strip()
-        if re.fullmatch(r"[0-9a-f]{40}", tip) is None:
-            return True
-        stop_files = _mailbox.git(
-            "ls-tree", "--name-only", tip, "--", _mailbox.BOX + "STOP.md",
-            root=repo_dir,
-        ).strip()
-        if stop_files:
-            return True
-        status = json.loads(
-            _mailbox.read(tip, _mailbox.STATUS, root=repo_dir),
-            object_pairs_hook=_unique_status_fields,
-            parse_constant=_reject_non_json_number,
-        )
-        if type(status) is not dict:
-            return True
-        if status.get("request") != expected_request:
-            return True
-        if status.get("state") != "active":
-            return True
-        received = status.get("received")
-        if type(received) is not int or received != expected_sequence:
-            return True
-        if "holds" not in status:
-            return True
-        holds = status.get("holds")
-        if type(holds) is not list or holds != []:
-            return True
-        body = _mailbox.read(tip, _mailbox.INBOX, root=repo_dir)
-        header, separator, message = body.partition("\n")
-        match = re.fullmatch(
-            r"# ([1-9][0-9]{0,8}) (" + _mailbox.REQUEST + ")", header
-        )
-        if match is None or not message.strip():
-            return True
-        if match.group(2) != expected_request:
-            return True
-        if int(match.group(1)) != expected_sequence:
-            return True
-        if hashlib.sha256(body.encode("utf-8")).hexdigest() != expected_instruction_sha256:
-            return True
-        return False
+        tip = _fetch_main_tip(repo_dir, timeout)
+        return False if _snapshot_is_clear(
+            repo_dir, tip, expected_request, expected_sequence,
+            expected_instruction_sha256,
+        ) else True
     except Exception:
         return True
 
@@ -360,6 +379,74 @@ def make_mailbox_stop_check(repo_dir, expected_request, expected_sequence,
         return mailbox_clearance_check(
             repo_dir, expected_request, expected_sequence,
             expected_instruction_sha256, timeout=timeout,
+        )
+    return stop_check
+
+
+def receipt_clearance_check(repo_dir, expected_request, expected_sequence,
+                            *, timeout=20):
+    """Derive expected claim version hash from the local receipt's source commit
+    and verify current remote main snapshot from the same single fetch."""
+    try:
+        if type(expected_request) is not str or re.fullmatch(
+                _mailbox.REQUEST, expected_request) is None:
+            return True
+        if type(expected_sequence) is not int or expected_sequence < 1:
+            return True
+        receipt_path = (
+            Path(repo_dir) / ".pilot-local" / "receipts"
+            / (str(expected_sequence) + ".txt")
+        )
+        raw_receipt = receipt_path.read_bytes().decode("utf-8")
+        normalized = raw_receipt.replace("\r\n", "\n")
+        if "\r" in normalized or not normalized.endswith("\n"):
+            return True
+        if normalized.count("\n") != 1:
+            return True
+        parts = normalized[:-1].split(" ")
+        if len(parts) != 2:
+            return True
+        receipt_request, source_commit = parts
+        if receipt_request != expected_request:
+            return True
+        if re.fullmatch(r"[0-9a-f]{40}", source_commit) is None:
+            return True
+        tip = _fetch_main_tip(repo_dir, timeout)
+        if _mailbox.git(
+                "cat-file", "-t", source_commit, root=repo_dir
+        ).strip() != "commit":
+            return True
+        _mailbox.git(
+            "merge-base", "--is-ancestor", source_commit, tip, root=repo_dir
+        )
+        source_status = _parse_status(
+            _mailbox.read(source_commit, _mailbox.STATUS, root=repo_dir)
+        )
+        if type(source_status) is not dict:
+            return True
+        if source_status.get("request") != expected_request:
+            return True
+        source_received = source_status.get("received")
+        if type(source_received) is not int or source_received != expected_sequence - 1:
+            return True
+        if source_status.get("state") not in ("waiting", "active"):
+            return True
+        source_body = _mailbox.read(source_commit, _mailbox.INBOX, root=repo_dir)
+        if _instruction_header(source_body) != (expected_sequence, expected_request):
+            return True
+        source_hash = hashlib.sha256(source_body.encode("utf-8")).hexdigest()
+        return False if _snapshot_is_clear(
+            repo_dir, tip, expected_request, expected_sequence, source_hash
+        ) else True
+    except Exception:
+        return True
+
+
+def make_receipt_mailbox_stop_check(repo_dir, expected_request,
+                                    expected_sequence, *, timeout=20):
+    def stop_check():
+        return receipt_clearance_check(
+            repo_dir, expected_request, expected_sequence, timeout=timeout,
         )
     return stop_check
 
