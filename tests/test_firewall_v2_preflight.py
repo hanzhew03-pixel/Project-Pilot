@@ -1022,7 +1022,7 @@ def make_receipt_fixture(parent, *, request="T-1", sequence=1, body=None,
                          source_status=None, source_status_raw=None,
                          receipt_source=None, write_receipt_file=True,
                          publish_current=True, current_body=None,
-                         current_status=None):
+                         current_status=None, source_files=None):
     remote = Path(parent) / "remote"
     local = Path(parent) / "local"
     git_run(["init", "--quiet", "-b", "main", str(remote)], parent)
@@ -1037,7 +1037,8 @@ def make_receipt_fixture(parent, *, request="T-1", sequence=1, body=None,
             "state": "waiting", "holds": [],
         }
     source_commit = commit_remote_state(
-        remote, source_body, source_status, raw_status=source_status_raw
+        remote, source_body, source_status, raw_status=source_status_raw,
+        extra_files=source_files,
     )
     git_run(["clone", "--quiet", str(remote), str(local)], parent)
     if write_receipt_file:
