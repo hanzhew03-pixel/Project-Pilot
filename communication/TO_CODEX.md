@@ -697,4 +697,9 @@
   - 测试：新增 3 项回执测试（真实通用 `inspect/acknowledge` 在临时克隆生成回执跑通模拟闭环且终点收到同一登记编号；缺失/错误回执、来源对象缺失或非祖先、来源领取前 received/指令头/状态/重复键均停止；无关新提交允许、领取后同序号改文/STOP/hold/非 active/重复键/NaN 停止、同步失败集成 stopped 保留登记且终点未调用、超时停止）。`test_firewall_v2_preflight` **24/24 通过**（约 44 秒）、`test_mailbox` 12/12；Windows 全套跟踪 27 个模块 **311/311 通过**（约 238 秒，无弹窗）。报告 025。
   - 仅离线工具/测试/文档；仅临时本地 origin/克隆/虚构回执/无害模拟终点；未对真实信箱制造放行条件、未读改真实回执/登记（正常协议领取除外）、未改锁定候选/锁定文档、未运行第 61 条父块/主块、未生成执行命令、未提权、未查改防火墙、未重试/恢复、未部署/启动/采集/训练；R-004-52 保持 blocked，R-004-40 hold 保留；等待 Codex 审核真实接线与后续真实验证。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则直接向唯一 Codex 会话发送一次 ASCII 提醒。
 
-- R-004-57 已收到指令 66，来源 576680a10edcd866e6d631ea8b96a8e54c65fdeb，尚未执行。
+- R-004-57 已收到指令 66，来源 576680a10edcd866e6d631ea8b96a8e54c65fdeb，回执 62d5f55，已转 active 执行。
+
+- R-004-57 checkpoint 1（2026-12-16，v2 父端 prepare_once Windows 复测与双进程/真实回执验收）：
+  - 基准提交 `576680a...` 原始 blob 四项摘要核对全部一致：`tools/firewall_v2_parent.py` `e3b21ee5...`、`tools/firewall_v2_preflight.py` `92919e17...`、`tools/mailbox.py` `ca9b45e0...`、主块（LF/Trim/UTF-8）`f3a0665b...`。
+  - Windows 初测三模块 41/41 通过；测试提交 `80735c02fa1468e1efc4b428c156e519c8f9989c`（仅测试文件；`tests/test_firewall_v2_preflight.py` 夹具仅增可选 `source_files` 参数）：新增 3 项验收测试——两独立 Python 进程共享同一临时登记目录和序号并发调用 `prepare_once`，恰好一个 `offline_review_complete`、另一个 `sequence_reserved`，模拟终点仅 1 次，登记目录保留全局指令序号文件与同一尝试编号文件且编号一致；真实通用 `inspect/acknowledge` 在中文/空格/单引号临时克隆生成回执 + 锁定原文临时提交仅替换提交号进行真实 Git 读取，主块只读 1 次、摘要一致、同一不可变主块与登记编号交接、结果与 stdout/stderr 无正文编号路径凭据；STOP 暂停保留两份登记记录不重开，再次同序号返回 `sequence_reserved` 且文件字节不变。三模块复测 **44/44 通过**（约 68 秒）；未重复其余分类测试；未发现需修复差异。
+  - 仅测试文件与报告/文档；未改生产工具、锁定候选或锁定文档；未使用真实运行入口、未接入或启动提权流程、未运行第 61 条父块/主块、未读改真实登记/受保护记录、未查改防火墙、未重试/恢复、未部署/启动/采集/训练；R-004-52 保持 blocked，R-004-40 hold 保留；报告 027。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则直接向唯一 Codex 会话发送一次 ASCII 提醒。

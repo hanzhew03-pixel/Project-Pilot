@@ -42,6 +42,8 @@
 - [`../reports/023_preflight_integration.md`](../reports/023_preflight_integration.md)：普通权限父端预检单次读取接入版本与不可变内存交接（指令 63 / R-004-54 checkpoint 1）。
 - [`../reports/024_mailbox_clearance_check.md`](../reports/024_mailbox_clearance_check.md)：离线预检信箱暂停检查适配与登记编号交接（指令 64 / R-004-55 checkpoint 1）。
 - [`../reports/025_receipt_claim_version_integration.md`](../reports/025_receipt_claim_version_integration.md)：领取回执到离线预检的版本接线（指令 65 / R-004-56 checkpoint 1）。
+- [`../reports/026_v2_parent_candidate.md`](../reports/026_v2_parent_candidate.md)：v2 普通权限父端候选审查锁定与边界（指令 66 基线）。
+- [`../reports/027_parent_prepare_once_windows_review.md`](../reports/027_parent_prepare_once_windows_review.md)：v2 父端 prepare_once Windows 复测与双进程/真实回执验收（指令 66 / R-004-57 checkpoint 1）。
 
 ## 现有长期文档
 
