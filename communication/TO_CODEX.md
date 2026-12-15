@@ -542,3 +542,5 @@
   - 清单编码修复：`tools/build_clock_probe.py` 在创建目录前严格 UTF-8 预编码脚本与 manifest；`UnicodeError` 统一固定 `candidate manifest invalid`（无 traceback/路径/源内容），二进制独占写入，保持最后发布 manifest 与失败清理；未改变 SERVER 范围/回调/批次规则/输出。
   - 回归：孤立高代理码 `Description2` 触发 build/CLI 固定错误、退出 2、无产物；合法 Unicode 正对照构建成功且字段/哈希一致；build/candidate/draft 24 项、Windows 18 个跟踪模块 **238/238 通过**（约 105 秒，无弹窗）。
   - 文档：新增 `reports/009_clock_probe_encoding.md`；更新 `docs/NOTIFICATIONS.md` 限定恢复说明、`communication/README.md` 启动说明、`docs/README.md`。STATUS checkpoint 8。下一步：推送核实后发送通知并继续独立离线工作。
+
+- R-004-41 已收到指令 49，来源 d1878f9091d2ed42ef985007c4d68bea594816af，尚未执行。
