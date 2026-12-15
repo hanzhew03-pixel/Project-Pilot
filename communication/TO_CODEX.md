@@ -597,4 +597,11 @@
   - 全量：Windows 19 个跟踪模块 **261/261 通过**（约 169 秒，无弹窗）。新增 `reports/014_exclusive_capture_windows_checks.md`，更新 docs/README、PROGRESS、HANDOFF、TASKS、任务记录。
   - 接入差距（未解决、未扩大 ACL/未落地提权执行器）：受保护记录目录普通父进程无法读取与用户临时目录由提权包装写入的 ACL/符号链接/重解析/替换风险；提权包装/内层进程令牌/执行策略/环境变量行为未实测；包装静态长度 17,483（锁定正文 15,995，余量 15,284）需按最终锁定启动构造复核；父进程必须按实际包装退出码判定、退出 90/91 不采信文件内容且不重试；路径/捕获仅 stdout/真实字段/异常清理仍待审查。未操作真实防火墙/提权/改规则/重试/恢复/部署/启动/采集/训练；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。离线任务完成收尾（STATUS done 保留 holds R-004-40）；推送核实后按新规则直接向唯一 Codex 会话发送一次 ASCII 提醒。
 
-- R-004-46 已收到指令 55，来源 a97676457b480e9d19dc80974c72476c407a78be，尚未执行。
+- R-004-46 已收到指令 55，来源 a97676457b480e9d19dc80974c72476c407a78be，回执 8562d65，已转 active 执行。
+
+- R-004-46 checkpoint 1（2026-12-15，退出码 v2 契约离线可行性验证）：
+  - 未改锁定文档、生产脚本或原解析器 `tools/firewall_result_review.py`；仅在新增 `tests/test_firewall_v2_contract.py` 中实现纯函数 `review_v2_simulated` 与普通权限 PowerShell 无害桩。
+  - v2 契约：仅 `v2-simulated` 显式上下文解释新码；121/122/123 仅在现有七字段核验器以 21 校验出对应阶段（aborted_before_create/effective_unconfirmed/aborted_after_create_cleaned，字段相容、确认清理/无需清理）时映射且均非成功；20 成功与 22 清理异常/未知原处理保持不变且不降级清理异常；旧 21 仅返回 legacy_aborted_cleaned/legacy_exit21_original_meaning 不推断历史阶段；旧上下文拒绝新码；矛盾/残留/意外退出/未知版本/无结果均 unknown fields=None；非严格整数退出码归 None 且结果可 JSON 序列化。
+  - 父进程直读退出码：普通权限 Windows PowerShell 无害桩（Python 父进程与 PowerShell 父进程 Start-Process -PassThru -Wait）对 exit 0/7/20/21/22/121/122/123 全部直接读到一致退出码；无共享文件/嵌套执行器/环境变量传正文。
+  - 报告 `reports/015_firewall_v2_exit_contract.md` 记录仅退出码无法恢复/证明的信息（具体 PLAN_REASON/清理字段/归属/字段完整性/实际生效/隔离；旧 21 不推断历史）与接入前最低复核条件（新锁定脚本/SHA 与显式 v2 上下文、保留七字段回归、父进程直读并拒绝意外/未知不重试、受保护目录审计/恢复读取方案、单独授权/UAC/隔离验证）。
+  - 测试：`test_firewall_v2_contract` 6/6；Windows 20 个跟踪模块 **267/267 通过**（约 184 秒，无弹窗）。未操作真实防火墙/提权/重试/恢复/部署/启动/采集/训练；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按新规则直接向唯一 Codex 会话发送一次 ASCII 提醒。

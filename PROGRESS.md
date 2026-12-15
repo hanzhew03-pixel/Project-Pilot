@@ -783,3 +783,11 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 写入/刷新失败：测试副本注入写入异常或 Flush 后异常，包装退出 91；刷新后文件内容看似完整 success 仍因实际退出码 91 判 unknown/fields=None；正文仅运行一次无重试；同尝试号旧成功文件 + 独占失败 90 时旧文件不变、正文未启动、按退出码 90 判 unknown 不采信。
 - 差距清单：写入 `reports/014_exclusive_capture_windows_checks.md`，重点列明受保护目录普通父进程无法读取与用户临时目录提权写入风险未解决、提权行为未测、包装命令静态长度 17,483（余量 15,284）、父侧退出码契约、路径/捕获范围与授权限制；不扩大 ACL、不落地提权执行器。
 - 测试：`test_firewall_result_review` 18/18；Windows 19 个跟踪模块 **261/261 通过**（约 169 秒，无弹窗）。文档新增报告 014。离线任务完成收尾，STATUS done，holds R-004-40。
+
+## 2026-12-15 — R-004-46 指令 55 / checkpoint 1：退出码 v2 契约离线可行性验证
+
+- 领取 R-004-46（来源 `a976764`），回执 `8562d65` 并转 active；仅新增测试模块纯函数与普通权限 Windows PowerShell 无害桩，未修改锁定文档、生产脚本或原解析器 `tools/firewall_result_review.py`；未做真实防火墙/提权/重试/恢复/部署/启动/采集/训练；R-004-40 hold 保留。
+- 纯函数模拟 v2 契约：保留 20 成功、22 清理异常/未知原处理且不降级异常；仅已知 `v2-simulated` 上下文解释新码，121/122/123 仅在原七字段核验器以 21 校验出对应阶段（aborted_before_create/effective_unconfirmed/aborted_after_create_cleaned）时映射，均非成功；字段矛盾/残留/清理异常/意外退出/未知版本/无结果均 unknown fields=None；旧 21 仅返回 legacy_aborted_cleaned/legacy_exit21_original_meaning 不推断历史阶段；非严格整数退出码归 None 且 JSON 可序列化。
+- 父进程直接读取退出码：普通权限 Windows PowerShell 无害桩（Python 父进程与 PowerShell 父进程 Start-Process -PassThru -Wait 两种方式）直接读取子进程 `exit N` 返回码，覆盖 0/7/20/21/22/121/122/123 全部一致；无共享文件/嵌套执行器/环境变量传正文。
+- 记录仅凭退出码无法恢复的信息（具体原因/清理字段/归属/字段完整性/实际生效与隔离）与接入前最低复核条件（新锁定脚本/启动上下文绑定、保留七字段回归、父进程直读同一子进程退出码且不重试、受保护记录/恢复审计方案、单独授权/UAC/隔离实测等）。
+- 测试：`test_firewall_v2_contract` 6/6；Windows 20 个跟踪模块 **267/267 通过**（约 184 秒，无弹窗）。文档：新增 `reports/015_firewall_v2_exit_contract.md`，更新 `docs/README.md`。离线任务完成收尾，STATUS done，holds R-004-40。
