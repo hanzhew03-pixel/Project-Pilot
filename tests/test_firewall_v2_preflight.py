@@ -871,6 +871,23 @@ class MailboxClearanceTests(unittest.TestCase):
                 self.assertIs(type(result), bool)
                 self.assertIs(result, True)
 
+    def test_ambiguous_or_invalid_status_cannot_clear(self):
+        with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
+            fixture = MailboxFixture(folder)
+            status = fixture.remote / "communication" / "STATUS.json"
+            valid = status.read_bytes()
+            for prefix in (b'"holds":["R-004-40"]', b'"state":"blocked"',
+                           b'"received":63', b'"request":"R-004-54"',
+                           b'"checkpoint":NaN'):
+                with self.subTest(prefix=prefix):
+                    status.write_bytes(b"{" + prefix + b"," + valid[1:])
+                    git_run(["-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                             "-c", "commit.gpgsign=false", "commit", "-qam", "invalid"],
+                            fixture.remote)
+                    self.assertIs(preflight.mailbox_clearance_check(
+                        fixture.local, "R-004-55", 64, BASE_HASH
+                    ), True)
+
     def test_sync_failure_and_timeout_stop_strictly(self):
         with tempfile.TemporaryDirectory(prefix="pp_mb_") as folder:
             fixture = MailboxFixture(folder)

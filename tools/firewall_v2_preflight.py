@@ -275,6 +275,19 @@ def run_parent_preflight(repo_dir, attempts_dir, endpoint, *, stop_check,
     }
 
 
+def _unique_status_fields(pairs):
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise ValueError("duplicate status field")
+        fields[key] = value
+    return fields
+
+
+def _reject_non_json_number(_value):
+    raise ValueError("invalid status number")
+
+
 def mailbox_clearance_check(repo_dir, expected_request, expected_sequence,
                             expected_instruction_sha256, *, timeout=20):
     """Return strict boolean False only for one verified clear active mailbox snapshot;
@@ -304,7 +317,11 @@ def mailbox_clearance_check(repo_dir, expected_request, expected_sequence,
         ).strip()
         if stop_files:
             return True
-        status = json.loads(_mailbox.read(tip, _mailbox.STATUS, root=repo_dir))
+        status = json.loads(
+            _mailbox.read(tip, _mailbox.STATUS, root=repo_dir),
+            object_pairs_hook=_unique_status_fields,
+            parse_constant=_reject_non_json_number,
+        )
         if type(status) is not dict:
             return True
         if status.get("request") != expected_request:
