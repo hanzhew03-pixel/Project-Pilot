@@ -651,3 +651,5 @@
   - 静态差异/AST：`test_firewall_v2_integration_candidate` 3/3 通过（精确基线变换、原件块哈希、三块 PowerShell AST 0 解析错误；父端 AST 含 `Get-PPDiagnosticHint`、无 `Get-PPOutcomeCode`、无未注释 Start-Process/exit；主块含 `Get-PPDiagnosticCode`；恢复块含 `Test-PPRecoveryRule`）。
   - Windows 回归：`test_firewall_candidate_integration_ps` 2/2 通过（约 53 秒），直接提取候选块 2（不再测试现场替换旧分类），复用 `test_firewall_temp_block_ps.py` 完整 `STUBS` 内存桩，父端仅提取并测试纯函数 `Get-PPDiagnosticHint`；v1/v2 同 7 场景七字段、创建次数、清理尝试/完成次数、尝试/清理目标、最终模拟双存储计数一致，仅 v1 21 细分 121/122/123；复核 ad04de1：清理失败尝试 1/完成 0（目标精确规则名）、归属保护尝试 0、残留尝试 1/完成 1 且最终 0/1；Windows 26 个跟踪模块 **287/287 通过**（约 258 秒，无弹窗）。报告 020 记录候选完整提交号、块规范化/哈希/长度、相对基准全部改动、复现结果与未验证条件。
   - 未新增可运行入口、未执行真实操作；未读真实记录、未查改防火墙、未提权、未重试/恢复、未部署/启动/采集/训练；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则向唯一 Codex 会话发送一次 ASCII 提醒。
+
+- R-004-52 已收到指令 61，来源 130287dbb8461da6279eb343013e23aaba364206，尚未执行。
