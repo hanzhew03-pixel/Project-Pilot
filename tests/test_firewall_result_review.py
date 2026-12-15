@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import re
@@ -129,9 +130,6 @@ class FirewallResultReviewTests(unittest.TestCase):
              21, "stale_rule_name"),
             (render(data), 0, "exit_code_unexpected"),
             (render(data), 7, "exit_code_unexpected"),
-            (render(data), None, "invalid_expected_exit"),
-            (render(data), True, "invalid_expected_exit"),
-            (render(data), 21.0, "invalid_expected_exit"),
         )
         for text, exit_code, reason_code in cases:
             with self.subTest(text=text, exit_code=exit_code):
@@ -141,6 +139,162 @@ class FirewallResultReviewTests(unittest.TestCase):
         result = review.review_result_text(render(data), "bad", 21)
         self.assertEqual(result["classification"], "unknown")
         self.assertEqual(result["reason_code"], "invalid_expected_attempt")
+
+    def test_phase_reason_cleanup_control_flow_conflicts(self):
+        pre_only = (
+            "port_check_failed", "port_in_use", "address_list_invalid",
+            "policy_unavailable", "name_conflict", "residue_found",
+            "attempt_record_failed",
+        )
+        post_only = (
+            "create_failed", "store_mismatch", "rule_mismatch",
+            "effective_rule_mismatch", "effective_not_confirmed",
+        )
+        both_phase = ("rule_query_failed", "timeout", "unexpected_failure")
+
+        for reason in pre_only:
+            with self.subTest(kind="pre_only_with_created", reason=reason):
+                data = fields(
+                    CREATE_STARTED="True", PLAN_RESULT="aborted",
+                    PLAN_REASON=reason, CLEANUP_STATUS="persistent_missing",
+                    RESIDUE="unknown",
+                )
+                result = review.review_result_text(render(data), ATTEMPT, 22)
+                self.assertEqual(result["classification"], "unknown")
+                self.assertEqual(result["reason_code"], "invalid_combination")
+                self.assertIsNone(result["fields"])
+            with self.subTest(kind="pre_only_cleanup_ok", reason=reason):
+                data = fields(
+                    CREATE_STARTED="True", PLAN_RESULT="aborted",
+                    PLAN_REASON=reason, CLEANUP_STATUS="ok", RESIDUE="false",
+                )
+                result = review.review_result_text(render(data), ATTEMPT, 21)
+                self.assertEqual(result["classification"], "unknown")
+                self.assertEqual(result["reason_code"], "invalid_combination")
+                self.assertIsNone(result["fields"])
+
+        conflict_examples = (
+            ("port_in_use", "persistent_missing", "unknown", 22),
+            ("attempt_record_failed", "residue", "true", 22),
+        )
+        for reason, cleanup, residue, exit_code in conflict_examples:
+            with self.subTest(reason=reason, cleanup=cleanup):
+                data = fields(
+                    CREATE_STARTED="True", PLAN_RESULT="aborted",
+                    PLAN_REASON=reason, CLEANUP_STATUS=cleanup,
+                    RESIDUE=residue,
+                )
+                result = review.review_result_text(
+                    render(data), ATTEMPT, exit_code
+                )
+                self.assertEqual(result["classification"], "unknown")
+                self.assertEqual(result["reason_code"], "invalid_combination")
+                self.assertIsNone(result["fields"])
+
+        for reason in post_only:
+            with self.subTest(kind="post_only_without_create", reason=reason):
+                data = fields(
+                    CREATE_STARTED="False", PLAN_RESULT="aborted",
+                    PLAN_REASON=reason, CLEANUP_STATUS="nothing_to_remove",
+                    RESIDUE="false",
+                )
+                result = review.review_result_text(render(data), ATTEMPT, 21)
+                self.assertEqual(result["classification"], "unknown")
+                self.assertEqual(result["reason_code"], "invalid_combination")
+                self.assertIsNone(result["fields"])
+
+        for reason in both_phase:
+            with self.subTest(kind="both_precreate", reason=reason):
+                data = fields(
+                    CREATE_STARTED="False", PLAN_RESULT="aborted",
+                    PLAN_REASON=reason, CLEANUP_STATUS="nothing_to_remove",
+                    RESIDUE="false",
+                )
+                self.assert_classification(
+                    render(data), 21, "aborted_before_create",
+                    "exit21_aborted_before_create",
+                )
+            with self.subTest(kind="both_postcreate", reason=reason):
+                data = fields(
+                    CREATE_STARTED="True", PLAN_RESULT="aborted",
+                    PLAN_REASON=reason, CLEANUP_STATUS="ok",
+                    RESIDUE="false",
+                )
+                self.assert_classification(
+                    render(data), 21, "aborted_after_create_cleaned",
+                    "exit21_aborted_after_create_cleaned",
+                )
+
+        for cleanup in ("persistent_missing", "residue", "ok"):
+            with self.subTest(kind="precreate_bad_cleanup", cleanup=cleanup):
+                data = fields(
+                    CREATE_STARTED="False", PLAN_RESULT="aborted",
+                    PLAN_REASON="port_in_use", CLEANUP_STATUS=cleanup,
+                    RESIDUE="true" if cleanup == "residue" else
+                    ("false" if cleanup == "ok" else "unknown"),
+                )
+                result = review.review_result_text(
+                    render(data), ATTEMPT, 21 if cleanup == "ok" else 22
+                )
+                self.assertEqual(result["classification"], "unknown")
+                self.assertEqual(result["reason_code"], "invalid_combination")
+        for cleanup, residue in (
+            ("nothing_to_remove", "false"), ("not_created", "unknown"),
+            ("not_run", "unknown"),
+        ):
+            with self.subTest(kind="postcreate_bad_cleanup", cleanup=cleanup):
+                data = fields(
+                    CREATE_STARTED="True", PLAN_RESULT="aborted",
+                    PLAN_REASON="rule_query_failed", CLEANUP_STATUS=cleanup,
+                    RESIDUE=residue,
+                )
+                result = review.review_result_text(
+                    render(data), ATTEMPT, 21 if cleanup == "nothing_to_remove"
+                    else 22
+                )
+                self.assertEqual(result["classification"], "unknown")
+                self.assertEqual(result["reason_code"], "invalid_combination")
+
+    def test_non_integer_exit_codes_are_sanitized_and_serializable(self):
+        class Unserializable:
+            def __str__(self):
+                raise AssertionError("must not stringify")
+
+            def __repr__(self):
+                raise AssertionError("must not repr")
+
+            def __eq__(self, other):
+                raise AssertionError("must not compare")
+
+        bad_exits = ("private-demo", True, False, None, 21.0, [], {},
+                     object(), Unserializable())
+        data = fields(CREATE_STARTED="True", PLAN_RESULT="ok",
+                      PLAN_REASON="none", CLEANUP_STATUS="ok",
+                      RESIDUE="false")
+        text = render(data)
+        with tempfile.TemporaryDirectory() as folder:
+            missing = Path(folder) / "missing.txt"
+            invalid_bytes = b"\xff\xfe"
+            for exit_code in bad_exits:
+                with self.subTest(exit_code=type(exit_code).__name__):
+                    results = (
+                        review.review_result_text(text, ATTEMPT, exit_code),
+                        review.review_result_text("", ATTEMPT, exit_code),
+                        review.review_result_text(text, "bad", exit_code),
+                        review.review_result_bytes(
+                            invalid_bytes, ATTEMPT, exit_code
+                        ),
+                        review.review_result_file(missing, ATTEMPT, exit_code),
+                        review.review_result_file(
+                            object(), ATTEMPT, exit_code
+                        ),
+                    )
+                    for result in results:
+                        self.assertEqual(result["classification"], "unknown")
+                        self.assertIsNone(result["fields"])
+                        self.assertIsNone(result["exit_code"])
+                        json.dumps(result)
+                        self.assertIn(result["reason_code"], review.REASON_CODES)
 
     def test_invalid_content_never_returns_known_classification(self):
         base = fields()
@@ -274,21 +428,33 @@ class FirewallResultReviewTests(unittest.TestCase):
             self.assertNotIn(forbidden, source)
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
-    def test_wrapper_capture_with_harmless_stub_in_temp_dir(self):
-        def stub(exit_code, data):
+    def test_exclusive_wrapper_capture_with_harmless_stub_in_temp_dir(self):
+        def stub(exit_code, data, marker=None):
             lines = ["param([string]$AttemptId)"]
-            for key in ("ATTEMPT_ID", "RULE_NAME"):
-                if key == "ATTEMPT_ID":
-                    lines.append('Write-Output "ATTEMPT_ID=$AttemptId"')
-                else:
-                    lines.append(
-                        'Write-Output "RULE_NAME=' + review.RULE_PREFIX +
-                        '$AttemptId"'
-                    )
+            if marker is not None:
+                escaped_marker = str(marker).replace("'", "''")
+                lines.append(
+                    "[IO.File]::WriteAllText('" + escaped_marker + "', 'ran')"
+                )
+            lines.append('Write-Output "ATTEMPT_ID=$AttemptId"')
+            lines.append(
+                'Write-Output "RULE_NAME=' + review.RULE_PREFIX + '$AttemptId"'
+            )
             for key in review.RESULT_FIELDS[2:]:
                 lines.append(f'Write-Output "{key}={data[key]}"')
             lines.append(f"exit {exit_code}")
             return "\n".join(lines)
+
+        def run_wrapper(body, out):
+            wrapped = review.build_exclusive_capture_wrapper(
+                body, ATTEMPT, out
+            )
+            return subprocess.run(
+                [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command",
+                 wrapped],
+                capture_output=True, text=True, timeout=30,
+                creationflags=CREATE_NO_WINDOW,
+            )
 
         cases = (
             ("success", 20, fields(CREATE_STARTED="True", PLAN_RESULT="ok",
@@ -310,17 +476,13 @@ class FirewallResultReviewTests(unittest.TestCase):
             ("unexpected", 7, fields(), "unknown", "exit_code_unexpected"),
         )
         with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            marker = folder / "body-ran.marker"
             for name, exit_code, data, classification, reason_code in cases:
                 with self.subTest(name=name):
-                    out = Path(folder) / (name + ".txt")
-                    wrapped = review.build_capture_wrapper(
-                        stub(exit_code, data), ATTEMPT, out
-                    )
-                    result = subprocess.run(
-                        [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command",
-                         wrapped],
-                        capture_output=True, text=True, timeout=30,
-                        creationflags=CREATE_NO_WINDOW,
+                    out = folder / (name + ".txt")
+                    result = run_wrapper(
+                        stub(exit_code, data, marker), out
                     )
                     self.assertEqual(result.returncode, exit_code)
                     self.assertTrue(out.is_file())
@@ -329,16 +491,62 @@ class FirewallResultReviewTests(unittest.TestCase):
                     )
                     self.assertEqual(reviewed["classification"], classification)
                     self.assertEqual(reviewed["reason_code"], reason_code)
-            # A file produced for another attempt is stale and must be unknown.
-            out = Path(folder) / "success.txt"
+            marker.unlink(missing_ok=True)
+
+            # Existing target: unchanged, exclusive create fails before body.
+            existing = folder / "existing.txt"
+            old_bytes = render(fields(ATTEMPT_ID=OTHER_ATTEMPT)).encode("utf-8")
+            existing.write_bytes(old_bytes)
+            result = run_wrapper(stub(20, fields(
+                CREATE_STARTED="True", PLAN_RESULT="ok", PLAN_REASON="none",
+                CLEANUP_STATUS="ok", RESIDUE="false",
+            ), marker), existing)
+            self.assertEqual(result.returncode, 90)
+            self.assertEqual(existing.read_bytes(), old_bytes)
+            self.assertFalse(marker.exists())
+            stale = review.review_result_file(existing, ATTEMPT, result.returncode)
+            self.assertEqual(stale["classification"], "unknown")
+            self.assertEqual(stale["reason_code"], "exit_code_unexpected")
+            stale_as_success = review.review_result_file(existing, ATTEMPT, 20)
+            self.assertEqual(stale_as_success["classification"], "unknown")
+            self.assertEqual(stale_as_success["reason_code"], "stale_attempt")
+
+            # Missing destination directory: open failure before body.
+            missing_dir_out = folder / "missing-dir" / "out.txt"
+            result = run_wrapper(stub(20, fields(
+                CREATE_STARTED="True", PLAN_RESULT="ok", PLAN_REASON="none",
+                CLEANUP_STATUS="ok", RESIDUE="false",
+            ), marker), missing_dir_out)
+            self.assertEqual(result.returncode, 90)
+            self.assertFalse(marker.exists())
+            self.assertFalse(missing_dir_out.exists())
+            missing_review = review.review_result_file(
+                missing_dir_out, ATTEMPT, 20
+            )
+            self.assertEqual(missing_review["classification"], "unknown")
+            self.assertEqual(missing_review["reason_code"], "missing_output")
+
+            # Truncated/partial capture is unknown, never accepted.
+            truncated = folder / "truncated.txt"
+            full_text = render(fields(
+                CREATE_STARTED="True", PLAN_RESULT="ok", PLAN_REASON="none",
+                CLEANUP_STATUS="ok", RESIDUE="false",
+            ))
+            truncated.write_text(
+                "\n".join(full_text.splitlines()[:3]) + "\n",
+                encoding="utf-8",
+            )
+            partial_review = review.review_result_file(
+                truncated, ATTEMPT, 20
+            )
+            self.assertEqual(partial_review["classification"], "unknown")
+            self.assertEqual(partial_review["reason_code"], "missing_field")
+
+            # A capture produced for another attempt is stale and unknown.
+            out = folder / "success.txt"
             stale = review.review_result_file(out, OTHER_ATTEMPT, 20)
             self.assertEqual(stale["classification"], "unknown")
             self.assertEqual(stale["reason_code"], "stale_attempt")
-            missing = review.review_result_file(
-                Path(folder) / "missing.txt", ATTEMPT, 20
-            )
-            self.assertEqual(missing["classification"], "unknown")
-            self.assertEqual(missing["reason_code"], "missing_output")
 
 
 if __name__ == "__main__":

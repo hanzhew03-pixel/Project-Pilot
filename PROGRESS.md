@@ -767,3 +767,11 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 新增 `tools/firewall_result_review.py`：复用锁定主块 7 个固定字段与固定枚举；绑定预期尝试编号与派生规则名；缺失/陈旧/非法/枚举/退出码矛盾一律 unknown；固定分类 success / aborted_before_create / effective_unconfirmed / aborted_after_create_cleaned / cleanup_anomaly / unknown。
 - 新增 `tests/test_firewall_result_review.py` 11 项回归：各分类、缺失/陈旧/非法/矛盾、编码/大小/路径边界、枚举与锁定主块自动对齐、静态无真实调用、无害 PowerShell 包装捕获集成；Windows 19 个跟踪模块 **254/254 通过**（约 158 秒，无弹窗）。
 - 文档：新增 `reports/012_firewall_result_channel.md`，更新 `docs/README.md`；未修改锁定主块、未做真实防火墙/提权/重试/恢复/启动/部署/采集/训练；不推断 R-004-42 失败原因；未证明隔离。R-004-43 离线任务完成，等待 Codex 审核，R-004-40 hold 保留。
+
+## 2026-12-15 — R-004-44 指令 53 / checkpoint 1：核验控制流修复、脱敏与独占捕获
+
+- 领取 R-004-44（来源 `9a9b3ee`），回执 `4d3efe3` 并转 active；仅离线内存桩/无害桩/临时目录，未操作真实防火墙/提权/重试/恢复/部署/启动/采集/训练；R-004-40 hold 保留，不改锁定主块。
+- 控制流修复：按锁定主块划分仅创建前原因（port_check_failed/port_in_use/address_list_invalid/policy_unavailable/name_conflict/residue_found/attempt_record_failed）、仅创建后原因（create_failed/store_mismatch/rule_mismatch/effective_rule_mismatch/effective_not_confirmed）、两阶段均可能原因（rule_query_failed/timeout/unexpected_failure）以及前后各自允许清理状态；CREATE_STARTED=True 配仅创建前原因（含 port_in_use/persistent_missing/unknown 与 attempt_record_failed/residue/true 复现）或反向冲突均判 unknown 且 fields=None。
+- 退出码脱敏：所有 `_unknown` 入口仅 `type(exit_code) is int` 时保留整数，否则返回 None；缺文件/无效编号/非法文本/不可序列化对象均不泄露且结果可 JSON 序列化。
+- 独占捕获：移除不安全 `Out-File` 包装；新原型先 `CreateNew` 原子独占打开捕获文件（已存在/缺目录退出 90 且不启动正文），捕获子进程 stdout 后写入独占流，异常退出 91；无害 PowerShell 桩临时目录验证正常 20/21/22/7、目标已存在内容不变且正文未启动、缺目录、截断判未知、旧文件陈旧判 unknown；提权/ACL/重解析/命令长度/异常路径仍待审查授权，不接入真实流程。
+- 测试：`test_firewall_result_review` 13/13；Windows 19 个跟踪模块 **256/256 通过**（约 170 秒，无弹窗）。文档：新增 `reports/013_firewall_review_control_flow.md`，更新报告 012、`docs/README.md`。离线任务完成收尾，STATUS done，holds R-004-40。

@@ -579,4 +579,11 @@
   - 测试：`tests/test_firewall_result_review.py` 11 项（全部分类、缺失/陈旧/非法/矛盾、编码/大小/路径边界、枚举自动对齐锁定主块、静态无真实调用、无害包装捕获集成）；Windows 19 个跟踪模块 **254/254 通过**（约 158 秒，无弹窗）。
   - 文档：新增 `reports/012_firewall_result_channel.md`，更新 `docs/README.md`。未改锁定主块、未操作真实防火墙/提权/重试/恢复/游戏/采集/训练；R-004-40 hold 保留；不推断 R-004-42 失败原因；未证明隔离。离线任务完成，等待 Codex 审核；STATUS checkpoint 1（按指令完成后无独立事项收尾，保留 holds R-004-40）。
 
-- R-004-44 已收到指令 53，来源 9a9b3ee1e87ae0fa1d43ce1339b3b32c6064b48a，尚未执行。
+- R-004-44 已收到指令 53，来源 9a9b3ee1e87ae0fa1d43ce1339b3b32c6064b48a，回执 4d3efe3，已转 active 执行。
+
+- R-004-44 checkpoint 1（2026-12-15，指令 53 离线修复与独占捕获验证）：
+  - 控制流阶段修复：`tools/firewall_result_review.py` 按锁定主块区分仅创建前原因（port_check_failed/port_in_use/address_list_invalid/policy_unavailable/name_conflict/residue_found/attempt_record_failed）、仅创建后原因（create_failed/store_mismatch/rule_mismatch/effective_rule_mismatch/effective_not_confirmed）、两阶段均可能原因（rule_query_failed/timeout/unexpected_failure）；创建前/后各有允许清理状态集合。CREATE_STARTED=True + 仅创建前原因（含 port_in_use/persistent_missing/unknown 与 attempt_record_failed/residue/true 的退出 22 复现）及反向组合均判 unknown 且 fields=None；两阶段均可原因在对应阶段正常分类。
+  - 脱敏：所有 `_unknown` 入口仅 `type(exit_code) is int` 才保留整数，否则 None；无效预期编号/缺文件/非法字节/JSON/不可序列化对象（含抛异常的 __str__/__repr__）均返回固定结果、JSON 可序列化、不泄露；file 路径类型异常也统一 unknown。
+  - 独占捕获：报告 012 原 Out-File 包装默认覆盖不安全，已废弃并从模块移除；新 `build_exclusive_capture_wrapper` 先 CreateNew 原子独占打开捕获文件（已存在/缺目录退出 90 且不启动正文），再启动子 PowerShell 捕获 stdout 到内存并写入独占流，成功保留退出码，异常退出 91。无害 PowerShell 桩临时目录验证：正常 20/21/22/7 分类、目标已存在字节不变且正文标记未生成、缺目录退出 90 无产物/正文未启动、截断文件判 unknown、旧文件对新尝试判 stale unknown。提权/ACL/重解析/包装命令长度/异常路径仍未验证，明确未解决，不接入真实执行。
+  - 测试：`test_firewall_result_review` 13/13；Windows 19 个跟踪模块 **256/256 通过**（约 170 秒，无弹窗）。文档：新增 `reports/013_firewall_review_control_flow.md`，更新 `reports/012_firewall_result_channel.md` 修正与限制、`docs/README.md`。
+  - 未操作真实防火墙/提权/改规则/重试/恢复/部署/启动游戏或专服/采集/训练；不改锁定主块；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。R-004-44 离线任务完成收尾（STATUS done，checkpoint 1，holds R-004-40）；通知：推送核实后按新规则直接向唯一打开的 Codex 会话发送一次 ASCII 提醒。

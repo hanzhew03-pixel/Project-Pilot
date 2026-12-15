@@ -32,6 +32,7 @@
 - checkpoint 10（2026-12-15，指令 50 收尾）：纠正 `docs/OBSERVATIONS.md` 状态转移表述（grounded 仅 false→true 落地；wall_running false→true 开始/true→false 结束；不变或 null 不计；jump_pressed 仅统计 true）；`tools/check_observations.py` 参数错误固定“命令参数无效”退出 2，不回显路径/未知选项/私有值/traceback，保留 --help、合法调用、数据错误 1、读取错误 2；新增 2 项进程级隐私回归，观测模块 38/38、Windows 18 个跟踪模块 **243/243 通过**（约 101 秒）。checkpoint 9 ASCII 通知已送达；checkpoint 10 推送核实后发送一次提醒。R-004-41 离线可做事项收尾，STATUS 转 done（保留 holds R-004-40）。
 - checkpoint 1（2026-12-15，R-004-42 指令 51 受监督真实验证）：用户“开始”授权一次临时阻止验证；锁定 `3d43795` 文档核验一致（主正文 15,995 字符、SHA256 `3827fc7b...586f3`、三块语法 0 错误）；普通权限预检无游戏/专服进程、无 37016 UDP 占用，固定目录父链非重解析，记录子目录受 ACL 保护（普通权限拒绝）；仅一次用户确认 UAC 执行，结果 `CHILD_EXIT=21`、`OUTCOME=21`。按脚本契约 21 = 中止且确认清理（非成功 20，非疑似残留 22），但未捕获固定输出，具体中止原因/是否调用创建/生效判据与独立双存储复核均未知，不凭退出码臆造原因；未追加提权/手删/恢复 Apply。未成功，恢复 R-004-40 hold 并标记 R-004-42 blocked（checkpoint 1）；未部署/启动/采集/训练。详见报告 004 第 53 节。
 - checkpoint 1（2026-12-15，R-004-43 指令 52 离线诊断）：核实 `Start-Process -Verb` 属 UseShellExecute 参数集不能直接重定向；提出未来审查版父进程包装捕获（不改锁定主块），无害 PowerShell 桩临时目录验证退出码 20/21/22/7 保留与 UTF-8 字段捕获；新增 `tools/firewall_result_review.py` 与 11 项测试（固定字段/枚举对齐锁定主块、尝试/规则绑定、缺失/陈旧/非法/矛盾判 unknown、分类 success/aborted_before_create/effective_unconfirmed/aborted_after_create_cleaned/cleanup_anomaly）；19 个跟踪模块 **254/254 通过**（约 158 秒）。未做真实操作；R-004-40 hold 保留。
+- checkpoint 1（2026-12-15，R-004-44 指令 53）：修复结果核验控制流阶段冲突（创建前原因/创建后标志、清理状态前后集合冲突一律 unknown fields=None）；所有未知结果非严格整数退出码归一为 None 且 JSON 可序列化；废弃 Out-File 包装，新增 CreateNew 原子独占捕获原型（已存在/缺目录退出 90 且不启动正文，异常 91，截断/陈旧文件 unknown；提权/ACL/重解析/命令长度仍待审查，不接入真实流程）；`test_firewall_result_review` 13/13、Windows 19 个跟踪模块 **256/256 通过**（约 170 秒）；新增报告 013、修正报告 012。R-004-44 收尾 done，R-004-40 hold 保留，未做真实操作。
 - 对账事实（截至 checkpoint 4）：无已知临时防火墙规则残留；原一次防火墙授权已用于本次验证执行（结果 22 并已清理）；未修改已有规则/默认策略/接口；未启动游戏或专服、未部署、未读真实日志、未采集、未训练、未操作浏览器。
 - 旧文档与本轮同步前工作备份在 `.pilot-local/handoff-20261215/` 与 `.pilot-local/pre-sync-20261215/`（已忽略，不上传）。
 
@@ -463,9 +464,9 @@
 4. 是否接受地图重载作为回合重置基线。
 5. 是否长期保留 Windows 10，是否考虑升级系统或增加内存。
 
-## 下一步（R-004-43 离线收尾，2026-12-15）
+## 下一步（R-004-44 离线收尾，2026-12-15）
 
-R-004-43 指令 52 的离线结构化结果回收设计已完成并推送（`reports/012_firewall_result_channel.md`、`tools/firewall_result_review.py`、11 项回归），等待 Codex 审核；R-004-40 hold 保留，R-004-42 真实操作仍阻塞未成功，不重复操作。通知按新版 `docs/NOTIFICATIONS.md` 直接发唯一打开的 Codex 会话 ASCII 一行，不检查绑定/身份/会话 ID/地址/历史。
+R-004-44 指令 53 的离线修复已完成并推送（`reports/013_firewall_review_control_flow.md`、`tools/firewall_result_review.py`、13 项回归），等待 Codex 审核；独占捕获原型仅离线验证，未提权/未接入真实执行，命令长度、ACL/重解析与异常路径仍待审查；R-004-40 hold 保留，R-004-42 真实操作仍阻塞未成功，不重复操作。通知按新版 `docs/NOTIFICATIONS.md` 直接发唯一打开的 Codex 会话 ASCII 一行，不检查绑定/身份/会话 ID/地址/历史。
 
 恢复实际验证前仍需解决/确认：
 
