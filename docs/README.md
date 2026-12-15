@@ -38,6 +38,7 @@
 - [`../reports/019_candidate_integration_regression.md`](../reports/019_candidate_integration_regression.md)：只读审计复测与 v1/v2 候选接入回归差异证据（指令 59 / R-004-50 checkpoint 1）。
 - [`../reports/020_v2_integration_candidate.md`](../reports/020_v2_integration_candidate.md)：v2 集成候选审查稿、静态/AST 核对与 Windows 隔离回归（指令 60 / R-004-51 checkpoint 1）。
 - [`../reports/021_v2_real_verification_incomplete.md`](../reports/021_v2_real_verification_incomplete.md)：新版 v2 真实防火墙验证尝试未完成与可能残留告警（指令 61 / R-004-52 checkpoint 1，blocked）。
+- [`../reports/022_git_preflight_fix.md`](../reports/022_git_preflight_fix.md)：普通权限 Git 取件问题复现、离线预检实现与最小父端修正草案（指令 62 / R-004-53 checkpoint 1）。
 
 ## 现有长期文档
 
@@ -48,6 +49,7 @@
 - [`firewall_v2_candidate.md`](firewall_v2_candidate.md)：v2 诊断纯函数候选（离线审查）。
 - [`firewall_v2_integration_review.md`](firewall_v2_integration_review.md)：最终候选接入差异审查材料与独立只读审计设计（仅文档，未接入真实流程）。
 - [`firewall_v2_integration_candidate.md`](firewall_v2_integration_candidate.md)：v2 集成候选完整审查稿（未授权执行；提权启动部分保持注释禁用）。
+- [`firewall_v2_parent_preflight_fix.md`](firewall_v2_parent_preflight_fix.md)：普通权限父端 Git 取件与离线预检最小修正差异草案（仅文档）。
 
 ## 后续建议新增
 

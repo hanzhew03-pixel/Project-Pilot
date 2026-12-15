@@ -661,4 +661,11 @@
   - 执行事实：父块打印 `ATTEMPT_ID=232833e414e84bb39d0dd3a97d83e2a7` 后在本地 Git 调用处因父进程中文路径编码错误（Git 无法切换含中文路径）抛出 `locked_document_invalid`，在 `Start-Process` 前中止。UAC 次数 0，未出现 UAC/无用户确认或取消；无提权子进程、未进入主块、未执行真实防火墙创建/查询/修改/删除；无原始子进程退出码、无 v2 提示（`COMPLETED=False`、`HINT_AFTER=unknown`、`RUNNER_ERROR=locked_document_invalid`）；失败时未自动创建本地登记，随后独占补建 `.pilot-local/firewall-attempts/232833e414e84bb39d0dd3a97d83e2a7.json`（`blocked_incomplete_prelaunch`）保留编号防复用。
   - 按指令第 4 条结果不完整视为可能残留并立即本机告警：不重试、不追加提权、不手删、不运行恢复块或独立提权审计、不编造七字段；已恢复 `holds: ["R-004-40"]`，STATUS 标 `blocked` checkpoint 1；脱敏报告 `reports/021_v2_real_verification_incomplete.md`。未部署/启动游戏或专服/读取真实游戏日志/采集/训练；真实隔离未证明；等待 Codex 审核。
 
-- R-004-53 已收到指令 62，来源 fe03a27687ddbc9346757c2d32f32716e42f2b35，尚未执行。
+- R-004-53 已收到指令 62，来源 fe03a27687ddbc9346757c2d32f32716e42f2b35，回执 37ef900，已转 active 执行。
+
+- R-004-53 checkpoint 1（2026-12-15，普通权限 Git 取件问题复现与独立离线预检修复）：
+  - 原 R-004-52 保持 blocked，未重新领取/重试；原候选/锁定文档未改。
+  - Windows PowerShell 5.1 临时仓库无害文本四类路径对照（不输出真实路径，临时目录已清理，未改目录名/代码页/全局 Git 设置）：纯英文/空格/单引号默认 CP936 下 rev=0/show=0/blocks=3；中文默认 rev=0/show=128/blocks=0，每进程 UTF8 输出则 show=0/blocks=3；原始 path 字节 UTF-8 四类均匹配、CP936 仅中文不匹配；原始 `git show` 134 字节/3 块均正常。根因：PowerShell 5.1 对 Git UTF-8 路径 stdout 按 CP936 二次解码后回传 `git -C` 参数，旧逻辑未分开检查 Git 退出码，空文本仅报 `locked_document_invalid`。
+  - 新增 `tools/firewall_v2_preflight.py`：锁定提交 `9ea8f02...`/路径 `docs/firewall_v2_integration_candidate.md`、全文 42271 字节 SHA256 `b74815e3...` 与三块长度/SHA256；`verify_locked_candidate` 使用 Python `subprocess.run` 参数列表、已知仓库目录 cwd、二进制 `git cat-file blob`、`shell=False`、不退回 HEAD/工作树；先查返回码/全文哈希再严格 UTF-8（拒 BOM）、恰好三块、LF/Trim 逐块校验；成功/失败仅固定状态与长度/摘要，不回显正文/路径/stderr；不生成启动命令、不执行提取内容。`register_attempt_exclusive`/`preflight_and_register` 先预检后独占登记（`already_exists` 不覆盖、`write_failed` 停止、已登记记录不因失败删除不复用）。真实仓库 CLI 只读验证返回 `status=ok`、full_bytes 42271 与三块哈希均与报告 020 一致，输出无路径/正文/stderr。
+  - 测试：`tests/test_firewall_v2_preflight.py` **8/8 通过**（真实仓库 + CLI 脱敏、Git 非零/OSError/缺对象、截断/乱码/BOM/哈希不符/块数/块哈希、临时仓库工作树篡改仍读锁定对象、错误对象 hash_mismatch、临时目录虚构编号登记顺序/失败不复用/独占失败不覆盖、四类路径旧逻辑对照与新预检全通过）；Windows 全套 27 个跟踪模块 **295/295 通过**（约 259 秒，无弹窗）。新增 `docs/firewall_v2_parent_preflight_fix.md` 最小父端修正差异草案（参数列表 cwd、单次严格 UTF-8 解码、避免二次解码及校验后换源、登记顺序与失败不复用）；新增报告 022。
+  - 未提权、未查询/修改真实防火墙、未读取受保护记录、未恢复/重试/部署/启动游戏或专服/采集/训练；R-004-40 hold 保留；R-004-52 保持 blocked；后续真实验证待重新审查与用户授权。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则直接提醒唯一 Codex 会话。

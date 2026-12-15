@@ -1,0 +1,175 @@
+"""Offline read-only preflight for the locked v2 integration candidate Git blob."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import sys
+
+LOCKED_COMMIT = "9ea8f021959a3f12c2cd2df6e1cfb45e7fb3e344"
+CANDIDATE_PATH = "docs/firewall_v2_integration_candidate.md"
+FULL_SHA256 = "b74815e30e004d04193b31709e61dbcef5069119e762dec2bf9ad7c42ab81a6f"
+FULL_BYTES = 42271
+BLOCK_SPECS = (
+    {
+        "index": 1,
+        "name": "parent",
+        "chars": 2566,
+        "bytes": 2740,
+        "sha256": "f515e6314ebad6a45e376d43461b73ea55c89806d42e786305ee88f4a076b423",
+    },
+    {
+        "index": 2,
+        "name": "main",
+        "chars": 16900,
+        "bytes": 16900,
+        "sha256": "f3a0665ba9da4ab47743a5d8854d801f8df1e1df300c175399779ce0e94bd4a5",
+    },
+    {
+        "index": 3,
+        "name": "recovery",
+        "chars": 9024,
+        "bytes": 9024,
+        "sha256": "c603b1cbd88555f2c86aa0dbb38afdc9bac2a1f69247839d64a2ee85fc898464",
+    },
+)
+BLOCK_RE = re.compile(r"```powershell\r?\n(.*?)\r?\n```", re.S)
+ATTEMPT_RE = re.compile(r"\A[0-9a-f]{32}\Z")
+GIT_TIMEOUT = 30
+
+
+def _fail(status):
+    return {"ok": False, "status": status}
+
+
+def verify_candidate_blob(raw):
+    """Verify one raw Git blob; return only fixed status plus lengths/digests."""
+    if not isinstance(raw, (bytes, bytearray)):
+        return _fail("git_failed")
+    raw = bytes(raw)
+    if len(raw) != FULL_BYTES or hashlib.sha256(raw).hexdigest() != FULL_SHA256:
+        return _fail("hash_mismatch")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return _fail("invalid_encoding")
+    if text.startswith("\ufeff"):
+        return _fail("invalid_encoding")
+    blocks = BLOCK_RE.findall(text)
+    if len(blocks) != 3:
+        return _fail("block_count_invalid")
+    result_blocks = []
+    for spec, block in zip(BLOCK_SPECS, blocks):
+        normalized = block.replace("\r\n", "\n").strip()
+        encoded = normalized.encode("utf-8")
+        if (len(normalized) != spec["chars"] or len(encoded) != spec["bytes"]
+                or hashlib.sha256(encoded).hexdigest() != spec["sha256"]):
+            return _fail("block_mismatch")
+        result_blocks.append({
+            "index": spec["index"],
+            "name": spec["name"],
+            "chars": len(normalized),
+            "bytes": len(encoded),
+            "sha256": spec["sha256"],
+        })
+    return {
+        "ok": True,
+        "status": "ok",
+        "full_bytes": len(raw),
+        "full_sha256": FULL_SHA256,
+        "blocks": result_blocks,
+    }
+
+
+def _read_locked_blob(repo_dir):
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    env["GCM_INTERACTIVE"] = "never"
+    command = ["git", "cat-file", "blob", f"{LOCKED_COMMIT}:{CANDIDATE_PATH}"]
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=os.fspath(repo_dir),
+            capture_output=True,
+            timeout=GIT_TIMEOUT,
+            check=False,
+            shell=False,
+            env=env,
+        )
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+        return None
+    if completed.returncode != 0 or completed.stdout is None:
+        return None
+    return bytes(completed.stdout)
+
+
+def verify_locked_candidate(repo_dir):
+    """Read the locked Git object with cwd=known repo dir; no HEAD/worktree fallback."""
+    raw = _read_locked_blob(repo_dir)
+    if raw is None:
+        return _fail("git_failed")
+    return verify_candidate_blob(raw)
+
+
+def new_attempt_id():
+    return secrets.token_hex(16)
+
+
+def register_attempt_exclusive(attempts_dir, attempt_id, record=None):
+    """Exclusively create an attempt record; existing files are never modified."""
+    if type(attempt_id) is not str or ATTEMPT_RE.fullmatch(attempt_id) is None:
+        return _fail("invalid_attempt_id")
+    if record is None:
+        record = {"attempt_id": attempt_id, "state": "attempting"}
+    if type(record) is not dict:
+        return _fail("invalid_record")
+    payload = dict(record)
+    payload.setdefault("attempt_id", attempt_id)
+    try:
+        text = json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n"
+        target = Path(attempts_dir) / (attempt_id + ".json")
+        with target.open("x", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+    except FileExistsError:
+        return _fail("already_exists")
+    except (OSError, TypeError, ValueError):
+        return _fail("write_failed")
+    return {"ok": True, "status": "registered"}
+
+
+def preflight_and_register(repo_dir, attempts_dir, attempt_id, record=None):
+    """Offline-only order: verify locked Git object first, then register exclusively."""
+    preflight = verify_locked_candidate(repo_dir)
+    if not preflight.get("ok"):
+        return preflight
+    registered = register_attempt_exclusive(attempts_dir, attempt_id, record)
+    if not registered.get("ok"):
+        return registered
+    return {
+        "ok": True,
+        "status": "preflight_registered",
+        "full_bytes": preflight["full_bytes"],
+        "full_sha256": preflight["full_sha256"],
+        "blocks": preflight["blocks"],
+    }
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) > 1:
+        result = _fail("invalid_arguments")
+    else:
+        try:
+            repo_dir = Path(args[0]) if args else Path(__file__).resolve().parents[1]
+        except (OSError, TypeError, ValueError):
+            repo_dir = None
+        result = (_fail("git_failed") if repo_dir is None
+                  else verify_locked_candidate(repo_dir))
+    sys.stdout.write(json.dumps(result, ensure_ascii=True, sort_keys=True) + "\n")
+    return 0 if result.get("ok") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

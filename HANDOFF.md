@@ -7,7 +7,7 @@
 **D-018 优先**。先同步独立成果。第 44 条的暂停仅保留在目录和防火墙支线，其他已授权工作按第 45 条连续推进。下方历史等待要求以新版信箱为准。
 
 - **最后更新**：2026-12-15
-- **当前阶段**：Phase 1 **已通过（Codex Go，`9d43262`）**；Phase 2 **已获用户批准（远程 `cbc415b`）**。任务 004 离线工具/观测校验收尾；固定记录目录已建立并限制权限；R-004-42 指令 51 受监督临时阻止验证返回 21（中止且按契约清理，未捕获固定输出，具体原因未知，未成功）；R-004-52 指令 61 一次新版 v2 真实验证尝试因父端本地 Git 中文路径编码错误在 `Start-Process` 前中止（UAC 次数 0、无提权子进程、无退出码/无提示、结果不完整按指令视为可能残留告警），已恢复 `holds: ["R-004-40"]`、STATUS `blocked` checkpoint 1，未重试（报告 021）；R-004-51 v2 集成候选审查稿（候选提交 `9ea8f021959a3f12c2cd2df6e1cfb45e7fb3e344`、报告 020）等待 Codex 审核/后续指令（未证明隔离）。
+- **当前阶段**：Phase 1 **已通过（Codex Go，`9d43262`）**；Phase 2 **已获用户批准（远程 `cbc415b`）**。任务 004 离线工具/观测校验收尾；固定记录目录已建立并限制权限；R-004-42 指令 51 受监督临时阻止验证返回 21（中止且按契约清理，未捕获固定输出，具体原因未知，未成功）；R-004-52 指令 61 一次新版 v2 真实验证尝试因父端本地 Git 中文路径编码错误在 `Start-Process` 前中止（UAC 次数 0、无提权子进程、无退出码/无提示、结果不完整按指令视为可能残留告警），保持 blocked、不重试（报告 021）；R-004-53 指令 62 已完成普通权限 Git 取件问题复现、独立离线预检实现 `tools/firewall_v2_preflight.py`、8 项测试与最小父端修正草案（报告 022），`holds: ["R-004-40"]` 保留、等待 Codex 审核（未做真实操作/未证明隔离）。
 - **任务 002 报告提交**：`aa629d9320467996a586f62c4bd85071e02ed6d9`
 - **首次同步提交**：`eb29372278cbc0816463d2ba995900c3ef838173`
 - **远程仓库**：`https://github.com/hanzhew03-pixel/Project-Pilot.git`
@@ -41,6 +41,7 @@
 - checkpoint 1（2026-12-15，R-004-50 指令 59）：Windows 复测更新后的 `test_firewall_readonly_audit` 6/6 通过（额外字段不能确认无残留；查询失败时严格正整数计数保留 `object_seen` 告警且 `query_unknown`/`counts_valid=False`；不证明计数来源/同轮次）；新增 `tests/test_firewall_candidate_integration_ps.py`（2/2，约 56 秒）复用 `test_firewall_temp_block_ps.py` 的完整隔离内存桩，在测试副本清理结束处接入 `Get-PPDiagnosticCode`，父端用真实子进程 ExitCode 调用 `Get-PPDiagnosticHint`，对照锁定 v1 与 v2 同场景（正常、创建前中止、Full 未确认、其他创建后中止、清理失败、残留、归属/形状保护）：七字段、创建/清理调用次数、清理目标、最终模拟双存储状态一致，仅 v1 的 21 细分为 121/122/123；旧映射不能解释 121/122/123；仅完整替身环境、未创建真实入口；`communication/TO_CODEX.md` 已追加重复旧回执澄清；Windows 25 个跟踪模块 **284/284 通过**（约 254 秒）。R-004-50 收尾 done，holds R-004-40。
 - checkpoint 1（2026-12-15，R-004-51 指令 60）：先提交候选 `9ea8f021959a3f12c2cd2df6e1cfb45e7fb3e344`：`docs/firewall_v2_integration_candidate.md` 完整审查稿（未授权执行；父端接入 `Get-PPDiagnosticHint`、`$launchVersion='v2'`、主块 SHA256 常量、禁用同进程等待/退出码注释段；主块接入 `Get-PPDiagnosticCode` 替换旧退出码分类；恢复块逐字一致；固定七字段/规则/Full/归属/清理保持）；块规范化 SHA256/长度：父端 `f515e631...`（2566 字符/2740 字节）、主块 `f3a0665b...`（16900 字符/16900 字节）、恢复块 `c603b1cb...`（9024 字符/9024 字节，与基准一致）；`test_firewall_v2_integration_candidate` 3/3（精确基线差异、原件 blob/块哈希、PowerShell AST 三块 0 错误且父端无未注释启动/exit）；`test_firewall_candidate_integration_ps` 2/2（约 53 秒，直接提取候选主块，完整 STUBS 内存桩，父端仅测试提取纯函数；v1/v2 7 场景一致仅 21 细分；复核 ad04de1 清理尝试/完成计数：清理失败尝试 1/完成 0、归属保护尝试 0、残留尝试 1/完成 1 且最终 0/1）；Windows 26 个跟踪模块 **287/287 通过**（约 258 秒）；报告 020。R-004-51 收尾 done，holds R-004-40。
 - checkpoint 1（2026-12-15，R-004-52 指令 61）：按用户已明确同意的一次新版真实验证授权领取并转 active（仅本次解除 hold）；普通权限预检与版本/哈希/静态 AST 校验通过（候选 `9ea8f02` blob SHA256 `b74815e3...`，三块哈希一致，父块内存变换 `5d16e411...` 2565 字符/2739 字节 AST 0 错误）；执行内存变换父块打印 `ATTEMPT_ID=232833e414e84bb39d0dd3a97d83e2a7` 后因父端本地 Git 中文路径编码错误在 `Start-Process` 前抛出 `locked_document_invalid` 中止：UAC 次数 0，无提权子进程，未进入主块，未执行真实防火墙操作，无原始退出码/提示（`COMPLETED=False`、`HINT_AFTER=unknown`），未落地执行脚本。失败时未自动登记，随后独占补建本地记录 `232833e4...json`（`blocked_incomplete_prelaunch`）；按指令结果不完整视为可能残留并本机告警，不重试、不追加提权/手删/恢复块/独立审计；已恢复 `holds: ["R-004-40"]`、STATUS `blocked` checkpoint 1，新增报告 021；等待 Codex 审核。
+- checkpoint 1（2026-12-15，R-004-53 指令 62）：Windows PowerShell 5.1 临时 Git 仓库/无害文本复现：纯英文/空格/单引号旧逻辑成功（rev 0/show 0/3 块），中文路径默认 CP936 失败（show 128/0 块），每进程 UTF8 编码可成功；原始 Git 路径字节 UTF-8 匹配、CP936 仅中文不匹配，原始 show 字节/块解析正常；根因是旧父端把 PowerShell 解码后的 Git 路径再作 `-C` 参数且未分开检查 Git 退出码。新增 `tools/firewall_v2_preflight.py`（固定 `9ea8f02...` 提交/路径/全文与三块长度和 SHA256；参数列表、已知仓库目录 cwd、二进制 `git cat-file blob`、无 shell/无 HEAD 或工作树回退；固定状态与摘要、无路径/正文/stderr；独占登记 helper）；真实仓库 CLI 返回 `status=ok`、42271 字节及三块哈希一致。新增 `tests/test_firewall_v2_preflight.py` 8/8 通过（含失败分支、工作树改动、临时目录虚构编号登记顺序、四类路径对照）；新增 `docs/firewall_v2_parent_preflight_fix.md` 最小父端修正草案。旧候选/锁定原件未改；R-004-40 hold 保留；R-004-52 保持 blocked 不重试。Windows 27 个跟踪模块 **295/295 通过**（约 259 秒）。报告 022。R-004-53 收尾 done，holds R-004-40。
 - 对账事实（截至 checkpoint 4）：无已知临时防火墙规则残留；原一次防火墙授权已用于本次验证执行（结果 22 并已清理）；未修改已有规则/默认策略/接口；未启动游戏或专服、未部署、未读真实日志、未采集、未训练、未操作浏览器。
 - 旧文档与本轮同步前工作备份在 `.pilot-local/handoff-20261215/` 与 `.pilot-local/pre-sync-20261215/`（已忽略，不上传）。
 
@@ -472,9 +473,9 @@
 4. 是否接受地图重载作为回合重置基线。
 5. 是否长期保留 Windows 10，是否考虑升级系统或增加内存。
 
-## 下一步（R-004-52 真实验证尝试未完成，2026-12-15）
+## 下一步（R-004-53 离线预检修复收尾，2026-12-15）
 
-R-004-52 指令 61 的新版 v2 真实验证尝试在父端 `Start-Process` 之前因本地 Git 中文路径编码错误中止，结果不完整（无 UAC、无提权子进程、无原始退出码/提示），按指令已视为可能残留并本机告警，**不重试、不追加提权/手删/运行恢复块/独立审计**，已恢复 `holds: ["R-004-40"]`、STATUS `blocked` checkpoint 1 并提交报告 021；等待 Codex 审核与后续单独指令。后续如 Codex 安排新一轮验证，需先审查并修正父端本地 Git 路径编码处理，重新确认用户授权、锁定提交/哈希、UAC 及隔离前提；当前不得自动推进真实操作。通知按新版 `docs/NOTIFICATIONS.md` 直接发唯一打开的 Codex 会话 ASCII 一行，不检查绑定/身份/会话 ID/地址/历史。
+R-004-53 指令 62 已完成普通权限 Git 取件问题复现与独立离线预检实现（`tools/firewall_v2_preflight.py`、`tests/test_firewall_v2_preflight.py` 8/8、父端修正草案 `docs/firewall_v2_parent_preflight_fix.md`、报告 022），旧候选/锁定文档保持未改；等待 Codex 审核预检实现与最小父端修正。R-004-52 保持 blocked，不重领/不重试；R-004-40 hold 保留；真实提权、真实防火墙、受保护记录读取、双存储审计与网络隔离仍未验证，后续真实验证须 Codex 重新审查、锁定与用户重新授权后另行安排。通知按新版 `docs/NOTIFICATIONS.md` 直接发唯一打开的 Codex 会话 ASCII 一行，不检查绑定/身份/会话 ID/地址/历史。
 
 恢复实际验证前仍需解决/确认：
 

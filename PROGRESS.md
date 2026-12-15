@@ -830,3 +830,11 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 内存父端副本仅固化 `<LOCKED_COMMIT>` 为完整候选提交号并启用末尾 `# $exe` 到 `# Write-Output "HINT=$hint"` 的 13 行已审代码（保留两行说明注释）；变换后 2565 字符/2739 字节 SHA256 `5d16e411...`，AST 0 错误无 exit、保留显式 v2/主块奖项哈希检查；未落地执行脚本。
 - 实际执行：父块打印 `ATTEMPT_ID=232833e414e84bb39d0dd3a97d83e2a7` 后在本地 `git` 调用处因父进程路径编码错误（Git 无法切换含中文路径）抛出 `locked_document_invalid`，在 `Start-Process` 前中止。UAC 次数 0，未出现 UAC，无提权子进程，未进入主块，无真实防火墙创建/查询/修改/删除，无原始子进程退出码，无 v2 提示（`HINT_AFTER=unknown`，`COMPLETED=False`），`RUNNER_ERROR=locked_document_invalid`。失败时未自动创建本地记录；随后独占补建 `.pilot-local/firewall-attempts/232833e4...json`（状态 `blocked_incomplete_prelaunch`）保留编号防复用。
 - 按指令第 4 条结果不完整视为可能残留并本机告警：不重试、不追加提权、不手删、不运行恢复块或独立提权审计；已恢复 `holds: ["R-004-40"]`，STATUS 标 `blocked` checkpoint 1；新增脱敏报告 021。未部署/启动游戏或专服/读取真实日志/采集/训练；等待 Codex 审核。
+
+## 2026-12-15 — R-004-53 指令 62 / checkpoint 1：普通权限 Git 取件问题复现与离线预检修复
+
+- 领取 R-004-53（来源 `fe03a27`），回执 `37ef900` 并保持 active（`holds: ["R-004-40"]`）；仅在普通权限、临时 Git 仓库/无害文本/合成测试下修复预检；原 R-004-52 保持 blocked，不重领/不重试；未执行真实验证/未提权/未查询或修改真实防火墙/未读取受保护记录/未恢复/重试/部署/启动/采集/训练。
+- Windows PowerShell 5.1 临时仓库对照（无害文本、不输出真实路径、临时目录清理、未改用户目录/代码页/全局 Git 设置）：纯英文/空格/单引号路径旧逻辑 `rev_exit=0/show_exit=0/blocks=3`；中文路径默认 CP936 `rev_exit=0/show_exit=128/blocks=0`，每进程 UTF8 输出编码后 `show_exit=0/blocks=3`；原始 Git 路径字节 UTF-8 四类均匹配，CP936 仅中文不匹配；原始 `git show` 134 字节/3 块均正常。根因为旧父端把 PowerShell 解码后的 Git 路径再作 `git -C` 参数，且未分开检查 Git 退出码，错误路径导致空文本后只报 `locked_document_invalid`。
+- 新增 `tools/firewall_v2_preflight.py` 独立离线预检（固定提交 `9ea8f02...`/固定路径/全文与三块长度和 SHA256；`subprocess.run` 参数列表、已知仓库目录 cwd、二进制 `git cat-file blob`、不 shell、不退回 HEAD/工作树；固定状态与摘要输出，失败不泄路径/正文/stderr；独占登记 helper 预检成功后才登记，already_exists 不覆盖，write_failed 停止）。真实仓库 CLI 只读验证返回 `status=ok`、full_bytes 42271、全文与三块哈希与报告 020 一致，输出无路径/正文。
+- 新增 `tests/test_firewall_v2_preflight.py` **8/8 通过**（真实仓库+CLI 脱敏、Git 非零/OSError/缺对象、截断/乱码/BOM/哈希不符/块数/块哈希、临时仓库工作树篡改仍读锁定对象、错误对象 hash_mismatch、临时目录虚构编号登记顺序/失败不复用/独占失败不覆盖/未触碰既有登记、四类路径旧逻辑对照与新预检全通过）。
+- 新增 `docs/firewall_v2_parent_preflight_fix.md` 最小父端修正差异草案（离线预检顺序、登记顺序、单次 UTF-8 解码、校验后不换源）；旧候选原件/锁定文档未改。新增报告 022。Windows 全套跟踪测试 27 个模块 **295/295 通过**（约 259 秒，无弹窗）。R-004-53 收尾 done，holds R-004-40。
