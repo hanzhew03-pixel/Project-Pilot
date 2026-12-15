@@ -533,3 +533,5 @@
   - 问题 3：PS 桩 harness 捕获子进程输出并记录 `PP_TEST_REMOVE=<store>|<name>|<p>|<a>`；断言掩码+NotApplicable 到达 `effective_not_confirmed`（`CREATE_STARTED=True`/`PLAN_RESULT=aborted`/`CLEANUP_STATUS=ok`/`RESIDUE=false`）、仅移除本次 PersistentStore 一条且两存储 0/0，退出 21；未知/空/null 状态同样 21 不成功；RemoveFail→22 cleanup_failed/unknown；ResidueAfterRemove→22 residue/true（0/1）；Full 掩码正对照 20。未改真实规则/未放宽判据。
   - 文档：新增 `reports/008_clock_probe_build_hardening.md`，更新 `docs/README.md`、`northstar/README.md`。
   - 测试：build/candidate/draft 23 项通过；Windows 18 个跟踪模块 **237/237 通过**（约 169 秒，无弹窗）。STATUS checkpoint 7。下一步：等待 Codex 审核，继续无依赖离线事项。
+
+- R-004-41 已收到指令 48，来源 ea700ee8cd6bde96f2267e19da315f4728079137，尚未执行。
