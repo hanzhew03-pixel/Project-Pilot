@@ -126,12 +126,21 @@ def register_attempt_exclusive(attempts_dir, attempt_id, record=None):
     if type(record) is not dict:
         return _fail("invalid_record")
     payload = dict(record)
-    payload.setdefault("attempt_id", attempt_id)
+    for key, expected in (("attempt_id", attempt_id), ("locked_commit", LOCKED_COMMIT)):
+        value = payload.setdefault(key, expected)
+        if type(value) is not str or value != expected:
+            return _fail("invalid_record")
     try:
-        text = json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n"
+        data = (json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                           allow_nan=False) + "\n").encode("utf-8")
+    except (TypeError, ValueError, RecursionError):
+        return _fail("invalid_record")
+    try:
         target = Path(attempts_dir) / (attempt_id + ".json")
-        with target.open("x", encoding="utf-8", newline="\n") as handle:
-            handle.write(text)
+        with target.open("xb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
     except FileExistsError:
         return _fail("already_exists")
     except (OSError, TypeError, ValueError):

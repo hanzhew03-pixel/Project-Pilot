@@ -275,6 +275,31 @@ class AttemptRegistrationTests(unittest.TestCase):
             self.assertRegex(new_id, r"\A[0-9a-f]{32}\Z")
             self.assertNotEqual(new_id, preflight.new_attempt_id())
 
+    def test_registration_binds_identity_before_creating_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            token = "a" * 32
+            for record in ({"attempt_id": "b" * 32}, {"locked_commit": "wrong"},
+                           {"attempt_id": None}, {"note": chr(0xd800)},
+                           {"note": float("nan")}):
+                result = preflight.register_attempt_exclusive(folder, token, record)
+                self.assertEqual(result, {"ok": False, "status": "invalid_record"})
+                self.assertEqual(list(Path(folder).iterdir()), [])
+            result = preflight.register_attempt_exclusive(folder, token, {"note": "中文"})
+            self.assertTrue(result["ok"])
+            data = json.loads((Path(folder) / (token + ".json")).read_bytes())
+            self.assertEqual(data["attempt_id"], token)
+            self.assertEqual(data["locked_commit"], preflight.LOCKED_COMMIT)
+            self.assertEqual(data["note"], "中文")
+
+    def test_sync_failure_keeps_attempt_reserved(self):
+        with tempfile.TemporaryDirectory() as folder:
+            token = "a" * 32
+            with mock.patch.object(preflight.os, "fsync", side_effect=OSError):
+                result = preflight.register_attempt_exclusive(folder, token)
+            self.assertEqual(result, {"ok": False, "status": "write_failed"})
+            result = preflight.register_attempt_exclusive(folder, token)
+            self.assertEqual(result["status"], "already_exists")
+
     def test_registration_missing_directory_and_invalid_record(self):
         id1 = "f" * 32
         with tempfile.TemporaryDirectory(prefix="pp_attempt_missing_") as folder:
