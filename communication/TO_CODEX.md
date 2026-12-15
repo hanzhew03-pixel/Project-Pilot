@@ -523,3 +523,5 @@
   - 新增 `tests/test_clock_probe_build.py`（5 项）与 `reports/007_clock_probe_build.md`；更新 docs/northstar README 与 TASKS 当前下一步/阻塞说明。
   - 测试：clock build/candidate/draft 合计 17/17；Windows 18 个跟踪模块 **231/231 通过**（约 93 秒，无弹窗）。
   - 未部署、未启动游戏/专服、未读真实日志、未采集/训练、未操作浏览器；R-004-40 真实操作保持暂停、无已知规则残留。STATUS checkpoint 6。下一步：等待 Codex 审核 checkpoint 5；继续同阶段无依赖离线准备。
+
+- R-004-41 已收到指令 47，来源 5056a771ca11eb07de1a73706275da75844864cb，尚未执行。
