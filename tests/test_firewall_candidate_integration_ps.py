@@ -26,6 +26,8 @@ NEW_EXIT_BLOCK = (
 )
 
 CAPTURE_BLOCK = """Write-Output "STUB_CREATED=$($script:Created)"
+Write-Output "STUB_REMOVE_ATTEMPTS=$($script:RemoveAttempts)"
+Write-Output "STUB_LAST_ATTEMPT=$($script:LastRemoveAttempt)"
 Write-Output "STUB_REMOVE_CALLS=$($script:RemoveCalls)"
 Write-Output "STUB_LAST_REMOVED=$($script:LastRemoved)"
 Write-Output "STUB_PERSISTENT_COUNT=$($script:Rules['PersistentStore'].Count)"
@@ -129,6 +131,14 @@ Write-Output "EDITION=$($PSVersionTable.PSEdition)"
             "__CHILD_OUT_PATH__", str(child_out).replace("\\", "\\\\")
         )
         return ps_test.run_script(parent, env=ps_test.test_env())
+
+
+def assert_remove_attempts(fields, scenario):
+    attempts = 0 if scenario["name"] in ("precreate_abort", "ownership_guard") else 1
+    if int(fields["STUB_REMOVE_ATTEMPTS"]) != attempts:
+        raise AssertionError("unexpected number of removal attempts")
+    if fields["STUB_LAST_ATTEMPT"] != (RULE_NAME if attempts else ""):
+        raise AssertionError("unexpected removal target")
 
 
 def stub_tuple(fields):
@@ -299,6 +309,8 @@ class CandidateIntegrationPowerShellTests(unittest.TestCase):
                 self.assertEqual(
                     fields2.get("PP_TEST_REMOVE"), scenario["remove"]
                 )
+                assert_remove_attempts(fields1, scenario)
+                assert_remove_attempts(fields2, scenario)
                 self.assertEqual(stub_tuple(fields2), stub_tuple(fields1))
                 self.assertEqual(stub_tuple(fields1), scenario["stub"])
                 self.assertEqual(

@@ -20,20 +20,22 @@
 - 在测试副本中只把锁定主块清理结束处的旧退出码分类替换为 `Get-PPDiagnosticCode`（v2），固定七字段输出保持原样；v1 保持锁定主块旧分类。父进程用 `Start-Process -Wait -PassThru` 等待同一子进程，读取真实 `$p.ExitCode` 并调用候选 `Get-PPDiagnosticHint`；v1/v2 各运行同一组场景。
 - 差异证据（每场景均核对七字段、创建/清理调用次数、最近清理目标、最终模拟双存储计数逐项一致）：
 
-| 场景 | v1 退出码 | v2 退出码 | v2 阶段提示 | 创建次数 | 清理调用 | 清理目标 | 最终 P/A | 七字段要点 |
+| 场景 | v1 退出码 | v2 退出码 | v2 阶段提示 | 创建次数 | 清理尝试/完成 | 尝试目标 | 最终 P/A | 七字段要点 |
 |---|---:|---:|---|---:|---:|---|---|---|
-| 正常 | 20 | 20 | `success` | 1 | 1 | 精确规则名 | 0/0 | True / ok / none / ok / false |
-| 创建前中止（端口占用） | 21 | 121 | `aborted_before_create` | 0 | 0 | 无 | 0/0 | False / aborted / port_in_use / nothing_to_remove / false |
-| Full 未确认（`NotApplicable`） | 21 | 122 | `effective_unconfirmed` | 1 | 1 | 精确规则名 | 0/0 | True / aborted / effective_not_confirmed / ok / false |
-| 其他创建后中止（生效形状不符） | 21 | 123 | `aborted_after_create_cleaned` | 1 | 1 | 精确规则名 | 0/0 | True / aborted / effective_rule_mismatch / ok / false |
-| 清理失败（Remove 异常） | 22 | 22 | `cleanup_or_unknown` | 1 | 0 | 无 | 1/1 | True / cleanup_failed / none / cleanup_failed / unknown |
-| 残留（仅移除持久对象） | 22 | 22 | `cleanup_or_unknown` | 1 | 1 | 精确规则名 | 0/1 | True / cleanup_failed / none / residue / true |
-| 归属/形状保护（持久对象地址不符） | 22 | 22 | `cleanup_or_unknown` | 1 | 0 | 无 | 1/1 | True / aborted / rule_mismatch / persistent_mismatch / unknown |
+| 正常 | 20 | 20 | `success` | 1 | 1/1 | 精确规则名 | 0/0 | True / ok / none / ok / false |
+| 创建前中止（端口占用） | 21 | 121 | `aborted_before_create` | 0 | 0/0 | 无 | 0/0 | False / aborted / port_in_use / nothing_to_remove / false |
+| Full 未确认（`NotApplicable`） | 21 | 122 | `effective_unconfirmed` | 1 | 1/1 | 精确规则名 | 0/0 | True / aborted / effective_not_confirmed / ok / false |
+| 其他创建后中止（生效形状不符） | 21 | 123 | `aborted_after_create_cleaned` | 1 | 1/1 | 精确规则名 | 0/0 | True / aborted / effective_rule_mismatch / ok / false |
+| 清理失败（Remove 异常） | 22 | 22 | `cleanup_or_unknown` | 1 | 1/0 | 精确规则名 | 1/1 | True / cleanup_failed / none / cleanup_failed / unknown |
+| 残留（仅移除持久对象） | 22 | 22 | `cleanup_or_unknown` | 1 | 1/1 | 精确规则名 | 0/1 | True / cleanup_failed / none / residue / true |
+| 归属/形状保护（持久对象地址不符） | 22 | 22 | `cleanup_or_unknown` | 1 | 0/0 | 无 | 1/1 | True / aborted / rule_mismatch / persistent_mismatch / unknown |
 
 - 结论：
   - v1 与 v2 同场景的七字段、创建次数、清理调用次数、清理目标（归属判定）、最终双存储模拟状态完全一致；只有 v1 退出码 `21` 的中止场景细分为 `121/122/123`，`20` 与 `22` 不变。
   - v1 的旧 `21` 在 v2 提示函数下为 `unknown`；旧 `Get-PPOutcomeCode` 无法区分 v2 的 `121/122/123`（均落到 `22`），证明必须由显式启动版本选择提示映射。
   - 完整替身环境守卫测试确认测试副本以 `STUBS` 开头、包含全部必需桩函数及缺桩保护，无旧退出码块残留；未创建可直接使用的真实入口。
+
+**Codex 复核更正**：原桩在模拟异常之后才递增 RemoveCalls。修正后在入口单独记录尝试次数和目标。清理失败时尝试一次、完成零次，归属检查拒绝时没有尝试。完成仅指模拟删除调用未抛异常，仍以双存储计数判断残留。下方 Windows 测试总数来自更正前。
 
 ## 3. TO_CODEX 重复旧回执澄清
 
