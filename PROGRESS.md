@@ -862,3 +862,12 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 
 - 领取 R-004-57（来源 `576680a`），回执 `62d5f55`，转 active `b756360`；核对指令所在提交原始 blob 四项摘要全部一致（`tools/firewall_v2_parent.py` `e3b21ee5...`、`tools/firewall_v2_preflight.py` `92919e17...`、`tools/mailbox.py` `ca9b45e0...`、主块 `f3a0665b...`）；仅离线测试，无生产工具/候选/锁定文档修改；未使用真实运行入口、未接入或启动提权流程、未提权/查改防火墙/重试/恢复/部署/启动/采集/训练；R-004-40 hold 保留、R-004-52 保持 blocked。
 - Windows 初测三模块 41/41 通过；新增测试提交 `80735c02fa1468e1efc4b428c156e519c8f9989c`：`tests/test_firewall_v2_parent.py` 新增 3 项（两独立 Python 进程共享临时登记目录和序号→仅一个 `offline_review_complete`、另一个 `sequence_reserved`、终点仅 1 次、保留并核对同一编号；真实通用 ack 临时克隆回执 + 中文/空格/单引号临时仓库 + 锁定原文临时提交仅替换提交号真实 Git 读取→主块只读 1 次、摘要一致、同一编号/不可变块交接、无正文编号路径回显；STOP 暂停保留记录不重开，重试返回 `sequence_reserved` 且文件字节不变）；`tests/test_firewall_v2_preflight.py` 仅给夹具增加可选 `source_files` 参数。三模块复测 **44/44 通过**（约 68 秒）；未重复其余分类测试；未发现需修复差异。新增报告 027。R-004-57 收尾 done，holds R-004-40。
+
+## 2026-12-16 — R-004-58 指令 67 / checkpoint 1：Windows 普通权限跨进程长文本保真验证
+
+- 领取 R-004-58（来源 `42ebb6a`），回执 `ca502e7`，已转 active；仅新增独立测试与报告，未改生产入口/锁定候选/锁定文档；真实主块只做 Python 进程内离线统计，未传入命令行/子进程或执行；未生成真实启动命令；未提权、未运行候选块、未操作真实登记/受保护记录、未查改防火墙、未重试/恢复、未部署/启动/采集/训练；R-004-40 hold 保留，R-004-52 保持 blocked。
+- 既有覆盖核查：旧 v1 主块/查询草稿仅静态长度测试；现有 PowerShell 桩用临时脚本/`-Command $child`，无长文本跨进程保真/二进制 stdin/截断超长/失败超时覆盖。
+- 锁定主块静态统计：16900 字符 / 16900 UTF-16 码元 / 16900 UTF-8 字节；LF 384、CRLF 0、双引号 14、单引号 358、反斜线 7、非 ASCII 0、非 BMP 0、NUL 0。旧式 `New-PPCommandText` + `Start-Process -ArgumentList` + 标准 PowerShell 5.1 可执行路径 + 终止 NUL 保守预算 17047 UTF-16 码元（包装开销 52、命令行文本 16952、参数拼接 16988），相对 32767 上限余量 15720。
+- 完全合成等长数据（16900 UTF-16 码元，含双引号/单引号/空格/中文/非BMP/反斜线/LF/CRLF）与超长 40000 码元数据只作为数据；固定 Python 与 PowerShell 5.1 无害接收器仅计算原始字节长度/SHA256、不求值。二进制 stdin 替代方案：两接收器等长与超长一致均通过；截断、超长不匹配、错摘要、子进程非零、超时均拒绝并清理子进程；PowerShell 5.1 版本已核对。
+- 旧参数拼接实测（PowerShell 5.1 普通权限 `Start-Process -ArgumentList` 向固定 Python 无害接收器传数据参数，不求值）：纯 ASCII 16900 字节通过；含空格被拆为 2 参数且首参长 5、含引号摘要不符、等长特殊字符接收长度 16898/16900 不符且摘要不符，均拒绝。未把数据作 `-Command` 脚本文本执行，旧 `-Command` 解析/注入风险为静态未实测，不推断跨 UAC 可用。
+- 测试提交 `dd28fe1fc272b2b7da7ffdeed77dd87052821611`：新增 `tests/test_windows_transport_fidelity.py` 5/5 通过（约 11 秒）；Windows 全套 29 个跟踪模块 **324/324 通过**（约 243 秒，无弹窗）。报告 028 记录既有覆盖、静态/预算依据、各路径结果、未证实项与建议。R-004-58 收尾 done，holds R-004-40。

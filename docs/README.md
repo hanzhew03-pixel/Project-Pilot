@@ -44,6 +44,7 @@
 - [`../reports/025_receipt_claim_version_integration.md`](../reports/025_receipt_claim_version_integration.md)：领取回执到离线预检的版本接线（指令 65 / R-004-56 checkpoint 1）。
 - [`../reports/026_v2_parent_candidate.md`](../reports/026_v2_parent_candidate.md)：v2 普通权限父端候选审查锁定与边界（指令 66 基线）。
 - [`../reports/027_parent_prepare_once_windows_review.md`](../reports/027_parent_prepare_once_windows_review.md)：v2 父端 prepare_once Windows 复测与双进程/真实回执验收（指令 66 / R-004-57 checkpoint 1）。
+- [`../reports/028_windows_transport_fidelity.md`](../reports/028_windows_transport_fidelity.md)：Windows 普通权限跨进程长文本保真验证与长度预算（指令 67 / R-004-58 checkpoint 1）。
 
 ## 现有长期文档
 
