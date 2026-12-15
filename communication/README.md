@@ -15,7 +15,7 @@
 
 ## OpenCode 启动或恢复
 
-聊天绑定与通知仅按 `AGENTS.md` §10 与 `docs/NOTIFICATIONS.md` 的当前限定范围处理（默认跳过；2026-12-15 指令 48 仅恢复 R-004-41 阶段发往已绑定唯一 Codex 会话的完工通知）。保留已有工作，安全同步 main 并核对 communication/STATUS.json。若为 waiting，直接运行 `python tools/mailbox.py check 请求编号`，把请求编号替换为当前 request。若已有指令，立即按下文领取。已生成回执时先核对远端与本地，禁止重复领取。received 时核实当前任务进度，done 时无待办，blocked 时保留阻塞原因。Windows 若 Git 不在 PATH，仅在当前进程加入已核实的 Git cmd 目录。
+完工提醒依 AGENTS.md §10 直接发送到唯一打开的 Codex 会话，无需绑定或身份核验。保留已有工作，安全同步 main 并核对 communication/STATUS.json。若为 waiting，直接运行 `python tools/mailbox.py check 请求编号`，把请求编号替换为当前 request。若已有指令，立即按下文领取。已生成回执时先核对远端与本地，禁止重复领取。received 时核实当前任务进度，done 时无待办，blocked 时保留阻塞原因。Windows 若 Git 不在 PATH，仅在当前进程加入已核实的 Git cmd 目录。
 
 用户授权 Codex 直接调度。仅当上一轮 done 且最新指令序号等于 received 时，Codex 可主动派发下一轮已授权任务。在同一次提交中用全新 request 将状态改为 waiting，保留累计 received，并写入下一条指令。不得覆盖待领取、执行中或阻塞的任务。派发不会自动启动本机 OpenCode。
 
@@ -27,7 +27,7 @@
 
 1. 先核对上一条回执和执行进度。向 TO_CODEX.md 追加请求编号、关联任务、脱敏结果、报告路径、待审核问题。每轮用全新编号，如 R-003-01，禁止重用。只用大写英文字母开头、数字和连字符，总长最多 48。
 2. 将 STATUS.json 的 request 设为新编号，state 改为 waiting，保留累计 received。只能有一个未答请求。按 AGENTS.md 同步并核实远端。无需回复时用 done，需要用户决定时用 blocked，不轮询。回执本身无需通知。
-3. 当前跳过聊天通知。仓库提交不会自动唤起 Codex，可在本地提示用户向 Codex 说“检查信箱”。不必等待用户确认即可开始轮询。
+3. 新批次按 docs/NOTIFICATIONS.md 提醒，不等待聊天回复。
 4. 需要审核且已验证请求推送成功时，立即在当前 OpenCode 会话调用以下阻塞式工具，将编号换成本轮 request。首次等待从启动命令算起。工具超时设为至少 1860000 毫秒。不要反复调用模型计时。
 
 ```
