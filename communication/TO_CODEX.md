@@ -588,4 +588,11 @@
   - 测试：`test_firewall_result_review` 13/13；Windows 19 个跟踪模块 **256/256 通过**（约 170 秒，无弹窗）。文档：新增 `reports/013_firewall_review_control_flow.md`，更新 `reports/012_firewall_result_channel.md` 修正与限制、`docs/README.md`。
   - 未操作真实防火墙/提权/改规则/重试/恢复/部署/启动游戏或专服/采集/训练；不改锁定主块；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。R-004-44 离线任务完成收尾（STATUS done，checkpoint 1，holds R-004-40）；通知：推送核实后按新规则直接向唯一打开的 Codex 会话发送一次 ASCII 提醒。
 
-- R-004-45 已收到指令 54，来源 b75fc2ac7fd23f921a2dfe26ebb4a90b84252c52，尚未执行。
+- R-004-45 已收到指令 54，来源 b75fc2ac7fd23f921a2dfe26ebb4a90b84252c52，回执 cda3279，已转 active 执行。
+
+- R-004-45 checkpoint 1（2026-12-15，指令 54 Windows 离线验证）：
+  - 合并 Codex 修正 b75fc2a（占位符不二次替换、NUL 路径拒绝及两项测试），未改锁定主块；更新后 test_firewall_result_review 18/18 通过。
+  - 实际路径无害桩：临时路径同时含 `__PP_INNER_BODY__`、`O'Brien`、`__PP_CAPTURE_PATH__`，验证捕获文件落在字面目标、正文标记仅 1 行且保留占位符字面值、退出码 21 保留、捕获字段经核验为 effective_unconfirmed；未运行真实正文或任何真实防火墙命令。
+  - 异常与旧文件：测试副本注入写入异常及 Flush 后异常，包装均退出 91；Flush 后文件内容看似完整 success 仍因退出码 91 判 unknown/fields=None，正文标记仅 1 次、无重试；同一尝试号旧成功文件 + 独占失败 90 时旧文件字节不变、正文未启动、按退出码 90 判 unknown 不采信。
+  - 全量：Windows 19 个跟踪模块 **261/261 通过**（约 169 秒，无弹窗）。新增 `reports/014_exclusive_capture_windows_checks.md`，更新 docs/README、PROGRESS、HANDOFF、TASKS、任务记录。
+  - 接入差距（未解决、未扩大 ACL/未落地提权执行器）：受保护记录目录普通父进程无法读取与用户临时目录由提权包装写入的 ACL/符号链接/重解析/替换风险；提权包装/内层进程令牌/执行策略/环境变量行为未实测；包装静态长度 17,483（锁定正文 15,995，余量 15,284）需按最终锁定启动构造复核；父进程必须按实际包装退出码判定、退出 90/91 不采信文件内容且不重试；路径/捕获仅 stdout/真实字段/异常清理仍待审查。未操作真实防火墙/提权/改规则/重试/恢复/部署/启动/采集/训练；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。离线任务完成收尾（STATUS done 保留 holds R-004-40）；推送核实后按新规则直接向唯一 Codex 会话发送一次 ASCII 提醒。

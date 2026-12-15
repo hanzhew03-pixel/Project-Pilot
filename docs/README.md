@@ -30,6 +30,7 @@
 - [`../reports/011_cli_privacy_and_transition_docs.md`](../reports/011_cli_privacy_and_transition_docs.md)：状态转移表述纠正与 CLI 参数固定错误/隐私回归（指令 50 / checkpoint 10）。
 - [`../reports/012_firewall_result_channel.md`](../reports/012_firewall_result_channel.md)：临时阻止脚本结构化结果回收与父侧严格核验设计（指令 52 / R-004-43 checkpoint 1；含指令 53 修正）。
 - [`../reports/013_firewall_review_control_flow.md`](../reports/013_firewall_review_control_flow.md)：结果核验控制流阶段修复、退出码脱敏与独占捕获验证（指令 53 / R-004-44 checkpoint 1）。
+- [`../reports/014_exclusive_capture_windows_checks.md`](../reports/014_exclusive_capture_windows_checks.md)：独占捕获 Windows 路径/异常验证与接入差距清单（指令 54 / R-004-45 checkpoint 1）。
 
 ## 现有长期文档
 

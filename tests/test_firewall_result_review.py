@@ -563,6 +563,180 @@ class FirewallResultReviewTests(unittest.TestCase):
             self.assertEqual(stale["classification"], "unknown")
             self.assertEqual(stale["reason_code"], "stale_attempt")
 
+    @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
+    def test_windows_literal_placeholders_and_quote_path_stub_runs_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            target_dir = root / "__PP_INNER_BODY__" / "O'Brien" / "__PP_CAPTURE_PATH__"
+            target_dir.mkdir(parents=True)
+            capture = target_dir / "result.txt"
+            marker = root / "body-marker.txt"
+            marker_ps = str(marker).replace("'", "''")
+            data = fields(
+                CREATE_STARTED="True", PLAN_RESULT="aborted",
+                PLAN_REASON="effective_not_confirmed",
+                CLEANUP_STATUS="ok", RESIDUE="false",
+            )
+            lines = [
+                "param([string]$AttemptId)",
+                "[IO.File]::AppendAllText('" + marker_ps +
+                "', '__PP_CAPTURE_PATH__|__PP_INNER_BODY__|ran' + [Environment]::NewLine)",
+                'Write-Output "ATTEMPT_ID=$AttemptId"',
+                'Write-Output "RULE_NAME=' + review.RULE_PREFIX + '$AttemptId"',
+            ]
+            for key in review.RESULT_FIELDS[2:]:
+                lines.append(f'Write-Output "{key}={data[key]}"')
+            lines.append("exit 21")
+            body = "\n".join(lines)
+            wrapper = review.build_exclusive_capture_wrapper(
+                body, ATTEMPT, capture
+            )
+            self.assertIn("O''Brien", wrapper)
+            self.assertIn("__PP_INNER_BODY__", wrapper)
+            self.assertIn("__PP_CAPTURE_PATH__", wrapper)
+            result = subprocess.run(
+                [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command",
+                 wrapper],
+                capture_output=True, text=True, timeout=30,
+                creationflags=CREATE_NO_WINDOW,
+            )
+            self.assertEqual(result.returncode, 21, result.stderr)
+            self.assertTrue(capture.is_file())
+            self.assertEqual(capture.parent, target_dir)
+            marker_lines = marker.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(
+                marker_lines, ["__PP_CAPTURE_PATH__|__PP_INNER_BODY__|ran"]
+            )
+            reviewed = review.review_result_file(capture, ATTEMPT, 21)
+            self.assertEqual(reviewed["classification"], "effective_unconfirmed")
+            self.assertEqual(
+                reviewed["reason_code"], "exit21_effective_not_confirmed"
+            )
+            captured = capture.read_text(encoding="utf-8").splitlines()
+            self.assertIn("PLAN_REASON=effective_not_confirmed", captured)
+            self.assertEqual(
+                sum(1 for line in captured if line.startswith("ATTEMPT_ID=")),
+                1,
+            )
+
+    @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
+    def test_simulated_write_or_flush_failure_exit91_stays_unknown(self):
+        def stub(marker):
+            marker_ps = str(marker).replace("'", "''")
+            data = fields(
+                CREATE_STARTED="True", PLAN_RESULT="ok", PLAN_REASON="none",
+                CLEANUP_STATUS="ok", RESIDUE="false",
+            )
+            lines = [
+                "param([string]$AttemptId)",
+                "[IO.File]::AppendAllText('" + marker_ps +
+                "', 'ran' + [Environment]::NewLine)",
+                'Write-Output "ATTEMPT_ID=$AttemptId"',
+                'Write-Output "RULE_NAME=' + review.RULE_PREFIX + '$AttemptId"',
+            ]
+            for key in review.RESULT_FIELDS[2:]:
+                lines.append(f'Write-Output "{key}={data[key]}"')
+            lines.append("exit 20")
+            return "\n".join(lines)
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            marker = root / "marker.txt"
+            body = stub(marker)
+
+            write_capture = root / "write-fail.txt"
+            write_wrapper = review.build_exclusive_capture_wrapper(
+                body, ATTEMPT, write_capture
+            ).replace(
+                "$stream.Write($bytes, 0, $bytes.Length)",
+                "throw 'simulated write failure'",
+            )
+            write_result = subprocess.run(
+                [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command",
+                 write_wrapper],
+                capture_output=True, text=True, timeout=30,
+                creationflags=CREATE_NO_WINDOW,
+            )
+            self.assertEqual(write_result.returncode, 91)
+            self.assertEqual(marker.read_text(encoding="utf-8").splitlines(), ["ran"])
+            write_review = review.review_result_file(
+                write_capture, ATTEMPT, write_result.returncode
+            )
+            self.assertEqual(write_review["classification"], "unknown")
+            self.assertEqual(write_review["reason_code"], "exit_code_unexpected")
+            self.assertIsNone(write_review["fields"])
+
+            marker.unlink()
+            flush_capture = root / "flush-fail.txt"
+            flush_wrapper = review.build_exclusive_capture_wrapper(
+                body, ATTEMPT, flush_capture
+            ).replace(
+                "$stream.Flush($true)",
+                "$stream.Flush($true); throw 'simulated flush failure'",
+            )
+            flush_result = subprocess.run(
+                [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command",
+                 flush_wrapper],
+                capture_output=True, text=True, timeout=30,
+                creationflags=CREATE_NO_WINDOW,
+            )
+            self.assertEqual(flush_result.returncode, 91)
+            self.assertEqual(marker.read_text(encoding="utf-8").splitlines(), ["ran"])
+            # File content can look complete, but wrapper exit 91 must win.
+            complete_text = flush_capture.read_text(encoding="utf-8")
+            looks_success = review.review_result_text(complete_text, ATTEMPT, 20)
+            self.assertEqual(looks_success["classification"], "success")
+            flush_review = review.review_result_file(
+                flush_capture, ATTEMPT, flush_result.returncode
+            )
+            self.assertEqual(flush_review["classification"], "unknown")
+            self.assertEqual(flush_review["reason_code"], "exit_code_unexpected")
+            self.assertIsNone(flush_review["fields"])
+
+    @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
+    def test_same_attempt_old_success_file_not_trusted_on_exclusive_failure_90(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            capture = root / "capture.txt"
+            marker = root / "marker.txt"
+            old_success = fields(
+                CREATE_STARTED="True", PLAN_RESULT="ok", PLAN_REASON="none",
+                CLEANUP_STATUS="ok", RESIDUE="false",
+            )
+            old_bytes = render(old_success).encode("utf-8")
+            capture.write_bytes(old_bytes)
+            marker_ps = str(marker).replace("'", "''")
+            body = "\n".join([
+                "param([string]$AttemptId)",
+                "[IO.File]::AppendAllText('" + marker_ps + "', 'ran')",
+                'Write-Output "ATTEMPT_ID=$AttemptId"',
+                'Write-Output "RULE_NAME=' + review.RULE_PREFIX + '$AttemptId"',
+                'Write-Output "CREATE_STARTED=True"',
+                'Write-Output "PLAN_RESULT=ok"',
+                'Write-Output "PLAN_REASON=none"',
+                'Write-Output "CLEANUP_STATUS=ok"',
+                'Write-Output "RESIDUE=false"',
+                "exit 20",
+            ])
+            wrapper = review.build_exclusive_capture_wrapper(
+                body, ATTEMPT, capture
+            )
+            result = subprocess.run(
+                [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command",
+                 wrapper],
+                capture_output=True, text=True, timeout=30,
+                creationflags=CREATE_NO_WINDOW,
+            )
+            self.assertEqual(result.returncode, 90)
+            self.assertEqual(capture.read_bytes(), old_bytes)
+            self.assertFalse(marker.exists())
+            reviewed = review.review_result_file(
+                capture, ATTEMPT, result.returncode
+            )
+            self.assertEqual(reviewed["classification"], "unknown")
+            self.assertEqual(reviewed["reason_code"], "exit_code_unexpected")
+            self.assertIsNone(reviewed["fields"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -84,6 +84,7 @@
 - 核实 Start-Process -Verb 属 UseShellExecute 参数集不能直接重定向 stdout；提出未来审查版父进程包装捕获设计（不改锁定主块）并用无害 PowerShell 桩验证退出码 20/21/22/7 保留与 UTF-8 固定字段捕获。
 - 新增 `tools/firewall_result_review.py` 与 `tests/test_firewall_result_review.py` 11 项测试：固定字段/枚举对齐锁定主块、预期尝试编号/派生规则名绑定、缺失/陈旧/非法/退出码矛盾一律 unknown、固定分类与无害桩集成；Windows 19 个跟踪模块 254/254 通过。报告：`reports/012_firewall_result_channel.md`。R-004-40 hold 保留，等待 Codex 审核。
 - 2026-12-15 R-004-44 指令 53（checkpoint 1）：修复创建前/后原因与清理状态阶段冲突一律 unknown fields=None；未知结果非严格整数退出码归 None 且 JSON 可序列化；废弃 Out-File 包装，新增 CreateNew 原子独占捕获原型并验证已存在/缺目录/截断/陈旧文件判未知；test_firewall_result_review 13/13、Windows 19 个跟踪模块 256/256 通过。报告：`reports/013_firewall_review_control_flow.md`、报告 012 修正。未操作真实防火墙/提权/启动/采集/训练，R-004-40 hold 保留，等待审核。
+- 2026-12-15 R-004-45 指令 54（checkpoint 1）：合并 Codex 修正（占位符不二次替换、NUL 路径拒绝）；Windows 无害桩验证含 `__PP_INNER_BODY__`/`O'Brien`/`__PP_CAPTURE_PATH__` 实际路径、正文仅一次、退出 21 与捕获内容；写入/Flush 后异常退出 91 即使内容完整仍 unknown 无重试；同尝试号旧成功文件+独占失败 90 不采信、正文未启动；test_firewall_result_review 18/18、Windows 19 个跟踪模块 261/261 通过；报告 014 列明接入差距（受保护目录普通父进程不可读与用户目录提权写入风险未解决、提权未测、包装静态长度 17,483/余量 15,284 等）。未操作真实防火墙/提权/部署/启动/采集/训练，R-004-40 hold 保留，等待审核。
 
 - 2026-12-15：同步远端 `28f9cf1` 并领取 R-004-41（回执 `c339b0b`）；checkpoint 1 合并本地交接文档与测试弹窗修复。临时阻止方案从未执行、无已知临时规则残留；未做系统/防火墙/目录/权限操作，未部署或启动游戏/专服、未采集/训练。Windows 17 个跟踪模块 216/216 通过。
 - 2026-12-15：checkpoint 2 完成 P2-06/P2-08 离线核验；修复混合整数/浮点间隔舍入错误接受缺陷，新增回归；新增报告 006（字段证据与待实测清单）；观测模块 33/33、Windows 17 个跟踪模块 223/223 通过。
