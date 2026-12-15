@@ -68,6 +68,47 @@ PY_FAIL_RECEIVER = (
 
 PY_SLEEP_RECEIVER = "import time\ntime.sleep(5)\n"
 
+PY_DUPLICATE_RECEIVER = (
+    "print('ARGC=1')\n"
+    "print('LEN=5')\n"
+    "print('LEN=5')\n"
+    "print('SHA=' + '0' * 64)\n"
+)
+
+PY_NONZERO_RECEIVER = (
+    "import sys\n"
+    "print('ARGC=1')\n"
+    "print('LEN=5')\n"
+    "print('SHA=' + '0' * 64)\n"
+    "sys.stdout.flush()\n"
+    "raise SystemExit(3)\n"
+)
+
+PY_STDERR_RECEIVER = (
+    "import sys\n"
+    "print('ARGC=1')\n"
+    "print('LEN=5')\n"
+    "print('SHA=' + '0' * 64)\n"
+    "sys.stdout.flush()\n"
+    "sys.stderr.write('receiver stderr\\n')\n"
+    "sys.stderr.flush()\n"
+)
+
+OLD_ARG_HELPER_SCRIPT = r"""
+$ErrorActionPreference = 'Stop'
+$data = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:PP_DATA_B64))
+$recArg = '"' + $env:PP_REC + '"'
+$p = Start-Process -FilePath $env:PP_PY -ArgumentList @($recArg, $data) -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput $env:PP_OUT -RedirectStandardError $env:PP_ERR
+[System.IO.File]::WriteAllText($env:PP_CHILD_EXIT, [string]$p.ExitCode)
+"""
+
+OLD_ARG_LAUNCH_FAULT_SCRIPT = r"""
+$ErrorActionPreference = 'Stop'
+$badExe = Join-Path (Split-Path -Parent $env:PP_REC) 'missing-tool.exe'
+$p = Start-Process -FilePath $badExe -ArgumentList @('x') -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput $env:PP_OUT -RedirectStandardError $env:PP_ERR
+Write-Output ("CHILD_EXIT=" + $p.ExitCode)
+"""
+
 
 def synthetic_payload(utf16_units=MAIN_UTF16_UNITS):
     prefix = (
@@ -142,6 +183,154 @@ def stdin_receivers():
              PS_STDIN_RECEIVER],
         ))
     return receivers
+
+
+def _parse_receiver_exit_code(raw):
+    if raw is None:
+        return None
+    try:
+        text = raw.decode("ascii")
+    except UnicodeDecodeError:
+        return None
+    if not re.fullmatch(r"-?[0-9]+", text):
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        return None
+
+
+def _parse_old_receiver_output(stdout_bytes):
+    if not isinstance(stdout_bytes, (bytes, bytearray)):
+        return None
+    try:
+        text = stdout_bytes.decode("ascii")
+    except UnicodeDecodeError:
+        return None
+    normalized = text.replace("\r\n", "\n")
+    if "\r" in normalized:
+        return None
+    lines = normalized.splitlines()
+    if len(lines) != 3 or any(not line for line in lines):
+        return None
+    fields = {}
+    for line in lines:
+        if line.count("=") != 1:
+            return None
+        key, value = line.split("=", 1)
+        if key in fields or key not in ("ARGC", "LEN", "SHA"):
+            return None
+        fields[key] = value
+    if set(fields) != {"ARGC", "LEN", "SHA"}:
+        return None
+    if not re.fullmatch(r"[0-9]+", fields["ARGC"]):
+        return None
+    if not re.fullmatch(r"[0-9]+", fields["LEN"]):
+        return None
+    if not re.fullmatch(r"[0-9a-f]{64}", fields["SHA"]):
+        return None
+    return int(fields["ARGC"]), int(fields["LEN"]), fields["SHA"]
+
+
+def evaluate_old_arg_trial(outer_returncode, outer_stdout, outer_stderr,
+                           receiver_returncode, receiver_stdout,
+                           receiver_stderr, expected_bytes):
+    """Separate trial failure from measured data distortion.
+
+    Outer process results, receiver exit file, and receiver output/error files
+    are all checked independently before any data comparison.
+    """
+    expected_sha = hashlib.sha256(expected_bytes).hexdigest()
+    failure = None
+    if outer_returncode != 0:
+        failure = "outer_nonzero"
+    elif outer_stderr:
+        failure = "outer_stderr"
+    elif outer_stdout:
+        failure = "outer_unexpected_output"
+    elif isinstance(receiver_returncode, bool) or not isinstance(
+            receiver_returncode, int):
+        failure = "receiver_exit_missing"
+    elif receiver_returncode != 0:
+        failure = "receiver_nonzero"
+    elif receiver_stderr:
+        failure = "receiver_stderr"
+    else:
+        parsed = _parse_old_receiver_output(receiver_stdout)
+        if parsed is None:
+            failure = "receiver_output"
+        else:
+            argc, length, digest = parsed
+            sha_match = digest == expected_sha
+            accepted = (
+                argc == 1 and length == len(expected_bytes) and sha_match
+            )
+            return {
+                "trial_ok": True,
+                "accepted": accepted,
+                "failure": None if accepted else "data_mismatch",
+                "argc": argc,
+                "first_len": length,
+                "sha_match": sha_match,
+                "expected_utf8_bytes": len(expected_bytes),
+            }
+    return {
+        "trial_ok": False,
+        "accepted": False,
+        "failure": failure,
+        "argc": None,
+        "first_len": None,
+        "sha_match": False,
+        "expected_utf8_bytes": len(expected_bytes),
+    }
+
+
+def run_old_arg_trial(folder, receiver, text, helper_script, timeout=60):
+    data = text.encode("utf-8")
+    out = Path(folder) / "receiver_out.txt"
+    err = Path(folder) / "receiver_err.txt"
+    child_exit = Path(folder) / "receiver_exit.txt"
+    for path in (out, err, child_exit):
+        if path.exists():
+            path.unlink()
+    env = {
+        **os.environ,
+        "PP_PY": sys.executable,
+        "PP_REC": str(receiver),
+        "PP_OUT": str(out),
+        "PP_ERR": str(err),
+        "PP_CHILD_EXIT": str(child_exit),
+        "PP_DATA_B64": base64.b64encode(data).decode("ascii"),
+    }
+    base = {
+        "expected_utf16_units": len(text.encode("utf-16-le")) // 2,
+        "expected_utf8_bytes": len(data),
+    }
+    try:
+        outer = subprocess.run(
+            [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command",
+             helper_script],
+            capture_output=True, timeout=timeout, env=env,
+            creationflags=CREATE_NO_WINDOW,
+        )
+    except subprocess.TimeoutExpired:
+        return {**base, "trial_ok": False, "accepted": False,
+                "failure": "timeout", "argc": None, "first_len": None,
+                "sha_match": False}
+    except (OSError, subprocess.SubprocessError):
+        return {**base, "trial_ok": False, "accepted": False,
+                "failure": "launch_error", "argc": None, "first_len": None,
+                "sha_match": False}
+    receiver_stdout = out.read_bytes() if out.exists() else b""
+    receiver_stderr = err.read_bytes() if err.exists() else b""
+    exit_bytes = child_exit.read_bytes() if child_exit.exists() else None
+    exit_code = _parse_receiver_exit_code(exit_bytes)
+    result = evaluate_old_arg_trial(
+        outer.returncode, outer.stdout, outer.stderr,
+        exit_code, receiver_stdout, receiver_stderr, data,
+    )
+    result["expected_utf16_units"] = len(text.encode("utf-16-le")) // 2
+    return result
 
 
 class TransportMetricsTests(unittest.TestCase):
@@ -256,73 +445,182 @@ class WindowsPowerShellTransportTests(unittest.TestCase):
         self.assertTrue(result.stdout.strip().startswith("5.1."))
 
     def test_old_startprocess_argument_path_scope(self):
-        with tempfile.TemporaryDirectory(prefix="pp_transport_") as folder:
-            receiver = Path(folder) / "receiver.py"
+        with tempfile.TemporaryDirectory(prefix="pp transport ") as folder:
+            receiver_dir = Path(folder) / "fixed receiver folder"
+            receiver_dir.mkdir()
+            receiver = receiver_dir / "receiver.py"
             receiver.write_text(PY_ARG_RECEIVER, encoding="utf-8")
-            helper = r"""
-$ErrorActionPreference = 'Stop'
-$data = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:PP_DATA_B64))
-$out = $env:PP_OUT
-$err = $env:PP_ERR
-$p = Start-Process -FilePath $env:PP_PY -ArgumentList @($env:PP_REC, $data) -WindowStyle Hidden -PassThru -Wait -RedirectStandardOutput $out -RedirectStandardError $err
-Write-Output ("EXIT=" + $p.ExitCode)
-"""
+            self.assertIn(" ", str(receiver))
+            cases = (
+                ("plain", "A" * 16900, 16900, 16900, 1, 16900, True, True),
+                ("space", "hello world", 11, 11, 2, 5, False, False),
+                ("quote", "a\"b'c", 5, 5, 1, 5, False, False),
+                ("synthetic", synthetic_payload(MAIN_UTF16_UNITS),
+                 16900, 16906, 2, 16, False, False),
+            )
+            records = []
+            for (name, text, units, utf8_bytes, argc, first_len,
+                 sha_match, accepted) in cases:
+                with self.subTest(case=name):
+                    result = run_old_arg_trial(
+                        folder, receiver, text, OLD_ARG_HELPER_SCRIPT
+                    )
+                    self.assertTrue(result["trial_ok"], result["failure"])
+                    self.assertEqual(result["expected_utf16_units"], units)
+                    self.assertEqual(result["expected_utf8_bytes"], utf8_bytes)
+                    self.assertEqual(result["argc"], argc)
+                    self.assertEqual(result["first_len"], first_len)
+                    self.assertIs(result["sha_match"], sha_match)
+                    self.assertIs(result["accepted"], accepted)
+                    self.assertEqual(
+                        result["failure"],
+                        None if accepted else "data_mismatch",
+                    )
+                    records.append({
+                        "case": name,
+                        "expected_utf16_units": result["expected_utf16_units"],
+                        "expected_utf8_bytes": result["expected_utf8_bytes"],
+                        "argc": result["argc"],
+                        "first_utf8_bytes": result["first_len"],
+                        "sha_match": result["sha_match"],
+                    })
+            self.assertEqual(records, [
+                {"case": "plain", "expected_utf16_units": 16900,
+                 "expected_utf8_bytes": 16900, "argc": 1,
+                 "first_utf8_bytes": 16900, "sha_match": True},
+                {"case": "space", "expected_utf16_units": 11,
+                 "expected_utf8_bytes": 11, "argc": 2,
+                 "first_utf8_bytes": 5, "sha_match": False},
+                {"case": "quote", "expected_utf16_units": 5,
+                 "expected_utf8_bytes": 5, "argc": 1,
+                 "first_utf8_bytes": 5, "sha_match": False},
+                {"case": "synthetic", "expected_utf16_units": 16900,
+                 "expected_utf8_bytes": 16906, "argc": 2,
+                 "first_utf8_bytes": 16, "sha_match": False},
+            ])
 
-            def run_old(text):
-                data = text.encode("utf-8")
-                out = Path(folder) / "out.txt"
-                err = Path(folder) / "err.txt"
-                for path in (out, err):
-                    if path.exists():
-                        path.unlink()
-                env = {
-                    **os.environ,
-                    "PP_PY": sys.executable,
-                    "PP_REC": str(receiver),
-                    "PP_OUT": str(out),
-                    "PP_ERR": str(err),
-                    "PP_DATA_B64": base64.b64encode(data).decode("ascii"),
-                }
-                result = subprocess.run(
-                    [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command",
-                     helper],
-                    capture_output=True, timeout=60, env=env,
-                    creationflags=CREATE_NO_WINDOW,
-                )
-                if result.returncode != 0 or not out.exists():
-                    return {"accepted": False, "argc": None,
-                            "length": None, "sha_match": False}
-                lines = out.read_bytes().decode("ascii", "replace").splitlines()
-                fields = {}
-                for line in lines:
-                    if "=" in line:
-                        key, value = line.split("=", 1)
-                        fields[key] = value
-                expected_sha = hashlib.sha256(data).hexdigest()
-                accepted = (
-                    err.exists() and err.read_bytes() == b""
-                    and fields.get("ARGC") == "1"
-                    and fields.get("LEN") == str(len(data))
-                    and fields.get("SHA") == expected_sha
-                )
-                return {
-                    "accepted": accepted,
-                    "argc": fields.get("ARGC"),
-                    "length": fields.get("LEN"),
-                    "sha_match": fields.get("SHA") == expected_sha,
-                }
+    def test_old_trial_faults_are_not_distortion_or_acceptance(self):
+        expected = b"sample"
+        digest = hashlib.sha256(expected).hexdigest()
+        valid_receiver = (
+            f"ARGC=1\nLEN={len(expected)}\nSHA={digest}\n"
+        ).encode("ascii")
+        baseline = evaluate_old_arg_trial(
+            0, b"", b"", 0, valid_receiver, b"", expected
+        )
+        self.assertTrue(baseline["trial_ok"])
+        self.assertTrue(baseline["accepted"])
+        self.assertIsNone(baseline["failure"])
+        mismatch = evaluate_old_arg_trial(
+            0, b"", b"", 0,
+            f"ARGC=1\nLEN=5\nSHA={digest}\n".encode("ascii"),
+            b"", expected,
+        )
+        self.assertTrue(mismatch["trial_ok"])
+        self.assertFalse(mismatch["accepted"])
+        self.assertEqual(mismatch["failure"], "data_mismatch")
+        self.assertTrue(mismatch["sha_match"])
 
-            plain = "A" * 16900
-            plain_result = run_old(plain)
-            self.assertTrue(plain_result["accepted"])
-            space_result = run_old("hello world")
-            self.assertFalse(space_result["accepted"])
-            self.assertNotEqual(space_result["argc"], "1")
-            quote_result = run_old("a\"b'c")
-            self.assertFalse(quote_result["accepted"])
-            self.assertFalse(quote_result["sha_match"])
-            synthetic_result = run_old(synthetic_payload(MAIN_UTF16_UNITS))
-            self.assertFalse(synthetic_result["accepted"])
+        self.assertEqual(_parse_receiver_exit_code(b"0"), 0)
+        self.assertEqual(_parse_receiver_exit_code(b"-1"), -1)
+        for raw in (None, b"", b"0\n", b" 0", b"+0", b"0x3", b"abc",
+                    b"0\n3", b"\xff"):
+            self.assertIsNone(_parse_receiver_exit_code(raw), raw)
+
+        cases = (
+            ("outer_nonzero", dict(outer_returncode=1)),
+            ("outer_stderr", dict(outer_stderr=b"err")),
+            ("outer_unexpected_output", dict(outer_stdout=b"noise\n")),
+            ("receiver_exit_missing", dict(receiver_returncode=None)),
+            ("receiver_exit_bool", dict(receiver_returncode=False)),
+            ("receiver_nonzero", dict(receiver_returncode=3)),
+            ("receiver_stderr", dict(receiver_stderr=b"err")),
+            ("empty_result", dict(receiver_stdout=b"")),
+            ("duplicate_fields", dict(receiver_stdout=(
+                f"ARGC=1\nLEN=4\nLEN=4\nSHA={digest}\n"
+            ).encode("ascii"))),
+            ("missing_field", dict(receiver_stdout=(
+                f"ARGC=1\nLEN=4\n"
+            ).encode("ascii"))),
+            ("malformed_field", dict(receiver_stdout=(
+                f"ARGC=x\nLEN=4\nSHA={digest}\n"
+            ).encode("ascii"))),
+            ("unknown_field", dict(receiver_stdout=(
+                f"ARGC=1\nLEN=4\nSHA={digest}\nEXTRA=1\n"
+            ).encode("ascii"))),
+            ("str_output", dict(receiver_stdout="not-bytes")),
+        )
+        for name, override in cases:
+            with self.subTest(case=name):
+                args = dict(
+                    outer_returncode=0, outer_stdout=b"",
+                    outer_stderr=b"", receiver_returncode=0,
+                    receiver_stdout=valid_receiver, receiver_stderr=b"",
+                    expected_bytes=expected,
+                )
+                args.update(override)
+                result = evaluate_old_arg_trial(
+                    args["outer_returncode"], args["outer_stdout"],
+                    args["outer_stderr"], args["receiver_returncode"],
+                    args["receiver_stdout"], args["receiver_stderr"],
+                    args["expected_bytes"],
+                )
+                self.assertFalse(result["trial_ok"])
+                self.assertFalse(result["accepted"])
+                self.assertNotEqual(result["failure"], "data_mismatch")
+                self.assertIsNotNone(result["failure"])
+
+        with tempfile.TemporaryDirectory(prefix="pp transport fault ") as folder:
+            receiver_dir = Path(folder) / "fixed receiver folder"
+            receiver_dir.mkdir()
+            self.assertIn(" ", str(receiver_dir))
+            scripts = (
+                ("empty_receiver.py", "raise SystemExit(0)\n",
+                 "receiver_output"),
+                ("duplicate_receiver.py", PY_DUPLICATE_RECEIVER,
+                 "receiver_output"),
+                ("nonzero_receiver.py", PY_NONZERO_RECEIVER,
+                 "receiver_nonzero"),
+                ("stderr_receiver.py", PY_STDERR_RECEIVER,
+                 "receiver_stderr"),
+            )
+            for filename, source, expected_failure in scripts:
+                receiver = receiver_dir / filename
+                receiver.write_text(source, encoding="utf-8")
+                with self.subTest(case=filename):
+                    result = run_old_arg_trial(
+                        folder, receiver, "hello world",
+                        OLD_ARG_HELPER_SCRIPT,
+                    )
+                    self.assertFalse(result["trial_ok"])
+                    self.assertFalse(result["accepted"])
+                    self.assertEqual(result["failure"], expected_failure)
+                    self.assertNotEqual(result["failure"], "data_mismatch")
+                    self.assertEqual(result["expected_utf16_units"], 11)
+                    self.assertEqual(result["expected_utf8_bytes"], 11)
+
+            started = time.monotonic()
+            timeout_result = run_old_arg_trial(
+                folder, receiver_dir / "empty_receiver.py", "hello world",
+                "Start-Sleep -Seconds 5\n", timeout=0.2,
+            )
+            self.assertFalse(timeout_result["trial_ok"])
+            self.assertFalse(timeout_result["accepted"])
+            self.assertEqual(timeout_result["failure"], "timeout")
+            self.assertNotEqual(timeout_result["failure"], "data_mismatch")
+            self.assertLess(time.monotonic() - started, 4.0)
+
+            launch_result = run_old_arg_trial(
+                folder, receiver_dir / "empty_receiver.py", "hello world",
+                OLD_ARG_LAUNCH_FAULT_SCRIPT, timeout=15,
+            )
+            self.assertFalse(launch_result["trial_ok"])
+            self.assertFalse(launch_result["accepted"])
+            self.assertIn(
+                launch_result["failure"],
+                ("outer_nonzero", "outer_stderr"),
+            )
+            self.assertNotEqual(launch_result["failure"], "data_mismatch")
 
 
 if __name__ == "__main__":
