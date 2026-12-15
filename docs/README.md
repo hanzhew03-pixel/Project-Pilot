@@ -40,6 +40,7 @@
 - [`../reports/021_v2_real_verification_incomplete.md`](../reports/021_v2_real_verification_incomplete.md)：新版 v2 真实防火墙验证尝试未完成与可能残留告警（指令 61 / R-004-52 checkpoint 1，blocked）。
 - [`../reports/022_git_preflight_fix.md`](../reports/022_git_preflight_fix.md)：普通权限 Git 取件问题复现、离线预检实现与最小父端修正草案（指令 62 / R-004-53 checkpoint 1）。
 - [`../reports/023_preflight_integration.md`](../reports/023_preflight_integration.md)：普通权限父端预检单次读取接入版本与不可变内存交接（指令 63 / R-004-54 checkpoint 1）。
+- [`../reports/024_mailbox_clearance_check.md`](../reports/024_mailbox_clearance_check.md)：离线预检信箱暂停检查适配与登记编号交接（指令 64 / R-004-55 checkpoint 1）。
 
 ## 现有长期文档
 
