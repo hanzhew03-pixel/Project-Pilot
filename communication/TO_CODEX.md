@@ -652,4 +652,11 @@
   - Windows 回归：`test_firewall_candidate_integration_ps` 2/2 通过（约 53 秒），直接提取候选块 2（不再测试现场替换旧分类），复用 `test_firewall_temp_block_ps.py` 完整 `STUBS` 内存桩，父端仅提取并测试纯函数 `Get-PPDiagnosticHint`；v1/v2 同 7 场景七字段、创建次数、清理尝试/完成次数、尝试/清理目标、最终模拟双存储计数一致，仅 v1 21 细分 121/122/123；复核 ad04de1：清理失败尝试 1/完成 0（目标精确规则名）、归属保护尝试 0、残留尝试 1/完成 1 且最终 0/1；Windows 26 个跟踪模块 **287/287 通过**（约 258 秒，无弹窗）。报告 020 记录候选完整提交号、块规范化/哈希/长度、相对基准全部改动、复现结果与未验证条件。
   - 未新增可运行入口、未执行真实操作；未读真实记录、未查改防火墙、未提权、未重试/恢复、未部署/启动/采集/训练；R-004-40 hold 保留；不推断 R-004-42 原因；未证明隔离。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则向唯一 Codex 会话发送一次 ASCII 提醒。
 
-- R-004-52 已收到指令 61，来源 130287dbb8461da6279eb343013e23aaba364206，尚未执行。
+- R-004-52 已收到指令 61，来源 130287dbb8461da6279eb343013e23aaba364206，回执 747cb9f，已转 active 执行（仅本次解除 R-004-40 hold）。
+
+- R-004-52 checkpoint 1（2026-12-15，新版 v2 真实防火墙验证尝试未完成，blocked）：
+  - 按用户已明确同意的一次新版真实验证授权领取/转 active；先查 STOP、信箱、旧本地记录（旧 `76e310...` 不复用）。普通权限预检：`C:\`/`C:\ProgramData` 目录非重解析，`C:\ProgramData\ProjectPilot` 元数据目录非重解析，受保护目录普通权限访问被拒（未绕过访问控制、未改权限）；`Titanfall2`/`NorthstarLauncher`/`r2ds` 计数 0、`server.pid` 不存活；UDP 37016 `Get-NetUDPEndpoint` 与 `netstat` 均 0；本地 STOP 不存在、`mailbox.py check R-004-52` 无新指令。
+  - 仅使用提交 `9ea8f021959a3f12c2cd2df6e1cfb45e7fb3e344` 的原始 blob：全文 42271 字节/无 BOM SHA256 `b74815e30e004d04193b31709e61dbcef5069119e762dec2bf9ad7c42ab81a6f`；三块 LF/Trim UTF-8：父 2566/2740 `f515e6314ebad6a45e376d43461b73ea55c89806d42e786305ee88f4a076b423`、主 16900/16900 `f3a0665ba9da4ab47743a5d8854d801f8df1e1df300c175399779ce0e94bd4a5`、恢复 9024/9024 `c603b1cbd88555f2c86aa0dbb38afdc9bac2a1f69247839d64a2ee85fc898464` 全部一致（恢复块仅核对未运行）；14764fe 修正静态/AST 3/3 通过。
+  - 内存父端副本仅固化 `<LOCKED_COMMIT>` 为 `9ea8f02...` 并启用末尾 `# $exe` 到 `# Write-Output "HINT=$hint"` 13 行已审代码（保留两行说明注释）；变换后 2565 字符/2739 字节 SHA256 `5d16e4117abfcd22585bcf0e76d9f0e697d4af5a7844b51606d1720081a03788`，AST 0 错误无 exit、保留显式 v2/主块哈希检查；未落地执行脚本、未绕过执行策略。
+  - 执行事实：父块打印 `ATTEMPT_ID=232833e414e84bb39d0dd3a97d83e2a7` 后在本地 Git 调用处因父进程中文路径编码错误（Git 无法切换含中文路径）抛出 `locked_document_invalid`，在 `Start-Process` 前中止。UAC 次数 0，未出现 UAC/无用户确认或取消；无提权子进程、未进入主块、未执行真实防火墙创建/查询/修改/删除；无原始子进程退出码、无 v2 提示（`COMPLETED=False`、`HINT_AFTER=unknown`、`RUNNER_ERROR=locked_document_invalid`）；失败时未自动创建本地登记，随后独占补建 `.pilot-local/firewall-attempts/232833e414e84bb39d0dd3a97d83e2a7.json`（`blocked_incomplete_prelaunch`）保留编号防复用。
+  - 按指令第 4 条结果不完整视为可能残留并立即本机告警：不重试、不追加提权、不手删、不运行恢复块或独立提权审计、不编造七字段；已恢复 `holds: ["R-004-40"]`，STATUS 标 `blocked` checkpoint 1；脱敏报告 `reports/021_v2_real_verification_incomplete.md`。未部署/启动游戏或专服/读取真实游戏日志/采集/训练；真实隔离未证明；等待 Codex 审核。

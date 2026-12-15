@@ -821,3 +821,12 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 先提交候选：提交 `9ea8f021959a3f12c2cd2df6e1cfb45e7fb3e344` 新增 `docs/firewall_v2_integration_candidate.md`（完整独立 Markdown 审查稿，明确未授权执行）及静态/AST、隔离回归测试更新；恢复块逐字一致；父端接入已审 `Get-PPDiagnosticHint`、显式 `$launchVersion='v2'` 与主块 SHA256 常量、同进程等待/退出码注释路径、失败 unknown、不以提示作退出码；主块接入已审 `Get-PPDiagnosticCode` 替换清理完成后的退出码分类，保留固定七字段及原规则/Full/归属/清理逻辑。
 - 规范化块数据：父端 2566 字符/2740 字节 SHA256 `f515e631...`；主块 16900 字符/16900 字节 SHA256 `f3a0665b...`；恢复块 9024 字符/9024 字节 SHA256 `c603b1cb...`（与基准一致）；候选全文 SHA256 `b74815e3...`。
 - 测试：`test_firewall_v2_integration_candidate` 3/3（静态精确基线差异、原件块哈希、三块 PowerShell AST 0 解析错误且父端无未注释启动/退出）；`test_firewall_candidate_integration_ps` 2/2（约 53 秒，直接提取候选主块，复用完整隔离内存桩，父端仅测试提取的纯函数 `Get-PPDiagnosticHint`；v1/v2 7 场景七字段、创建、清理尝试/完成、目标、最终双存储一致，仅 21 细分，复核 ad04de1 清理失败尝试 1/完成 0、归属保护尝试 0、残留尝试 1/完成 1 且 0/1）；Windows 26 个跟踪模块 **287/287 通过**（约 258 秒，无弹窗）。报告 020 记录候选提交完整号、各块规范化方法与哈希/长度、复现检查结果与未验证条件。R-004-51 收尾 done，holds R-004-40。
+
+## 2026-12-15 — R-004-52 指令 61 / checkpoint 1：v2 真实验证尝试未完成（blocked）
+
+- 用户已明确同意一次新版真实防火墙验证；按协议 `check`/`ack`（来源 `130287d`、回执 `747cb9f`）并转 active（`bdeebcf`，仅本次 `holds: []`），记录授权、先查 STOP/信箱/本地记录（旧 `76e310...` 记录未复用）。
+- 普通权限预检：`C:\`、`C:\ProgramData` 为目录非重解析；`C:\ProgramData\ProjectPilot` 元数据目录非重解析，受保护目录普通权限访问被拒（未绕过访问控制）；`Titanfall2`/`NorthstarLauncher`/`r2ds` 均 0；`server.pid` 不存活；UDP 37016 `Get-NetUDPEndpoint` 与 `netstat` 均 0；本地旧尝试仅 `76e310...`、本地 STOP 不存在、`mailbox.py check R-004-52` 无新指令。
+- 核对提交 `9ea8f02` 的原始 blob：全文 42271 字节/无 BOM SHA256 `b74815e3...`；三块规范化父 2566/2740 `f515e631...`、主 16900/16900 `f3a0665b...`、恢复 9024/9024 `c603b1cb...` 全部一致；复测 14764fe 修正后的静态/AST 3/3 通过。
+- 内存父端副本仅固化 `<LOCKED_COMMIT>` 为完整候选提交号并启用末尾 `# $exe` 到 `# Write-Output "HINT=$hint"` 的 13 行已审代码（保留两行说明注释）；变换后 2565 字符/2739 字节 SHA256 `5d16e411...`，AST 0 错误无 exit、保留显式 v2/主块奖项哈希检查；未落地执行脚本。
+- 实际执行：父块打印 `ATTEMPT_ID=232833e414e84bb39d0dd3a97d83e2a7` 后在本地 `git` 调用处因父进程路径编码错误（Git 无法切换含中文路径）抛出 `locked_document_invalid`，在 `Start-Process` 前中止。UAC 次数 0，未出现 UAC，无提权子进程，未进入主块，无真实防火墙创建/查询/修改/删除，无原始子进程退出码，无 v2 提示（`HINT_AFTER=unknown`，`COMPLETED=False`），`RUNNER_ERROR=locked_document_invalid`。失败时未自动创建本地记录；随后独占补建 `.pilot-local/firewall-attempts/232833e4...json`（状态 `blocked_incomplete_prelaunch`）保留编号防复用。
+- 按指令第 4 条结果不完整视为可能残留并本机告警：不重试、不追加提权、不手删、不运行恢复块或独立提权审计；已恢复 `holds: ["R-004-40"]`，STATUS 标 `blocked` checkpoint 1；新增脱敏报告 021。未部署/启动游戏或专服/读取真实日志/采集/训练；等待 Codex 审核。
