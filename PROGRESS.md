@@ -814,3 +814,10 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 新增 `tests/test_firewall_candidate_integration_ps.py`（**2/2 通过**，约 56 秒）：复用 `test_firewall_temp_block_ps.py` 完整隔离内存桩 STUBS，在测试副本清理结束处接入 `Get-PPDiagnosticCode`（v2），父端以真实子进程 ExitCode 调用 `Get-PPDiagnosticHint`；v1/v2 同场景对照：正常 20/20、创建前中止 21/121、Full 未确认 21/122、其他创建后中止 21/123、清理失败 22/22、残留 22/22、归属/形状保护 22/22；七字段、创建/清理调用次数、清理目标、最终模拟双存储状态一致，仅中止码细分；旧映射不能解释 121/122/123；守卫测试确认仅完整替身环境、未创建真实入口。
 - `communication/TO_CODEX.md` 追加重复旧回执澄清（R-004-49 “尚未执行”重复行与已完成报告冲突，以已完成报告为准，不重领/重做）。
 - Windows 全套跟踪 25 个模块 **284/284 通过**（约 254 秒，无弹窗）。新增报告 019。R-004-50 收尾 done，holds R-004-40。
+
+## 2026-12-15 — R-004-51 指令 60 / checkpoint 1：v2 集成候选审查稿、静态/AST 核对与 Windows 隔离回归
+
+- 领取 R-004-51（来源 `fdf1947`），回执 `c58a7bf` 并转 active；输入锁定 `ad04de1` 及原件 blob（锁定文档 `125a45d...`、候选 `334fb6f...` 保持原样）；仅离线制作候选/测试/文档，未新增可运行入口，提权启动部分保持注释禁用；未读真实记录、未查改防火墙、未提权、未重试/恢复、未部署/启动/采集/训练；R-004-40 hold 保留。
+- 先提交候选：提交 `9ea8f021959a3f12c2cd2df6e1cfb45e7fb3e344` 新增 `docs/firewall_v2_integration_candidate.md`（完整独立 Markdown 审查稿，明确未授权执行）及静态/AST、隔离回归测试更新；恢复块逐字一致；父端接入已审 `Get-PPDiagnosticHint`、显式 `$launchVersion='v2'` 与主块 SHA256 常量、同进程等待/退出码注释路径、失败 unknown、不以提示作退出码；主块接入已审 `Get-PPDiagnosticCode` 替换清理完成后的退出码分类，保留固定七字段及原规则/Full/归属/清理逻辑。
+- 规范化块数据：父端 2566 字符/2740 字节 SHA256 `f515e631...`；主块 16900 字符/16900 字节 SHA256 `f3a0665b...`；恢复块 9024 字符/9024 字节 SHA256 `c603b1cb...`（与基准一致）；候选全文 SHA256 `b74815e3...`。
+- 测试：`test_firewall_v2_integration_candidate` 3/3（静态精确基线差异、原件块哈希、三块 PowerShell AST 0 解析错误且父端无未注释启动/退出）；`test_firewall_candidate_integration_ps` 2/2（约 53 秒，直接提取候选主块，复用完整隔离内存桩，父端仅测试提取的纯函数 `Get-PPDiagnosticHint`；v1/v2 7 场景七字段、创建、清理尝试/完成、目标、最终双存储一致，仅 21 细分，复核 ad04de1 清理失败尝试 1/完成 0、归属保护尝试 0、残留尝试 1/完成 1 且 0/1）；Windows 26 个跟踪模块 **287/287 通过**（约 258 秒，无弹窗）。报告 020 记录候选提交完整号、各块规范化方法与哈希/长度、复现检查结果与未验证条件。R-004-51 收尾 done，holds R-004-40。
