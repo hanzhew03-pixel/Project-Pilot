@@ -25,6 +25,7 @@
 - [`../reports/006_offline_validation.md`](../reports/006_offline_validation.md)：观测格式离线合成核验、修复记录与待实测清单（R-004-41 checkpoint 2）。
 - [`../reports/007_clock_probe_build.md`](../reports/007_clock_probe_build.md)：空服时钟探针离线构建工具与测试（R-004-41 checkpoint 6）。
 - [`../reports/008_clock_probe_build_hardening.md`](../reports/008_clock_probe_build_hardening.md)：暂存边界、畸形源文件与防火墙桩证据补强（指令 47 / checkpoint 7）。
+- [`../reports/009_clock_probe_encoding.md`](../reports/009_clock_probe_encoding.md)：清单严格 UTF-8 编码修复与通知范围更新（指令 48 / checkpoint 8）。
 
 ## 后续建议新增
 

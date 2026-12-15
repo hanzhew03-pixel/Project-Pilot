@@ -717,3 +717,12 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 防火墙 PowerShell 桩补强：捕获子进程输出并断言 NotApplicable 实际走到 `effective_not_confirmed`、仅移除本次一条、双存储计数 0/0；新增未知/空/null 状态不成功（21）；清理失败/残留返回 22；Full 掩码正对照 20；未改真实规则或放宽判据。
 - 文档：新增 `reports/008_clock_probe_build_hardening.md`，同步 `northstar/README.md`（新 CLI 命令）、`docs/README.md`。
 - 测试：build/candidate/draft 相关 23 项通过；Windows 18 个跟踪模块 **237/237 通过**（约 169 秒，无弹窗）。未部署、未启动游戏/专服、未读真实日志、未采集/训练、未操作浏览器；无已知防火墙规则残留。
+
+## 2026-12-15 — R-004-41 指令 48 / checkpoint 8：清单严格 UTF-8 编码修复与通知范围更新
+
+- 收到指令 48（来源 `ea700ee`），回执 `cf32c54` 已推送并验证；R-004-40 继续暂停/hold，不操作真实防火墙、不部署、不启动游戏或专服、不训练。
+- 按 AGENTS.md §10 与 docs/NOTIFICATIONS.md 执行限定范围：旧绑定已失效；仅只读扫描用户唯一打开的 ChatGPT 页面（1 个候选页），确认唯一助手消息、完整独立绑定码行、助手角色（`ChatGPT said:`/`Read aloud`）、输入框为空、页面空闲、Codex 模式、项目/指令 48/checkpoint 7 上下文均通过，完成本机绑定与本机只读演练；标识、地址、对话 ID、会话内容只保存在本机 `.pilot-local/`，未写入报告/提交。
+- 修复清单严格 UTF-8 编码缺陷：`tools/build_clock_probe.py` 在创建目录前对脚本与 manifest 执行严格 UTF-8 编码，`UnicodeError` 统一为固定 `candidate manifest invalid`（无 traceback/路径/源内容），改用二进制独占写入；保持先写脚本最后发布 manifest 与失败清理。
+- 回归：新增孤立高代理码 manifest 用例（build/CLI 固定错误、退出 2、无产物）；新增合法 Unicode（`合法 Unicode 😀`）正对照构建成功；build/candidate/draft 相关 24 项通过；Windows 18 个跟踪模块 **238/238 通过**（约 105 秒，无弹窗）。
+- 文档：新增 `reports/009_clock_probe_encoding.md`；更新 `docs/NOTIFICATIONS.md` 限定恢复说明、`communication/README.md` 启动说明、`docs/README.md`。
+- 下一步：提交推送 checkpoint 8 并核实远端；随后按指令 48 通过 Ego 向已绑定唯一会话发送 checkpoint 8 完工提醒（结果在下批信箱脱敏说明）；继续独立离线工作与信箱轮询。

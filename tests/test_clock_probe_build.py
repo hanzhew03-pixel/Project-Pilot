@@ -206,7 +206,7 @@ class ClockProbeBuildTests(unittest.TestCase):
         original_open = Path.open
 
         def failing_open(path_self, *args, **kwargs):
-            if path_self.name == "mod.json" and args and args[0] == "x":
+            if path_self.name == "mod.json" and args and args[0] == "xb":
                 raise OSError("simulated disk failure")
             return original_open(path_self, *args, **kwargs)
 
@@ -234,6 +234,8 @@ class ClockProbeBuildTests(unittest.TestCase):
         altered_callback["Scripts"][0]["ServerCallback"]["Destroy"] = "Other"
         altered_command = json.loads(json.dumps(valid_manifest))
         altered_command["ConCommands"][0]["Context"] = "CLIENT"
+        surrogate = json.loads(json.dumps(valid_manifest))
+        surrogate["Description2"] = "\ud800"
         cases = (
             ("manifest_list", b"[]", valid_script.encode("utf-8"),
              "candidate manifest invalid"),
@@ -248,6 +250,8 @@ class ClockProbeBuildTests(unittest.TestCase):
             ("callback", manifest_bytes(altered_callback),
              valid_script.encode("utf-8"), "candidate manifest invalid"),
             ("command_scope", manifest_bytes(altered_command),
+             valid_script.encode("utf-8"), "candidate manifest invalid"),
+            ("surrogate", manifest_bytes(surrogate),
              valid_script.encode("utf-8"), "candidate manifest invalid"),
             ("no_placeholder", manifest_bytes(valid_manifest),
              valid_script.replace(PLACEHOLDER, "x" * 32).encode("utf-8"),
@@ -271,8 +275,46 @@ class ClockProbeBuildTests(unittest.TestCase):
                     self.assertNotIn("Traceback", text)
                     self.assertNotIn(str(pkg), text)
                     self.assertNotIn("Version", text)
+                    self.assertNotIn("Description2", text)
+                    self.assertNotIn("\ud800", text)
                 self.assertFalse(self.stage_root.exists())
                 self.assertFalse(self.out.exists())
+
+    def test_valid_unicode_manifest_builds(self):
+        manifest_data = json.loads(
+            (PACKAGE / "mod.json.txt").read_text(encoding="utf-8")
+        )
+        manifest_data["Description2"] = "合法 Unicode 😀"
+        script_text = (PACKAGE / "pp_clock_probe.gnut.txt").read_text(
+            encoding="utf-8"
+        )
+        pkg = self.temp_root / "pkg_unicode"
+        pkg.mkdir()
+        (pkg / "mod.json.txt").write_text(
+            json.dumps(manifest_data, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        (pkg / "pp_clock_probe.gnut.txt").write_text(
+            script_text, encoding="utf-8"
+        )
+        with patch.object(builder, "PACKAGE", pkg):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = main(["--batch", BATCH])
+        self.assertEqual(code, 0)
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["batch"], BATCH)
+        built_manifest = json.loads(
+            (self.out / "mod.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(built_manifest["Description2"], "合法 Unicode 😀")
+        self.assertEqual(built_manifest["Scripts"][0]["RunOn"], "SERVER && MP")
+        self.assertEqual(
+            self.out.joinpath("mod.json").read_bytes(),
+            json.dumps(
+                {**built_manifest}, ensure_ascii=False, indent=2
+            ).encode("utf-8") + b"\n",
+        )
 
     def test_cli_rejects_out_option_and_external_path(self):
         external = self.temp_root / "mock_game" / "R2Northstar" / "mods" / "probe"

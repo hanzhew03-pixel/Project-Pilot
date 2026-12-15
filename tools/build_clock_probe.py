@@ -125,6 +125,11 @@ def build(batch):
         "Project Pilot clock probe 0.0.3 (offline staged; not deployed)."
     )
     manifest = json.dumps(manifest_data, ensure_ascii=False, indent=2) + "\n"
+    try:
+        script_bytes = script.encode("utf-8")
+        manifest_bytes = manifest.encode("utf-8")
+    except UnicodeError:
+        raise BuildError("candidate manifest invalid") from None
     root = _safe_stage_root()
     out = root / batch
     if out.parent != root or out.name != batch:
@@ -141,12 +146,12 @@ def build(batch):
         if _is_reparse(out):
             raise BuildError("output path invalid")
         script_path.parent.mkdir(parents=True, exist_ok=True)
-        with script_path.open("x", encoding="utf-8", newline="\n") as stream:
+        with script_path.open("xb") as stream:
             created_files.append(script_path)
-            stream.write(script)
-        with manifest_path.open("x", encoding="utf-8", newline="\n") as stream:
+            stream.write(script_bytes)
+        with manifest_path.open("xb") as stream:
             created_files.append(manifest_path)
-            stream.write(manifest)
+            stream.write(manifest_bytes)
     except (OSError, BuildError) as error:
         if created and not _is_reparse(out):
             for path in reversed(created_files):
@@ -171,8 +176,8 @@ def build(batch):
         "version": manifest_data["Version"],
         "batch": batch,
         "files": {
-            "mod.json": hashlib.sha256(manifest.encode("utf-8")).hexdigest(),
-            SCRIPT_REL: hashlib.sha256(script.encode("utf-8")).hexdigest(),
+            "mod.json": hashlib.sha256(manifest_bytes).hexdigest(),
+            SCRIPT_REL: hashlib.sha256(script_bytes).hexdigest(),
         },
     }
 

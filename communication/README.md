@@ -15,7 +15,7 @@
 
 ## OpenCode 启动或恢复
 
-跳过聊天绑定。保留已有工作，安全同步 main 并核对 communication/STATUS.json。若为 waiting，直接运行 `python tools/mailbox.py check 请求编号`，把请求编号替换为当前 request。若已有指令，立即按下文领取。已生成回执时先核对远端与本地，禁止重复领取。received 时核实当前任务进度，done 时无待办，blocked 时保留阻塞原因。Windows 若 Git 不在 PATH，仅在当前进程加入已核实的 Git cmd 目录。
+聊天绑定与通知仅按 `AGENTS.md` §10 与 `docs/NOTIFICATIONS.md` 的当前限定范围处理（默认跳过；2026-12-15 指令 48 仅恢复 R-004-41 阶段发往已绑定唯一 Codex 会话的完工通知）。保留已有工作，安全同步 main 并核对 communication/STATUS.json。若为 waiting，直接运行 `python tools/mailbox.py check 请求编号`，把请求编号替换为当前 request。若已有指令，立即按下文领取。已生成回执时先核对远端与本地，禁止重复领取。received 时核实当前任务进度，done 时无待办，blocked 时保留阻塞原因。Windows 若 Git 不在 PATH，仅在当前进程加入已核实的 Git cmd 目录。
 
 用户授权 Codex 直接调度。仅当上一轮 done 且最新指令序号等于 received 时，Codex 可主动派发下一轮已授权任务。在同一次提交中用全新 request 将状态改为 waiting，保留累计 received，并写入下一条指令。不得覆盖待领取、执行中或阻塞的任务。派发不会自动启动本机 OpenCode。
 

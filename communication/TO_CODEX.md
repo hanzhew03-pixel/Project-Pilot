@@ -534,4 +534,11 @@
   - 文档：新增 `reports/008_clock_probe_build_hardening.md`，更新 `docs/README.md`、`northstar/README.md`。
   - 测试：build/candidate/draft 23 项通过；Windows 18 个跟踪模块 **237/237 通过**（约 169 秒，无弹窗）。STATUS checkpoint 7。下一步：等待 Codex 审核，继续无依赖离线事项。
 
-- R-004-41 已收到指令 48，来源 ea700ee8cd6bde96f2267e19da315f4728079137，尚未执行。
+- R-004-41 已收到指令 48，来源 ea700ee8cd6bde96f2267e19da315f4728079137，回执 cf32c54。
+
+- R-004-41 checkpoint 8（2026-12-15，按指令 48 离线修复与限定通知准备）：
+  - R-004-40 保持暂停/hold；未操作真实防火墙、未部署、未启动游戏或专服、未训练。
+  - 通知只读核验：按 AGENTS §10 与 docs/NOTIFICATIONS.md 使旧绑定失效；只读扫描唯一候选页，确认唯一助手消息、完整独立绑定码行、助手角色、输入框空、页面空闲、Codex 模式、项目/指令48/checkpoint7 上下文，完成本机绑定与只读演练。标识/地址/对话 ID/会话内容仅存本机 `.pilot-local/`，未写入报告或提交。将在 checkpoint 8 GitHub 推送核实后按限定范围发送一行完工提醒，发送结果下批脱敏说明。
+  - 清单编码修复：`tools/build_clock_probe.py` 在创建目录前严格 UTF-8 预编码脚本与 manifest；`UnicodeError` 统一固定 `candidate manifest invalid`（无 traceback/路径/源内容），二进制独占写入，保持最后发布 manifest 与失败清理；未改变 SERVER 范围/回调/批次规则/输出。
+  - 回归：孤立高代理码 `Description2` 触发 build/CLI 固定错误、退出 2、无产物；合法 Unicode 正对照构建成功且字段/哈希一致；build/candidate/draft 24 项、Windows 18 个跟踪模块 **238/238 通过**（约 105 秒，无弹窗）。
+  - 文档：新增 `reports/009_clock_probe_encoding.md`；更新 `docs/NOTIFICATIONS.md` 限定恢复说明、`communication/README.md` 启动说明、`docs/README.md`。STATUS checkpoint 8。下一步：推送核实后发送通知并继续独立离线工作。
