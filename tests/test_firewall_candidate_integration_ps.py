@@ -11,6 +11,7 @@ POWERSHELL = ps_test.POWERSHELL
 TOKEN = ps_test.TOKEN
 RULE_NAME = ps_test.RULE_NAME
 SEVEN_FIELDS = tuple(review.RESULT_FIELDS)
+CANDIDATE_DOC = ROOT / "docs" / "firewall_v2_integration_candidate.md"
 
 OLD_EXIT_BLOCK = """$exitCode = 22
 if ($createStarted -and $planResult -eq 'ok' -and $cleanup -eq 'ok' -and $residue -eq 'false') {
@@ -19,11 +20,6 @@ if ($createStarted -and $planResult -eq 'ok' -and $cleanup -eq 'ok' -and $residu
     $cleanup -in @('ok', 'nothing_to_remove') -and $residue -eq 'false') {
     $exitCode = 21
 }"""
-
-NEW_EXIT_BLOCK = (
-    "$exitCode = Get-PPDiagnosticCode "
-    "$createStarted $planResult $reason $cleanup $residue"
-)
 
 CAPTURE_BLOCK = """Write-Output "STUB_CREATED=$($script:Created)"
 Write-Output "STUB_REMOVE_ATTEMPTS=$($script:RemoveAttempts)"
@@ -48,11 +44,20 @@ V2_HINTS = {
 }
 
 
-def load_candidate_functions():
-    text = (ROOT / "docs" / "firewall_v2_candidate.md").read_text(
-        encoding="utf-8"
-    )
-    return text.split("```powershell\n")[1].split("\n```")[0]
+def load_candidate_blocks():
+    import re
+
+    text = CANDIDATE_DOC.read_text(encoding="utf-8")
+    blocks = re.findall(r"```powershell\n(.*?)\n```", text, re.S)
+    if len(blocks) != 3:
+        raise AssertionError("candidate must contain three PowerShell blocks")
+    return blocks
+
+
+def extract_named_function(block, name):
+    start = block.index("function " + name + " {")
+    end = block.index("\n}", start) + 2
+    return block[start:end]
 
 
 def expected_fields(create, plan, reason, cleanup, residue):
@@ -68,15 +73,14 @@ def expected_fields(create, plan, reason, cleanup, residue):
 
 
 def build_main(version, root):
-    _, main, _ = ps_test.load_blocks()
+    if version == "v2":
+        main = load_candidate_blocks()[1]
+    else:
+        _, main, _ = ps_test.load_blocks()
     main = main.replace(
         "'C:\\ProgramData\\ProjectPilot\\TempBlockAttempts'",
         ps_test.ps_quote(root),
     )
-    if version == "v2":
-        if main.count(OLD_EXIT_BLOCK) != 1:
-            raise AssertionError("locked exit block not uniquely found")
-        main = main.replace(OLD_EXIT_BLOCK, NEW_EXIT_BLOCK)
     if main.count("exit $exitCode") != 1:
         raise AssertionError("locked exit line not uniquely found")
     main = main.replace(
@@ -92,14 +96,14 @@ def build_child(version, root, setup):
     script += "$script:DisplayName = 'Project Pilot temporary 37016 inbound block ' + $script:Token\n"
     script += "$script:Description = 'ProjectPilot.TempBlock.37016; owner=' + $script:Token\n"
     script += setup + "\n"
-    if version == "v2":
-        script += load_candidate_functions() + "\n"
     script += "& {\n" + main + "\n} -AttemptId " + ps_test.ps_quote(TOKEN) + "\n"
     return script
 
 
 def run_parent_candidate(child):
-    functions = load_candidate_functions()
+    functions = extract_named_function(
+        load_candidate_blocks()[0], "Get-PPDiagnosticHint"
+    )
     with tempfile.TemporaryDirectory(prefix="pp_candidate_parent_") as folder:
         child_path = Path(folder) / "child.ps1"
         child_path.write_text(child, encoding="utf-8")
@@ -326,6 +330,7 @@ class CandidateIntegrationPowerShellTests(unittest.TestCase):
         self.assertTrue(script.startswith(ps_test.STUBS))
         self.assertIn("$PSModuleAutoLoadingPreference = 'None'", script)
         self.assertIn("MISSING_STUB=", script)
+        self.assertIn("function Get-PPDiagnosticCode", script)
         self.assertIn("$exitCode = Get-PPDiagnosticCode", script)
         self.assertNotIn(OLD_EXIT_BLOCK, script)
         for name in (
