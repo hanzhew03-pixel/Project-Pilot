@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 CANDIDATE_DOC = ROOT / "docs" / "firewall_v2_integration_candidate.md"
@@ -210,7 +211,7 @@ def _parse_old_receiver_output(stdout_bytes):
     normalized = text.replace("\r\n", "\n")
     if "\r" in normalized:
         return None
-    lines = normalized.splitlines()
+    lines = normalized.removesuffix("\n").split("\n")
     if len(lines) != 3 or any(not line for line in lines):
         return None
     fields = {}
@@ -229,7 +230,10 @@ def _parse_old_receiver_output(stdout_bytes):
         return None
     if not re.fullmatch(r"[0-9a-f]{64}", fields["SHA"]):
         return None
-    return int(fields["ARGC"]), int(fields["LEN"]), fields["SHA"]
+    try:
+        return int(fields["ARGC"]), int(fields["LEN"]), fields["SHA"]
+    except ValueError:
+        return None
 
 
 def evaluate_old_arg_trial(outer_returncode, outer_stdout, outer_stderr,
@@ -253,6 +257,8 @@ def evaluate_old_arg_trial(outer_returncode, outer_stdout, outer_stderr,
         failure = "receiver_exit_missing"
     elif receiver_returncode != 0:
         failure = "receiver_nonzero"
+    elif receiver_stderr is None:
+        failure = "receiver_stderr_missing"
     elif receiver_stderr:
         failure = "receiver_stderr"
     else:
@@ -322,7 +328,7 @@ def run_old_arg_trial(folder, receiver, text, helper_script, timeout=60):
                 "failure": "launch_error", "argc": None, "first_len": None,
                 "sha_match": False}
     receiver_stdout = out.read_bytes() if out.exists() else b""
-    receiver_stderr = err.read_bytes() if err.exists() else b""
+    receiver_stderr = err.read_bytes() if err.exists() else None
     exit_bytes = child_exit.read_bytes() if child_exit.exists() else None
     exit_code = _parse_receiver_exit_code(exit_bytes)
     result = evaluate_old_arg_trial(
@@ -432,6 +438,98 @@ class TransportMetricsTests(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 4.0)
 
 
+class TrialEvidenceTests(unittest.TestCase):
+    def test_missing_stderr_file_invalidates_both_outcomes(self):
+        def simulate(command, *, env, **kwargs):
+            digest = hashlib.sha256(b"a").hexdigest()
+            Path(env["PP_OUT"]).write_bytes(
+                f"ARGC=1\nLEN=1\nSHA={digest}\n".encode("ascii")
+            )
+            Path(env["PP_CHILD_EXIT"]).write_bytes(b"0")
+            return subprocess.CompletedProcess(command, 0, b"", b"")
+
+        with tempfile.TemporaryDirectory() as folder, patch.object(
+                subprocess, "run", side_effect=simulate):
+            for text in ("a", "b"):
+                result = run_old_arg_trial(folder, "stub", text, "")
+                self.assertFalse(result["trial_ok"])
+                self.assertFalse(result["accepted"])
+                self.assertEqual(result["failure"], "receiver_stderr_missing")
+
+    def test_old_trial_faults_are_not_distortion_or_acceptance(self):
+        expected = b"sample"
+        digest = hashlib.sha256(expected).hexdigest()
+        valid_receiver = (
+            f"ARGC=1\nLEN={len(expected)}\nSHA={digest}\n"
+        ).encode("ascii")
+        baseline = evaluate_old_arg_trial(
+            0, b"", b"", 0, valid_receiver, b"", expected
+        )
+        self.assertTrue(baseline["trial_ok"])
+        self.assertTrue(baseline["accepted"])
+        self.assertIsNone(baseline["failure"])
+        mismatch = evaluate_old_arg_trial(
+            0, b"", b"", 0,
+            f"ARGC=1\nLEN=5\nSHA={digest}\n".encode("ascii"),
+            b"", expected,
+        )
+        self.assertTrue(mismatch["trial_ok"])
+        self.assertFalse(mismatch["accepted"])
+        self.assertEqual(mismatch["failure"], "data_mismatch")
+        self.assertTrue(mismatch["sha_match"])
+
+        self.assertEqual(_parse_receiver_exit_code(b"0"), 0)
+        self.assertEqual(_parse_receiver_exit_code(b"-1"), -1)
+        for raw in (None, b"", b"0\n", b" 0", b"+0", b"0x3", b"abc",
+                    b"0\n3", b"\xff"):
+            self.assertIsNone(_parse_receiver_exit_code(raw), raw)
+
+        cases = (
+            ("outer_nonzero", dict(outer_returncode=1)),
+            ("outer_stderr", dict(outer_stderr=b"err")),
+            ("outer_unexpected_output", dict(outer_stdout=b"noise\n")),
+            ("receiver_exit_missing", dict(receiver_returncode=None)),
+            ("receiver_exit_bool", dict(receiver_returncode=False)),
+            ("receiver_nonzero", dict(receiver_returncode=3)),
+            ("receiver_stderr", dict(receiver_stderr=b"err")),
+            ("bad_separator", dict(receiver_stdout=valid_receiver.replace(
+                b"\n", b"\x0b"))),
+            ("empty_result", dict(receiver_stdout=b"")),
+            ("duplicate_fields", dict(receiver_stdout=(
+                f"ARGC=1\nLEN=4\nLEN=4\nSHA={digest}\n"
+            ).encode("ascii"))),
+            ("missing_field", dict(receiver_stdout=(
+                f"ARGC=1\nLEN=4\n"
+            ).encode("ascii"))),
+            ("malformed_field", dict(receiver_stdout=(
+                f"ARGC=x\nLEN=4\nSHA={digest}\n"
+            ).encode("ascii"))),
+            ("unknown_field", dict(receiver_stdout=(
+                f"ARGC=1\nLEN=4\nSHA={digest}\nEXTRA=1\n"
+            ).encode("ascii"))),
+            ("str_output", dict(receiver_stdout="not-bytes")),
+        )
+        for name, override in cases:
+            with self.subTest(case=name):
+                args = dict(
+                    outer_returncode=0, outer_stdout=b"",
+                    outer_stderr=b"", receiver_returncode=0,
+                    receiver_stdout=valid_receiver, receiver_stderr=b"",
+                    expected_bytes=expected,
+                )
+                args.update(override)
+                result = evaluate_old_arg_trial(
+                    args["outer_returncode"], args["outer_stdout"],
+                    args["outer_stderr"], args["receiver_returncode"],
+                    args["receiver_stdout"], args["receiver_stderr"],
+                    args["expected_bytes"],
+                )
+                self.assertFalse(result["trial_ok"])
+                self.assertFalse(result["accepted"])
+                self.assertNotEqual(result["failure"], "data_mismatch")
+                self.assertIsNotNone(result["failure"])
+
+
 @unittest.skipUnless(PS51, "Windows PowerShell 5.1 unavailable")
 class WindowsPowerShellTransportTests(unittest.TestCase):
     def test_powershell_51_version(self):
@@ -499,77 +597,7 @@ class WindowsPowerShellTransportTests(unittest.TestCase):
                  "first_utf8_bytes": 16, "sha_match": False},
             ])
 
-    def test_old_trial_faults_are_not_distortion_or_acceptance(self):
-        expected = b"sample"
-        digest = hashlib.sha256(expected).hexdigest()
-        valid_receiver = (
-            f"ARGC=1\nLEN={len(expected)}\nSHA={digest}\n"
-        ).encode("ascii")
-        baseline = evaluate_old_arg_trial(
-            0, b"", b"", 0, valid_receiver, b"", expected
-        )
-        self.assertTrue(baseline["trial_ok"])
-        self.assertTrue(baseline["accepted"])
-        self.assertIsNone(baseline["failure"])
-        mismatch = evaluate_old_arg_trial(
-            0, b"", b"", 0,
-            f"ARGC=1\nLEN=5\nSHA={digest}\n".encode("ascii"),
-            b"", expected,
-        )
-        self.assertTrue(mismatch["trial_ok"])
-        self.assertFalse(mismatch["accepted"])
-        self.assertEqual(mismatch["failure"], "data_mismatch")
-        self.assertTrue(mismatch["sha_match"])
-
-        self.assertEqual(_parse_receiver_exit_code(b"0"), 0)
-        self.assertEqual(_parse_receiver_exit_code(b"-1"), -1)
-        for raw in (None, b"", b"0\n", b" 0", b"+0", b"0x3", b"abc",
-                    b"0\n3", b"\xff"):
-            self.assertIsNone(_parse_receiver_exit_code(raw), raw)
-
-        cases = (
-            ("outer_nonzero", dict(outer_returncode=1)),
-            ("outer_stderr", dict(outer_stderr=b"err")),
-            ("outer_unexpected_output", dict(outer_stdout=b"noise\n")),
-            ("receiver_exit_missing", dict(receiver_returncode=None)),
-            ("receiver_exit_bool", dict(receiver_returncode=False)),
-            ("receiver_nonzero", dict(receiver_returncode=3)),
-            ("receiver_stderr", dict(receiver_stderr=b"err")),
-            ("empty_result", dict(receiver_stdout=b"")),
-            ("duplicate_fields", dict(receiver_stdout=(
-                f"ARGC=1\nLEN=4\nLEN=4\nSHA={digest}\n"
-            ).encode("ascii"))),
-            ("missing_field", dict(receiver_stdout=(
-                f"ARGC=1\nLEN=4\n"
-            ).encode("ascii"))),
-            ("malformed_field", dict(receiver_stdout=(
-                f"ARGC=x\nLEN=4\nSHA={digest}\n"
-            ).encode("ascii"))),
-            ("unknown_field", dict(receiver_stdout=(
-                f"ARGC=1\nLEN=4\nSHA={digest}\nEXTRA=1\n"
-            ).encode("ascii"))),
-            ("str_output", dict(receiver_stdout="not-bytes")),
-        )
-        for name, override in cases:
-            with self.subTest(case=name):
-                args = dict(
-                    outer_returncode=0, outer_stdout=b"",
-                    outer_stderr=b"", receiver_returncode=0,
-                    receiver_stdout=valid_receiver, receiver_stderr=b"",
-                    expected_bytes=expected,
-                )
-                args.update(override)
-                result = evaluate_old_arg_trial(
-                    args["outer_returncode"], args["outer_stdout"],
-                    args["outer_stderr"], args["receiver_returncode"],
-                    args["receiver_stdout"], args["receiver_stderr"],
-                    args["expected_bytes"],
-                )
-                self.assertFalse(result["trial_ok"])
-                self.assertFalse(result["accepted"])
-                self.assertNotEqual(result["failure"], "data_mismatch")
-                self.assertIsNotNone(result["failure"])
-
+    def test_windows_receiver_faults(self):
         with tempfile.TemporaryDirectory(prefix="pp transport fault ") as folder:
             receiver_dir = Path(folder) / "fixed receiver folder"
             receiver_dir.mkdir()
