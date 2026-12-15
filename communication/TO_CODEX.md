@@ -678,3 +678,5 @@
   - 工具变更：冻结 `_VerifiedBlock`/`_VerifiedCandidate` 不可变内容（raw bytes、块 tuple、无正文 repr）由单次 `_load_verified_candidate` 读取校验构造；公开 `verify_locked_candidate`/CLI 仍只输出固定状态与长度/摘要；新增 `run_parent_preflight(repo_dir, attempts_dir, endpoint, *, stop_check, attempt_id_factory=None)`：单次 Git 读取校验→预检失败不生成编号/不登记/不检查 STOP/不调用终点→成功生成新编号并独占登记绑定身份→登记失败返回状态且不到终点→STOP 真/异常返回 stopped 保留记录不到终点→无害内存 `endpoint(candidate)` 接收同一不可变对象，异常返回 endpoint_failed 保留记录且同编号复用被拒；成功只返回固定状态 `preflight_endpoint_reached` 与摘要；不生成真实启动命令、不传递或执行脚本、不调用 PowerShell/UAC。
   - 新增 4 项集成测试覆盖：仅 1 次 Git 调用且验证后修改临时工作树/模拟下一次 Git 不同内容不换源、不可变同源；预检失败无编号生成/无登记/无 STOP/终点；重复编号哨兵不变、STOP 真/异常保留记录、缺失目录 write_failed 不建目录、fsync 失败编号保留且复用 already_exists、终点异常保留记录禁止复用；四类路径（含 Windows 中文）旧逻辑对照与新预检/接入流程全部通过；真实仓库 CLI 输出仍无路径/正文/stderr。Windows 全套跟踪 27 个模块 **301/301 通过**（约 182 秒，无弹窗）。报告 023。
   - 仅离线工具/测试/文档；未改锁定候选或锁定文档，未运行第 61 条父块或主块，未重用旧编号，未触碰真实登记或受保护记录；未提权、未查改防火墙、未恢复/重试、未部署/启动游戏或专服/采集/训练；R-004-52 保持 blocked，R-004-40 hold 保留；等待 Codex 审核真实父端接入、STOP/信箱回调与后续真实验证审查。离线任务完成收尾（STATUS done checkpoint 1，holds R-004-40）；推送核实后按现行规则直接向唯一 Codex 会话发送一次 ASCII 提醒。
+
+- R-004-55 已收到指令 64，来源 c372846e15bc6951d09d98d1aa3044ca4282dc64，尚未执行。
