@@ -708,3 +708,12 @@ OpenCode 新启动的 wait 在第 2 至 30 分钟检查 15 次，先读 STATUS�
 - 测试：新增 `tests/test_clock_probe_build.py` 5 项覆盖布局/内容/哈希/源不变、非法批次拒绝且不建目录、已存在不覆盖、源包内输出拒绝、CLI 成功/失败固定输出；与 candidate/draft 测试合计 17/17 通过；Windows 18 个跟踪模块 **231/231 通过**（约 93 秒，无弹窗）。
 - 文档：新增 `reports/007_clock_probe_build.md`，更新 `docs/README.md`、`northstar/README.md`、`TASKS.md` 当前下一步与阻塞说明。
 - 未部署、未启动游戏/专服、未读真实日志、未采集/训练、未操作浏览器；R-004-40 真实操作仍暂停，无已知防火墙规则残留。下一步：等待 Codex 审核 checkpoint 5，同时可继续同阶段无依赖离线准备。
+
+## 2026-12-15 — R-004-41 指令 47 / checkpoint 7：暂存边界与桩证据补强
+
+- 收到指令 47（来源 `5056a77`），回执 `136ca9a` 已推送并验证；R-004-40 保持暂停与 hold，不重新执行真实操作。
+- `tools/build_clock_probe.py` 移除 `--out` 任意路径：只接受严格 32 位小写批次，输出固定到仓库忽略目录 `logs/clock_probe_staging/<batch>` 单级批次目录；拒绝路径穿越/绝对路径；检查暂存根、父目录及仓库/`logs` 重解析点（含真实 Windows junction 测试）；测试可替换 `STAGE_ROOT`；独占不覆盖，先写脚本、最后发布 `mod.json`，失败只清理本次新建产物，不触碰已有用户文件。
+- 源文件异常处理加固：解码失败统一 `source package unavailable`；manifest 顶层/命令/脚本项/Version/SERVER 范围/回调显式校验，畸形输入统一固定 `candidate manifest invalid`/`candidate placeholder invalid`，不泄露 traceback/路径/源内容，CLI 退出 2 且无产物；保持 SERVER 范围与回调不变。
+- 防火墙 PowerShell 桩补强：捕获子进程输出并断言 NotApplicable 实际走到 `effective_not_confirmed`、仅移除本次一条、双存储计数 0/0；新增未知/空/null 状态不成功（21）；清理失败/残留返回 22；Full 掩码正对照 20；未改真实规则或放宽判据。
+- 文档：新增 `reports/008_clock_probe_build_hardening.md`，同步 `northstar/README.md`（新 CLI 命令）、`docs/README.md`。
+- 测试：build/candidate/draft 相关 23 项通过；Windows 18 个跟踪模块 **237/237 通过**（约 169 秒，无弹窗）。未部署、未启动游戏/专服、未读真实日志、未采集/训练、未操作浏览器；无已知防火墙规则残留。

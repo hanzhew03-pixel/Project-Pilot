@@ -74,3 +74,4 @@
 - 2026-12-15：checkpoint 4 首次真实临时阻止验证（提交 9232758，正文 SHA256 97e46aad...）返回 22；发现实际 IPv4 RemoteAddress 掩码形式与 ActiveStore EnforcementStatus=NotApplicable 不符离线假设，主方案未删除规则（persistent_mismatch）。已按精确名称/owner 提权清理，两存储复核无残留（CLEANUP_RESULT=no_residue）。未启动游戏/专服或采集。待修复解析/状态后重验。
 - 2026-12-15：按 Codex 指令 46 暂停 R-004-40 真实操作并保留 hold；一次验证授权已用。checkpoint 5 严格修复主/恢复 IPv4 点分掩码归一化与保留 `EnforcementStatus=Full` 判据（NotApplicable 不成功），清理保持完整归属/形状校验；plan 28/28、PS 10/10、Windows 17 个跟踪模块 226/226 通过；记录人工清理与恢复校验差异，待 Codex 审核后另行确认下一次真实操作。
 - 2026-12-15：checkpoint 6 新增空服时钟探针离线构建工具 `tools/build_clock_probe.py` 与测试/报告 007；Windows 18 个跟踪模块 231/231 通过。未部署、未启动游戏/专服、未读真实日志、未采集/训练；R-004-40 仍暂停。
+- 2026-12-15：checkpoint 7 按指令 47 加固构建器固定暂存根/无 --out/重解析点拒绝/最后发布 manifest/畸形源文件固定错误；补强防火墙 PowerShell 桩证据（NotApplicable/未知/空/null 实际到生效判定且清理唯一、双存储为空；失败/残留 22；Full 正对照 20）；Windows 18 个跟踪模块 237/237 通过。未部署、未启动游戏/专服、未操作真实规则；R-004-40 保持暂停。

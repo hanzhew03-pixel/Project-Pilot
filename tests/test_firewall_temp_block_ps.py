@@ -62,6 +62,9 @@ $script:CreateBadPersistent = $false
 $script:CreateBadEffective = $false
 $script:ActiveNotConfirmed = $false
 $script:ActiveNotApplicable = $false
+$script:ActiveUnknown = $false
+$script:ActiveEmpty = $false
+$script:ActivePrimaryNull = $false
 $script:MaskAddresses = $false
 $script:ActiveMissing = $false
 $script:RemoveFail = $false
@@ -82,8 +85,8 @@ function Get-NetFirewallAddressFilter { param($AssociatedNetFirewallRule) return
 function Get-NetFirewallInterfaceFilter { param($AssociatedNetFirewallRule) return $AssociatedNetFirewallRule.Filters.Iface }
 function Get-NetFirewallInterfaceTypeFilter { param($AssociatedNetFirewallRule) return $AssociatedNetFirewallRule.Filters.IfType }
 function ConvertTo-PPTestMaskForm { param($Values) $map=@{'0.0.0.0/2'='0.0.0.0/192.0.0.0';'64.0.0.0/3'='64.0.0.0/224.0.0.0';'96.0.0.0/4'='96.0.0.0/240.0.0.0';'112.0.0.0/5'='112.0.0.0/248.0.0.0';'120.0.0.0/6'='120.0.0.0/252.0.0.0';'124.0.0.0/7'='124.0.0.0/254.0.0.0';'126.0.0.0/8'='126.0.0.0/255.0.0.0';'128.0.0.0/1'='128.0.0.0/128.0.0.0'}; return @($Values | ForEach-Object { $k=[string]$_; if($map.ContainsKey($k)){ $map[$k] } else { $k } }) }
-function New-NetFirewallRule { param($PolicyStore,$Name,$DisplayName,$Description,$Direction,$Action,$Protocol,$LocalPort,$RemoteAddress,$Profile,$Enabled) if($script:CreateFailBefore){throw 'q'}; $storedRemote=$RemoteAddress; if($script:MaskAddresses){$storedRemote=ConvertTo-PPTestMaskForm $RemoteAddress}; $rule=New-FakeRule -Name $Name -DisplayName $DisplayName -Description $Description -Protocol $Protocol -LocalPort $LocalPort -RemoteAddress $storedRemote; $script:Rules[$PolicyStore][$Name]=$rule; if(-not $script:ActiveMissing){$primary='OK';$enforcement='Full'; if($script:ActiveNotConfirmed){$primary='Inactive';$enforcement='None'} elseif($script:ActiveNotApplicable){$enforcement='NotApplicable'}; $script:Rules['ActiveStore'][$Name]=New-FakeRule -Name $Name -DisplayName $DisplayName -Description $Description -Protocol $Protocol -LocalPort $LocalPort -RemoteAddress $storedRemote -Primary $primary -Enforcement $enforcement}; $script:Created++; if($script:CreateBadPersistent){$script:Rules[$PolicyStore][$Name].Filters.Addr.RemoteAddress=@($storedRemote | Select-Object -First 135)}; if($script:CreateBadEffective){$script:Rules['ActiveStore'][$Name].Filters.Port.Protocol='TCP'}; if($script:CreateFailAfter){throw 'q'}; return $rule }
-function Remove-NetFirewallRule { param($PolicyStore,$Name) if($script:RemoveFail){throw 'q'}; $script:RemoveCalls++; $script:LastRemoved=$Name; $script:Rules[$PolicyStore].Remove($Name); if(-not $script:ResidueAfterRemove){$script:Rules['ActiveStore'].Remove($Name)} }
+function New-NetFirewallRule { param($PolicyStore,$Name,$DisplayName,$Description,$Direction,$Action,$Protocol,$LocalPort,$RemoteAddress,$Profile,$Enabled) if($script:CreateFailBefore){throw 'q'}; $storedRemote=$RemoteAddress; if($script:MaskAddresses){$storedRemote=ConvertTo-PPTestMaskForm $RemoteAddress}; $rule=New-FakeRule -Name $Name -DisplayName $DisplayName -Description $Description -Protocol $Protocol -LocalPort $LocalPort -RemoteAddress $storedRemote; $script:Rules[$PolicyStore][$Name]=$rule; if(-not $script:ActiveMissing){$primary='OK';$enforcement='Full'; if($script:ActiveNotConfirmed){$primary='Inactive';$enforcement='None'} elseif($script:ActiveNotApplicable){$enforcement='NotApplicable'} elseif($script:ActiveUnknown){$enforcement='Unknown'} elseif($script:ActiveEmpty){$primary='';$enforcement=''} elseif($script:ActivePrimaryNull){$primary=$null}; $script:Rules['ActiveStore'][$Name]=New-FakeRule -Name $Name -DisplayName $DisplayName -Description $Description -Protocol $Protocol -LocalPort $LocalPort -RemoteAddress $storedRemote -Primary $primary -Enforcement $enforcement}; $script:Created++; if($script:CreateBadPersistent){$script:Rules[$PolicyStore][$Name].Filters.Addr.RemoteAddress=@($storedRemote | Select-Object -First 135)}; if($script:CreateBadEffective){$script:Rules['ActiveStore'][$Name].Filters.Port.Protocol='TCP'}; if($script:CreateFailAfter){throw 'q'}; return $rule }
+function Remove-NetFirewallRule { param($PolicyStore,$Name) if($script:RemoveFail){throw 'q'}; $script:RemoveCalls++; $script:LastRemoved=$Name; $script:Rules[$PolicyStore].Remove($Name); if(-not $script:ResidueAfterRemove){$script:Rules['ActiveStore'].Remove($Name)}; Write-Output ('PP_TEST_REMOVE=' + $PolicyStore + '|' + $Name + '|' + $script:Rules['PersistentStore'].Count + '|' + $script:Rules['ActiveStore'].Count) }
 function Start-Sleep { param($Milliseconds) }
 $required = @('Get-NetUDPEndpoint','Get-NetFirewallProfile','Get-NetFirewallRule','Get-NetFirewallPortFilter','Get-NetFirewallApplicationFilter','Get-NetFirewallServiceFilter','Get-NetFirewallAddressFilter','Get-NetFirewallInterfaceFilter','Get-NetFirewallInterfaceTypeFilter','New-NetFirewallRule','Remove-NetFirewallRule','Start-Sleep')
 foreach ($name in $required) { if ($null -eq (Get-Command -Name $name -CommandType Function -ErrorAction SilentlyContinue)) { Write-Output "MISSING_STUB=$name"; exit 3 } }
@@ -160,19 +163,22 @@ def run_parent(child):
     with tempfile.TemporaryDirectory(prefix="pp_child_") as folder:
         child_path = Path(folder) / "child.ps1"
         child_path.write_text(child, encoding="utf-8")
+        child_out = Path(folder) / "child.out"
         script = r"""
 $PSModuleAutoLoadingPreference = 'None'
 Import-Module Microsoft.PowerShell.Utility -ErrorAction Stop
 Import-Module Microsoft.PowerShell.Management -ErrorAction Stop
 function Get-PPOutcomeCode { param([int]$ExitCode) if ($ExitCode -in @(20, 21, 22)) { return $ExitCode }; return 22 }
 $child = [IO.File]::ReadAllText("CHILD_PATH")
+$childOut = "CHILD_OUT_PATH"
 $exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$p = Start-Process -FilePath $exe -ArgumentList @('-NoProfile','-NonInteractive','-Command',$child) -WindowStyle Hidden -Wait -PassThru
+$p = Start-Process -FilePath $exe -ArgumentList @('-NoProfile','-NonInteractive','-Command',$child) -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $childOut
+if (Test-Path -LiteralPath $childOut) { Get-Content -LiteralPath $childOut -Encoding UTF8 | ForEach-Object { Write-Output $_ } }
 $out = Get-PPOutcomeCode $p.ExitCode
 Write-Output "CHILD_EXIT=$($p.ExitCode)"
 Write-Output "OUTCOME=$out"
 Write-Output "CMDLEN=$($child.Length)"
-""".replace("CHILD_PATH", str(child_path).replace("\\", "\\\\"))
+""".replace("CHILD_PATH", str(child_path).replace("\\", "\\\\")).replace("CHILD_OUT_PATH", str(child_out).replace("\\", "\\\\"))
         return run_script(script, env=test_env())
 
 
@@ -284,30 +290,63 @@ class FirewallTempBlockPowerShellTests(unittest.TestCase):
 
     @unittest.skipUnless(POWERSHELL, "PowerShell unavailable")
     def test_main_mask_form_and_not_applicable_paths(self):
+        removed_ok = f"PersistentStore|{RULE_NAME}|0|0"
         cases = (
-            ("full_positive", "$script:MaskAddresses = $true", "20"),
+            ("full_positive", "$script:MaskAddresses = $true", "20",
+             "ok", "none", "ok", "false", removed_ok),
             (
                 "not_applicable_cleanup_ok",
                 "$script:MaskAddresses = $true; $script:ActiveNotApplicable = $true",
-                "21",
+                "21", "aborted", "effective_not_confirmed", "ok", "false",
+                removed_ok,
             ),
             (
                 "not_applicable_remove_fail",
                 "$script:MaskAddresses = $true; $script:ActiveNotApplicable = $true; $script:RemoveFail = $true",
-                "22",
+                "22", "aborted", "effective_not_confirmed",
+                "cleanup_failed", "unknown", None,
             ),
             (
                 "not_applicable_residue",
                 "$script:MaskAddresses = $true; $script:ActiveNotApplicable = $true; $script:ResidueAfterRemove = $true",
-                "22",
+                "22", "aborted", "effective_not_confirmed", "residue",
+                "true", f"PersistentStore|{RULE_NAME}|0|1",
+            ),
+            (
+                "active_unknown_cleanup_ok",
+                "$script:MaskAddresses = $true; $script:ActiveUnknown = $true",
+                "21", "aborted", "effective_not_confirmed", "ok", "false",
+                removed_ok,
+            ),
+            (
+                "active_empty_cleanup_ok",
+                "$script:MaskAddresses = $true; $script:ActiveEmpty = $true",
+                "21", "aborted", "effective_not_confirmed", "ok", "false",
+                removed_ok,
+            ),
+            (
+                "active_primary_null_cleanup_ok",
+                "$script:MaskAddresses = $true; $script:ActivePrimaryNull = $true",
+                "21", "aborted", "effective_not_confirmed", "ok", "false",
+                removed_ok,
             ),
         )
-        for name, setup, expected in cases:
+        for (name, setup, expected, plan, reason, cleanup, residue,
+             remove_field) in cases:
             with self.subTest(name=name):
                 result, fields, root = self.run_main(setup)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(fields["CHILD_EXIT"], expected)
                 self.assertEqual(fields["OUTCOME"], expected)
+                self.assertEqual(fields["CREATE_STARTED"], "True")
+                self.assertEqual(fields["PLAN_RESULT"], plan)
+                self.assertEqual(fields["PLAN_REASON"], reason)
+                self.assertEqual(fields["CLEANUP_STATUS"], cleanup)
+                self.assertEqual(fields["RESIDUE"], residue)
+                if remove_field is None:
+                    self.assertNotIn("PP_TEST_REMOVE", fields)
+                else:
+                    self.assertEqual(fields["PP_TEST_REMOVE"], remove_field)
                 self.assertEqual(
                     sorted(p.name for p in Path(root).iterdir()),
                     [TOKEN + ".attempt"],

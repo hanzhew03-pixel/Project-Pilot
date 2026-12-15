@@ -524,4 +524,12 @@
   - 测试：clock build/candidate/draft 合计 17/17；Windows 18 个跟踪模块 **231/231 通过**（约 93 秒，无弹窗）。
   - 未部署、未启动游戏/专服、未读真实日志、未采集/训练、未操作浏览器；R-004-40 真实操作保持暂停、无已知规则残留。STATUS checkpoint 6。下一步：等待 Codex 审核 checkpoint 5；继续同阶段无依赖离线准备。
 
-- R-004-41 已收到指令 47，来源 5056a771ca11eb07de1a73706275da75844864cb，尚未执行。
+- R-004-41 已收到指令 47，来源 5056a771ca11eb07de1a73706275da75844864cb，回执 136ca9a。
+
+- R-004-41 checkpoint 7（2026-12-15，按指令 47 离线修复）：
+  - R-004-40 保持暂停/hold；未重新执行真实操作，无已知规则残留；审计记录保留。
+  - 问题 1：`tools/build_clock_probe.py` 移除 `--out`，仅接受严格 32 位小写 `--batch`，输出固定到仓库忽略目录 `logs/clock_probe_staging/<batch>` 单级批次目录；拒绝遍历/绝对路径/逃逸；检查根、父目录及仓库/logs 的符号链接/Windows 重解析点（真实 junction 测试通过）；测试替换临时根；独占不覆盖；先写脚本、最后发布 `mod.json`；失败只清理本次新目录/文件并保留已有用户文件；外部路径零写入。同步 `northstar/README.md` CLI 文档。
+  - 问题 2：源文件解码失败统一 `source package unavailable`；manifest 显式校验 dict/Version/ConCommands(SERVER)/Scripts(单对象/Path/RunOn SERVER && MP/回调精确匹配)，畸形统一固定错误无 traceback/路径/源内容，CLI 退出 2 且无产物；核对输出保持 SERVER 范围与回调不变。测试覆盖 `[]`、`{"Version":"0.0.3","Scripts":[null]}`、两文件非法 UTF-8、RunOn/回调/Context 篡改、占位符缺失。
+  - 问题 3：PS 桩 harness 捕获子进程输出并记录 `PP_TEST_REMOVE=<store>|<name>|<p>|<a>`；断言掩码+NotApplicable 到达 `effective_not_confirmed`（`CREATE_STARTED=True`/`PLAN_RESULT=aborted`/`CLEANUP_STATUS=ok`/`RESIDUE=false`）、仅移除本次 PersistentStore 一条且两存储 0/0，退出 21；未知/空/null 状态同样 21 不成功；RemoveFail→22 cleanup_failed/unknown；ResidueAfterRemove→22 residue/true（0/1）；Full 掩码正对照 20。未改真实规则/未放宽判据。
+  - 文档：新增 `reports/008_clock_probe_build_hardening.md`，更新 `docs/README.md`、`northstar/README.md`。
+  - 测试：build/candidate/draft 23 项通过；Windows 18 个跟踪模块 **237/237 通过**（约 169 秒，无弹窗）。STATUS checkpoint 7。下一步：等待 Codex 审核，继续无依赖离线事项。

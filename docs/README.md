@@ -24,6 +24,7 @@
 - [`../reports/005_handoff.md`](../reports/005_handoff.md)：2026-12-15 连续执行对账与交接说明。
 - [`../reports/006_offline_validation.md`](../reports/006_offline_validation.md)：观测格式离线合成核验、修复记录与待实测清单（R-004-41 checkpoint 2）。
 - [`../reports/007_clock_probe_build.md`](../reports/007_clock_probe_build.md)：空服时钟探针离线构建工具与测试（R-004-41 checkpoint 6）。
+- [`../reports/008_clock_probe_build_hardening.md`](../reports/008_clock_probe_build_hardening.md)：暂存边界、畸形源文件与防火墙桩证据补强（指令 47 / checkpoint 7）。
 
 ## 后续建议新增
 
