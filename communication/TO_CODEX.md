@@ -507,3 +507,5 @@
   - 已另行提权精确清理：核对精确名称/Description owner/Direction/Action/Enabled/Profile 及两存储显示名前缀唯一后，仅按精确名称从 PersistentStore 删除；两存储按名称与显示名前缀复核 0 条，CLEANUP_RESULT=no_residue，进程退出 0。固定记录目录保留本次 ATTEMPTED 审计记录。
   - 未启动游戏或专服、未探测网络、未读取真实游戏日志、未采集/训练、未操作浏览器；未修改已有规则/默认策略/出口规则/接口。
   - 错误如实记录于 `reports/004_observation.md` 第 51 节、`PROGRESS.md`、`HANDOFF.md`、`tasks/004_observation.md`；STATUS checkpoint 4。下一步：修复 IPv4 掩码解析与生效状态接受条件，补测试，重新锁定验证。
+
+- R-004-41 已收到指令 46，来源 4164505374315a6010ef195c3e9f7a949e54807c，尚未执行。
