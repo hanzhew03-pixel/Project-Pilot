@@ -345,6 +345,24 @@ class ParentPreflightIntegrationTests(unittest.TestCase):
                 endpoint.assert_not_called()
                 self.assertEqual(list(Path(attempts).iterdir()), [])
 
+    def test_only_explicit_false_allows_endpoint(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for i, value in enumerate((None, 0, 1, 2, "", [], {}, True, False)):
+                with self.subTest(index=i):
+                    token = f"{i:032x}"
+                    endpoint = mock.Mock()
+                    result = preflight.run_parent_preflight(
+                        ROOT, folder, endpoint, stop_check=lambda: value,
+                        attempt_id_factory=lambda: token,
+                    )
+                    self.assertTrue((Path(folder) / (token + ".json")).is_file())
+                    if value is False:
+                        self.assertEqual(result["status"], "preflight_endpoint_reached")
+                        endpoint.assert_called_once()
+                    else:
+                        self.assertEqual(result, {"ok": False, "status": "stopped"})
+                        endpoint.assert_not_called()
+
     def test_duplicate_write_failure_stop_stop_exception_and_endpoint_failure(self):
         raw = self.actual_blob()
         completed = subprocess.CompletedProcess(["git"], 0, stdout=raw, stderr=b"")

@@ -251,7 +251,8 @@ def run_parent_preflight(repo_dir, attempts_dir, endpoint, *, stop_check,
     if not registered.get("ok"):
         return registered
     try:
-        stopped = bool(stop_check())
+        # Only an explicit boolean False clears the gate. Never coerce mailbox codes.
+        stopped = stop_check() is not False
     except Exception:
         stopped = True
     if stopped:
