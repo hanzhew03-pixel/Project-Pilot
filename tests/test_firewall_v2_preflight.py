@@ -209,6 +209,250 @@ class PreflightBlobTests(unittest.TestCase):
                 )
 
 
+class ParentPreflightIntegrationTests(unittest.TestCase):
+    def actual_blob(self):
+        return git_run(
+            ["cat-file", "blob", f"{preflight.LOCKED_COMMIT}:{preflight.CANDIDATE_PATH}"],
+            ROOT, binary=True,
+        ).stdout
+
+    def test_single_read_immutable_content_and_worktree_change(self):
+        raw = self.actual_blob()
+        with tempfile.TemporaryDirectory(prefix="pp_integration_repo_") as repo_base, \
+                tempfile.TemporaryDirectory(prefix="pp_integration_attempts_") as attempts:
+            repo, commit = make_temp_repo(
+                repo_base, "repo", {preflight.CANDIDATE_PATH: raw}
+            )
+            captured = []
+            stop_calls = []
+            endpoint_calls = []
+
+            def stop_check():
+                stop_calls.append(1)
+                # Simulated post-verification worktree change must not affect source.
+                (repo / preflight.CANDIDATE_PATH).write_bytes(b"tampered-after-verify")
+                return False
+
+            def endpoint(content):
+                endpoint_calls.append(1)
+                captured.append(content)
+                (repo / preflight.CANDIDATE_PATH).write_bytes(b"tampered-at-endpoint")
+
+            with mock.patch.object(preflight, "LOCKED_COMMIT", commit), \
+                    mock.patch.object(
+                        preflight.subprocess, "run", wraps=subprocess.run
+                    ) as run_mock:
+                result = preflight.run_parent_preflight(
+                    repo, attempts, endpoint,
+                    stop_check=stop_check,
+                    attempt_id_factory=lambda: "1" * 32,
+                )
+            self.assertEqual(result["status"], "preflight_endpoint_reached")
+            self.assertTrue(result["ok"])
+            self.assertEqual(
+                set(result),
+                {"ok", "status", "full_bytes", "full_sha256", "blocks"},
+            )
+            self.assertNotIn("powershell", json.dumps(result).lower())
+            self.assertNotIn("tampered", json.dumps(result))
+            self.assertEqual(run_mock.call_count, 1)
+            self.assertEqual(
+                run_mock.call_args.args[0],
+                ["git", "cat-file", "blob", f"{commit}:{preflight.CANDIDATE_PATH}"],
+            )
+            self.assertEqual(stop_calls, [1])
+            self.assertEqual(endpoint_calls, [1])
+            self.assertEqual(len(captured), 1)
+            content = captured[0]
+            self.assertEqual(content.raw_blob, raw)
+            self.assertEqual(
+                hashlib.sha256(content.raw_blob).hexdigest(),
+                preflight.FULL_SHA256,
+            )
+            self.assertEqual(content.full_bytes, 42271)
+            self.assertEqual(len(content.blocks), 3)
+            self.assertEqual(content.blocks[1].sha256,
+                             "f3a0665ba9da4ab47743a5d8854d801f8df1e1df300c175399779ce0e94bd4a5")
+            self.assertEqual(
+                hashlib.sha256(content.blocks[1].text.encode("utf-8")).hexdigest(),
+                content.blocks[1].sha256,
+            )
+            self.assertNotIn("```powershell", repr(content))
+            with self.assertRaises((AttributeError, TypeError)):
+                content.raw_blob = b"changed"
+            with self.assertRaises((AttributeError, TypeError)):
+                content.blocks[0].text = "changed"
+            self.assertIsInstance(content.blocks, tuple)
+            record = Path(attempts) / ("1" * 32 + ".json")
+            self.assertTrue(record.exists())
+            saved = json.loads(record.read_bytes())
+            self.assertEqual(saved["attempt_id"], "1" * 32)
+            self.assertEqual(saved["locked_commit"], commit)
+            self.assertEqual(saved["state"], "attempting")
+
+    def test_next_git_return_different_content_is_not_consumed(self):
+        raw = self.actual_blob()
+        first = subprocess.CompletedProcess(["git"], 0, stdout=raw, stderr=b"")
+        second = subprocess.CompletedProcess(
+            ["git"], 0,
+            stdout=b"```powershell\ndifferent-later-content\n```\n",
+            stderr=b"",
+        )
+        with tempfile.TemporaryDirectory(prefix="pp_integration_attempts_") as attempts:
+            captured = []
+            with tempfile.TemporaryDirectory(prefix="pp_integration_cwd_") as cwd:
+                with mock.patch.object(
+                    preflight.subprocess, "run", side_effect=[first, second]
+                ) as run_mock:
+                    result = preflight.run_parent_preflight(
+                        cwd, attempts, captured.append,
+                        stop_check=lambda: False,
+                        attempt_id_factory=lambda: "2" * 32,
+                    )
+            self.assertEqual(result["status"], "preflight_endpoint_reached")
+            self.assertEqual(run_mock.call_count, 1)
+            self.assertEqual(len(captured), 1)
+            self.assertEqual(captured[0].raw_blob, raw)
+            self.assertEqual(
+                hashlib.sha256(captured[0].blocks[1].text.encode("utf-8")).hexdigest(),
+                "f3a0665ba9da4ab47743a5d8854d801f8df1e1df300c175399779ce0e94bd4a5",
+            )
+            self.assertTrue((Path(attempts) / ("2" * 32 + ".json")).exists())
+
+    def test_preflight_failure_stops_before_id_registration_and_endpoint(self):
+        for status, completed in (
+            ("git_failed", subprocess.CompletedProcess(
+                ["git"], 128, stdout=b"", stderr=b"secret-path")),
+            ("hash_mismatch", subprocess.CompletedProcess(
+                ["git"], 0, stdout=b"wrong-content", stderr=b"")),
+        ):
+            with self.subTest(status=status), \
+                    tempfile.TemporaryDirectory(prefix="pp_integration_attempts_") as attempts:
+                id_factory = mock.Mock(side_effect=AssertionError("id generated"))
+                stop_check = mock.Mock(return_value=False)
+                endpoint = mock.Mock()
+                with mock.patch.object(
+                    preflight.subprocess, "run", return_value=completed
+                ):
+                    result = preflight.run_parent_preflight(
+                        ROOT, attempts, endpoint,
+                        stop_check=stop_check,
+                        attempt_id_factory=id_factory,
+                    )
+                self.assertEqual(result, {"ok": False, "status": status})
+                id_factory.assert_not_called()
+                stop_check.assert_not_called()
+                endpoint.assert_not_called()
+                self.assertEqual(list(Path(attempts).iterdir()), [])
+
+    def test_duplicate_write_failure_stop_stop_exception_and_endpoint_failure(self):
+        raw = self.actual_blob()
+        completed = subprocess.CompletedProcess(["git"], 0, stdout=raw, stderr=b"")
+        with tempfile.TemporaryDirectory(prefix="pp_integration_attempts_") as folder, \
+                mock.patch.object(preflight.subprocess, "run", return_value=completed):
+            attempts = Path(folder)
+
+            # Duplicate ID: existing sentinel untouched and endpoint not reached.
+            dup = "a" * 32
+            sentinel = attempts / (dup + ".json")
+            sentinel.write_text("sentinel\n", encoding="utf-8")
+            endpoint = mock.Mock()
+            stop_check = mock.Mock(return_value=False)
+            result = preflight.run_parent_preflight(
+                ROOT, attempts, endpoint,
+                stop_check=stop_check,
+                attempt_id_factory=lambda: dup,
+            )
+            self.assertEqual(result, {"ok": False, "status": "already_exists"})
+            self.assertEqual(sentinel.read_text(encoding="utf-8"), "sentinel\n")
+            stop_check.assert_not_called()
+            endpoint.assert_not_called()
+
+            # STOP after registration: record retained, endpoint not reached.
+            stop_id = "b" * 32
+            endpoint = mock.Mock()
+            stop_check = mock.Mock(return_value=True)
+            result = preflight.run_parent_preflight(
+                ROOT, attempts, endpoint,
+                stop_check=stop_check,
+                attempt_id_factory=lambda: stop_id,
+            )
+            self.assertEqual(result, {"ok": False, "status": "stopped"})
+            self.assertTrue((attempts / (stop_id + ".json")).exists())
+            stop_check.assert_called_once()
+            endpoint.assert_not_called()
+
+            # STOP check exception is treated as stop; record retained.
+            exc_id = "f" * 32
+            endpoint = mock.Mock()
+            stop_check = mock.Mock(side_effect=RuntimeError("stop check failed"))
+            result = preflight.run_parent_preflight(
+                ROOT, attempts, endpoint,
+                stop_check=stop_check,
+                attempt_id_factory=lambda: exc_id,
+            )
+            self.assertEqual(result, {"ok": False, "status": "stopped"})
+            self.assertTrue((attempts / (exc_id + ".json")).exists())
+            endpoint.assert_not_called()
+
+            # Missing directory: write failed, stop/endpoint not called.
+            missing = Path(folder) / "missing_dir"
+            endpoint = mock.Mock()
+            stop_check = mock.Mock(return_value=False)
+            result = preflight.run_parent_preflight(
+                ROOT, missing, endpoint,
+                stop_check=stop_check,
+                attempt_id_factory=lambda: "c" * 32,
+            )
+            self.assertEqual(result, {"ok": False, "status": "write_failed"})
+            self.assertFalse(missing.exists())
+            stop_check.assert_not_called()
+            endpoint.assert_not_called()
+
+            # Sync failure leaves record reserved; same ID cannot be reused.
+            sync_id = "d" * 32
+            endpoint = mock.Mock()
+            stop_check = mock.Mock(return_value=False)
+            with mock.patch.object(preflight.os, "fsync", side_effect=OSError):
+                result = preflight.run_parent_preflight(
+                    ROOT, attempts, endpoint,
+                    stop_check=stop_check,
+                    attempt_id_factory=lambda: sync_id,
+                )
+            self.assertEqual(result, {"ok": False, "status": "write_failed"})
+            self.assertTrue((attempts / (sync_id + ".json")).exists())
+            stop_check.assert_not_called()
+            endpoint.assert_not_called()
+            again = preflight.run_parent_preflight(
+                ROOT, attempts, endpoint,
+                stop_check=stop_check,
+                attempt_id_factory=lambda: sync_id,
+            )
+            self.assertEqual(again, {"ok": False, "status": "already_exists"})
+            endpoint.assert_not_called()
+
+            # Endpoint failure keeps record and blocks reuse.
+            fail_id = "e" * 32
+            endpoint = mock.Mock(side_effect=RuntimeError("harmless endpoint failed"))
+            stop_check = mock.Mock(return_value=False)
+            result = preflight.run_parent_preflight(
+                ROOT, attempts, endpoint,
+                stop_check=stop_check,
+                attempt_id_factory=lambda: fail_id,
+            )
+            self.assertEqual(result, {"ok": False, "status": "endpoint_failed"})
+            self.assertTrue((attempts / (fail_id + ".json")).exists())
+            self.assertEqual(endpoint.call_count, 1)
+            endpoint.reset_mock()
+            again = preflight.run_parent_preflight(
+                ROOT, attempts, endpoint,
+                stop_check=stop_check,
+                attempt_id_factory=lambda: fail_id,
+            )
+            self.assertEqual(again, {"ok": False, "status": "already_exists"})
+            endpoint.assert_not_called()
+
+
 class AttemptRegistrationTests(unittest.TestCase):
     def test_registration_order_exclusive_and_no_reuse(self):
         with tempfile.TemporaryDirectory(prefix="pp_attempt_dir_") as folder:
@@ -432,9 +676,24 @@ Write-Output ("CP=" + [Console]::OutputEncoding.CodePage)
                     # New Python preflight reads the locked object with cwd=repo.
                     with mock.patch.object(preflight, "LOCKED_COMMIT", commit):
                         new_result = preflight.verify_locked_candidate(repo)
-                    self.assertTrue(new_result["ok"])
-                    self.assertEqual(new_result["status"], "ok")
-                    self.assertEqual(new_result["full_bytes"], 42271)
+                        self.assertTrue(new_result["ok"])
+                        self.assertEqual(new_result["status"], "ok")
+                        self.assertEqual(new_result["full_bytes"], 42271)
+                        # Parent integration flow on the same path labels.
+                        attempts_dir = Path(base) / ("attempts_" + label)
+                        attempts_dir.mkdir(parents=True, exist_ok=True)
+                        captured = []
+                        flow = preflight.run_parent_preflight(
+                            repo, attempts_dir, captured.append,
+                            stop_check=lambda: False,
+                            attempt_id_factory=lambda: "9" * 32,
+                        )
+                        self.assertEqual(flow["status"], "preflight_endpoint_reached")
+                        self.assertEqual(len(captured), 1)
+                        self.assertEqual(
+                            hashlib.sha256(captured[0].raw_blob).hexdigest(),
+                            preflight.FULL_SHA256,
+                        )
         finally:
             shutil.rmtree(base, ignore_errors=True)
 

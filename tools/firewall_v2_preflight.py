@@ -1,4 +1,5 @@
 """Offline read-only preflight for the locked v2 integration candidate Git blob."""
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -44,8 +45,49 @@ def _fail(status):
     return {"ok": False, "status": status}
 
 
-def verify_candidate_blob(raw):
-    """Verify one raw Git blob; return only fixed status plus lengths/digests."""
+@dataclass(frozen=True, repr=False)
+class _VerifiedBlock:
+    index: int
+    name: str
+    text: str
+    chars: int
+    bytes: int
+    sha256: str
+
+    def summary(self):
+        return {
+            "index": self.index,
+            "name": self.name,
+            "chars": self.chars,
+            "bytes": self.bytes,
+            "sha256": self.sha256,
+        }
+
+
+@dataclass(frozen=True, repr=False)
+class _VerifiedCandidate:
+    raw_blob: bytes
+    full_bytes: int
+    full_sha256: str
+    blocks: tuple
+
+    def summary(self):
+        return {
+            "ok": True,
+            "status": "ok",
+            "full_bytes": self.full_bytes,
+            "full_sha256": self.full_sha256,
+            "blocks": [block.summary() for block in self.blocks],
+        }
+
+    def __repr__(self):
+        return (
+            f"_VerifiedCandidate(full_bytes={self.full_bytes}, "
+            f"full_sha256={self.full_sha256!r}, blocks={len(self.blocks)})"
+        )
+
+
+def _verify_raw_candidate(raw):
     if not isinstance(raw, (bytes, bytearray)):
         return _fail("git_failed")
     raw = bytes(raw)
@@ -60,27 +102,35 @@ def verify_candidate_blob(raw):
     blocks = BLOCK_RE.findall(text)
     if len(blocks) != 3:
         return _fail("block_count_invalid")
-    result_blocks = []
+    verified_blocks = []
     for spec, block in zip(BLOCK_SPECS, blocks):
         normalized = block.replace("\r\n", "\n").strip()
         encoded = normalized.encode("utf-8")
         if (len(normalized) != spec["chars"] or len(encoded) != spec["bytes"]
                 or hashlib.sha256(encoded).hexdigest() != spec["sha256"]):
             return _fail("block_mismatch")
-        result_blocks.append({
-            "index": spec["index"],
-            "name": spec["name"],
-            "chars": len(normalized),
-            "bytes": len(encoded),
-            "sha256": spec["sha256"],
-        })
-    return {
-        "ok": True,
-        "status": "ok",
-        "full_bytes": len(raw),
-        "full_sha256": FULL_SHA256,
-        "blocks": result_blocks,
-    }
+        verified_blocks.append(_VerifiedBlock(
+            index=spec["index"],
+            name=spec["name"],
+            text=normalized,
+            chars=len(normalized),
+            bytes=len(encoded),
+            sha256=spec["sha256"],
+        ))
+    return _VerifiedCandidate(
+        raw_blob=raw,
+        full_bytes=len(raw),
+        full_sha256=FULL_SHA256,
+        blocks=tuple(verified_blocks),
+    )
+
+
+def verify_candidate_blob(raw):
+    """Verify one raw Git blob; return only fixed status plus lengths/digests."""
+    result = _verify_raw_candidate(raw)
+    if isinstance(result, _VerifiedCandidate):
+        return result.summary()
+    return result
 
 
 def _read_locked_blob(repo_dir):
@@ -105,12 +155,21 @@ def _read_locked_blob(repo_dir):
     return bytes(completed.stdout)
 
 
-def verify_locked_candidate(repo_dir):
-    """Read the locked Git object with cwd=known repo dir; no HEAD/worktree fallback."""
+def _load_verified_candidate(repo_dir):
+    """Internal single-read flow: read locked blob once and verify into memory."""
     raw = _read_locked_blob(repo_dir)
     if raw is None:
-        return _fail("git_failed")
-    return verify_candidate_blob(raw)
+        return None, _fail("git_failed")
+    result = _verify_raw_candidate(raw)
+    if isinstance(result, _VerifiedCandidate):
+        return result, result.summary()
+    return None, result
+
+
+def verify_locked_candidate(repo_dir):
+    """Read the locked Git object with cwd=known repo dir; no HEAD/worktree fallback."""
+    _candidate, summary = _load_verified_candidate(repo_dir)
+    return summary
 
 
 def new_attempt_id():
@@ -162,6 +221,51 @@ def preflight_and_register(repo_dir, attempts_dir, attempt_id, record=None):
         "full_bytes": preflight["full_bytes"],
         "full_sha256": preflight["full_sha256"],
         "blocks": preflight["blocks"],
+    }
+
+
+def run_parent_preflight(repo_dir, attempts_dir, endpoint, *, stop_check,
+                         attempt_id_factory=None):
+    """Offline parent integration: one Git read, immutable memory content, register, STOP, harmless endpoint."""
+    if not callable(endpoint):
+        return _fail("invalid_endpoint")
+    if not callable(stop_check):
+        return _fail("invalid_stop_check")
+    if attempt_id_factory is None:
+        attempt_id_factory = new_attempt_id
+    if not callable(attempt_id_factory):
+        return _fail("invalid_attempt_factory")
+    candidate, summary = _load_verified_candidate(repo_dir)
+    if candidate is None:
+        return summary
+    try:
+        attempt_id = attempt_id_factory()
+    except Exception:
+        return _fail("attempt_id_failed")
+    record = {
+        "state": "attempting",
+        "full_sha256": FULL_SHA256,
+        "flow": "parent_preflight_integration",
+    }
+    registered = register_attempt_exclusive(attempts_dir, attempt_id, record)
+    if not registered.get("ok"):
+        return registered
+    try:
+        stopped = bool(stop_check())
+    except Exception:
+        stopped = True
+    if stopped:
+        return _fail("stopped")
+    try:
+        endpoint(candidate)
+    except Exception:
+        return _fail("endpoint_failed")
+    return {
+        "ok": True,
+        "status": "preflight_endpoint_reached",
+        "full_bytes": summary["full_bytes"],
+        "full_sha256": summary["full_sha256"],
+        "blocks": summary["blocks"],
     }
 
 
