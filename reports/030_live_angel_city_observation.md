@@ -1,4 +1,4 @@
-# 030 · 本机天使城真实观测与控制验证（R-004-60 checkpoint 2）
+# 030 · 本机天使城真实观测与控制验证（R-004-60 checkpoint 3）
 
 - **日期**：2026-12-16
 - **任务**：Codex 指令 69/70（R-004-60，含用户追加 D-020/D-021）/ `tasks/004_live_movement.md`
@@ -8,11 +8,11 @@
 
 - 项目源码：`northstar/mods/ProjectPilot.LiveObservation/`
   - `mod.json`：792 字节，SHA256 `fcdfd7a0c32af206bbfa6f82b4409409d3dc997034114fdfee911ea35d66e7d7`
-  - `mod/scripts/vscripts/pp_live_observation.gnut`：6876 字节，SHA256 `d3dd52ff8117c5343be1f655fd826c33e3ec7213680f3559d5eae1732359174b`
+  - `mod/scripts/vscripts/pp_live_observation.gnut`：7424 字节，SHA256 `9c3f90fd683406cae3cde7fc942d6dfbb35d19f8b8a85733576803b5075d52b3`（最终版增加稳定起点门控：落地且速度低、位置在 0.2 单位内保持 1.2 s 后才开始采样，避免把升降平台/下降段误当稳定平地）
 - 模组为只读服务端观测：启动注册玩家重生回调；唯一玩家在 `mp_angel_city` 落地静止后自动开始采样；按约 20 Hz 目标轮询、实际受服务端脚本线程约 0.1 s 唤醒粒度限制；不改游戏行为、不接管输入、不联网。除 `printl` 记录外，还通过 Northstar 安全 I/O 写本模组自己的 `R2Northstar/save_data/ProjectPilot.LiveObservation/stream_<session>.txt`（本地原始输出；因 `.jsonl` 扩展被 Northstar Safe I/O 拒绝而使用 `.txt`，内容为逐行 `PP_LIVE_V1 <JSON>`）。
 - 部署前备份自有配置 `R2Northstar/enabledmods.json` 原始字节到 `logs/pp_live_backup_20261216_142441_13120/enabledmods.json`（原始 SHA256 `ca3722a07d299fa843e01f1cded0d921154c6ac8c327991353c5d448d372f071`）；仅追加 `ProjectPilot.LiveObservation` 0.1.0 启用项，未改原版游戏、Steam 或 Northstar 核心文件。
 - 临时部署的源码文件与项目源码哈希一致；每次测试结束关闭本次自启客户端与专服进程（0 残留）。本机 save_data 中 `pp_live_ready.txt`（7 字节）和 `stream_srv1_g1.txt`（77247 字节、268 行）为本轮观测原始输出，保留本机。
-- **回滚说明**：任务完成后用备份原文件恢复 `enabledmods.json`，核对部署文件哈希后仅移除本次新增的 `ProjectPilot.LiveObservation` 目录，并将本模组 save_data 原始输出移入项目 `logs/`；项目源码与本机原始日志保留，不提交原始数据。
+- **回滚已完成（checkpoint 3）**：任务收尾时已将 `enabledmods.json` 恢复为备份原字节（SHA256 `ca3722a0...` 核对一致），核对源码一致后仅移除本次新增的 `R2Northstar/mods/ProjectPilot.LiveObservation` 目录，并把本项目模组 save_data 原始输出归档到项目 `logs/`；当前无游戏/专服进程残留、无按键保持。项目源码与本机原始日志保留，不提交原始数据。
 
 ## 2. 连接与输入校准
 
@@ -44,8 +44,18 @@
   - 第 10 轮：train RMSE **96.4629**，val RMSE **137.2989**，基线 val RMSE **139.8614**。
 - 第 10 轮验证 RMSE 比“保持当前速度”基线低约 **2.56**（约 1.83%）；模型为本机 `models/speed01.json`（362 字节，未提交），仅用于速度预测基线，不用于角色控制。单段验证不代表跨局泛化，样本率低于 20 Hz 目标也不掩盖。
 
-## 6. 输入适配器离线验证与下一步
+## 6. 输入适配器与至少 3 次独立控制短测
 
-- 新增 `tools/live_input_adapter.py` 与 `tests/test_live_input_adapter.py`（**7/7 通过**）：仅发送 W/D/Space；动作变化才切换；jump 上升沿单次点按；任何发送失败、失焦或超时立即释放；`release()` 无条件可重复；250 ms 无反馈 watchdog 独立于读流运行，卡流/失焦模拟均释放成功；不调用抢焦点接口。与 `movement_probe`、`train_speed` 定向测试合计 **13/13 通过**。
-- **控制验证尚未完成**：尚未执行首轮约 6 秒 `movement_probe` 短测，也未完成至少 3 次独立短测对照。下一步排查真实采集末段反馈延迟、稳定适配器 watchdog 后，执行 3 次独立约 6 秒短测，记录动作序号/单调时间、轴变化、位移、速度、接地与响应延迟；完成后再补分段采集并恢复临时配置。
-- 未证实项：客户端/服务端时钟对齐、跳跃实际按键与 `jump_pressed` 语义、额外 `right`/jump 观测来源、长期采集稳定性、真实网络隔离；R-004-40 暂停与 R-004-52 阻塞保持不变。
+- 新增 `tools/live_input_adapter.py` 与 `tests/test_live_input_adapter.py`（**7/7 通过**）：仅发送 W/D/Space；动作变化才切换；jump 上升沿单次点按（80 ms 按住再释放）；任何发送失败、失焦或超时立即释放；`release()` 无条件可重复；250 ms 无反馈 watchdog 独立于读流运行，卡流/失焦模拟均释放成功；不调用抢焦点接口。与 `movement_probe`、`train_speed` 定向测试合计 **13/13 通过**。
+- 首轮约 6 秒控制短测：每轮全新启动本机专服与客户端、进入 `mp_angel_city`，模组在稳定落地后自动输出 v1 流；`tools/movement_probe.py` 按实时行执行计划（静止 1 s → 按住前进 0.5 s → 松开至约第 3 s → 确认停稳后点按跳跃一次 → 观察到第 6 s）。每轮适配器动作固定为 seq 10 按 W、seq 14 松 W、seq 28 点按 Space 一次，无其他按键。
+- 共记录 **7 次尝试**：2 次因稳定起点门控不足在下降/升降平台段误启动而失败（首次修正后仍有一次慢速平台漂移），已将门控收紧为速度低且位置变化 ≤0.2 单位持续 1.2 s 后重新复测；1 次在门控正常、W 动作正常时跳跃无响应，原因是 jump 点按 down/up 间隔过短，适配器改为 80 ms 后恢复；**4 次有效的稳定起点短测全部通过** `probe` 全部判据（`forward/stopped/jump_sent/airborne/landed = true`），无适配器中止，四轮均为独立启动/独立文件：
+
+| 轮次（本地记录后缀） | 样本 | 跨度 s | 前进轴响应 s | 松开至停稳 s | 跳跃响应 s | 跳跃后落地 s | 水平速度峰值 | 跳跃高度增量 | 结果 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 154107 | 57 | 6.017 | 0.100 | 0.650 | 0.100 | 1.067 | 260.0 | 73.8 | 通过 |
+| 154431 | 57 | 6.033 | 0.100 | 0.217 | 0.100 | 1.083 | 260.0 | 73.9 | 通过 |
+| 154741 | 56 | 6.000 | 0.117 | 0.217 | 0.117 | 1.100 | 260.0 | 73.0 | 通过 |
+| 154921 | 56 | 6.000 | 0.117 | 0.217 | 0.117 | 1.100 | 260.0 | 73.6 | 通过 |
+
+- 说明：响应延迟按动作所对应观测样本到下一个出现轴变化/离地/落地样本的游戏时间差计，受约 0.1 s 采样间隔限制，实际物理延迟不超过该采样分辨率；4 次通过轮次均无缺失字段、`right` 轴非零为 0、`jump_pressed=true` 各 1 条、`grounded=false` 9–15 条、`check_observations`/`observation_quality` 合格。成功轮次中无适配器 watchdog 中止，按键在每轮结束已释放，进程 0 残留。
+- 仍存在一次 30 s 累计运动采集末段反馈延迟（见第 4 节）未在短测中复现；短测稳定后尚未继续完成 10 分钟分段基线，也未做第二轮基线训练（留待后续批次）。未证实项：采样率仅约 9–10 Hz 低于目标 20 Hz、客户端/服务端时钟对齐未验证、单段训练不构成跨局泛化、真实网络隔离未验证；R-004-40 暂停与 R-004-52 阻塞保持不变。

@@ -72,6 +72,8 @@ void function PP_Live_AutoStart( int generation )
 {
     wait 0.25
     float deadline = Time() + 45.0
+    float stableSince = -1.0
+    vector anchor = <0.0, 0.0, 0.0>
     while ( file.generation == generation && !file.active && Time() < deadline )
     {
         if ( GetMapName() == "mp_angel_city" )
@@ -80,10 +82,23 @@ void function PP_Live_AutoStart( int generation )
             if ( players.len() == 1 && IsValid( players[0] ) )
             {
                 entity player = players[0]
+                vector nowPos = player.GetOrigin()
                 if ( player.IsOnGround() && Length( player.GetVelocity() ) < 1.0 )
                 {
-                    PP_Live_Begin()
-                    return
+                    if ( stableSince < 0.0 || Length( nowPos - anchor ) > 0.2 )
+                    {
+                        anchor = nowPos
+                        stableSince = Time()
+                    }
+                    else if ( Time() - stableSince >= 1.2 )
+                    {
+                        PP_Live_Begin()
+                        return
+                    }
+                }
+                else
+                {
+                    stableSince = -1.0
                 }
             }
         }

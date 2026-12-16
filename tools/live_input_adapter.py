@@ -80,16 +80,20 @@ def create_win32_backend():
 class LiveInputAdapter:
     def __init__(self, expected_hwnd, *, send_key, get_foreground,
                  clock=time.monotonic, feedback_timeout=0.25,
-                 watchdog=True, on_action=None, poll_interval=None):
+                 watchdog=True, on_action=None, poll_interval=None,
+                 jump_hold_s=0.08):
         if not callable(send_key) or not callable(get_foreground):
             raise TypeError("invalid input backend")
         if not (0 < feedback_timeout <= 1.0):
             raise ValueError("invalid feedback timeout")
+        if not (0 <= jump_hold_s <= 0.2):
+            raise ValueError("invalid jump hold duration")
         self.expected_hwnd = int(expected_hwnd)
         self._send = send_key
         self._foreground = get_foreground
         self._clock = clock
         self.feedback_timeout = float(feedback_timeout)
+        self._jump_hold_s = float(jump_hold_s)
         self._on_action = on_action
         self._lock = threading.RLock()
         self._held = set()
@@ -191,6 +195,8 @@ class LiveInputAdapter:
                     return False
                 self._held.add(VK_SPACE)
                 changes.append((VK_SPACE, True))
+                if self._jump_hold_s > 0:
+                    time.sleep(self._jump_hold_s)
                 if not self._send(VK_SPACE, False):
                     self._abort_locked("send_failed")
                     return False
