@@ -49,6 +49,29 @@ def probe_samples(n=121):
 
 
 class AdapterTests(unittest.TestCase):
+    def test_failed_release_retains_pending_key_and_closes_adapter(self):
+        for mode in ("false", "exception"):
+            events = []
+
+            def send(key, down):
+                events.append((key, down))
+                if len(events) == 2:
+                    if mode == "exception":
+                        raise OSError
+                    return False
+                return True
+
+            adapter = LiveInputAdapter(123, send_key=send,
+                                       get_foreground=lambda: 123, watchdog=False)
+            self.assertTrue(adapter.apply(0, (1, 0, False)))
+            self.assertFalse(adapter.release())
+            self.assertEqual(adapter.held_keys, {VK_W})
+            self.assertEqual(adapter.abort_reason, "release_failed")
+            self.assertTrue(adapter.release())
+            self.assertFalse(adapter.held_keys)
+            self.assertFalse(adapter.apply(1, (1, 0, False)))
+            self.assertEqual(events, [(VK_W, True), (VK_W, False), (VK_W, False)])
+
     def test_absolute_changes_and_single_jump_tap(self):
         backend = FakeBackend()
         actions = []
@@ -80,6 +103,8 @@ class AdapterTests(unittest.TestCase):
         adapter.release()
         self.assertEqual(backend.sent, before)
         self.assertFalse(adapter.aborted)
+        self.assertFalse(adapter.note_feedback())
+        self.assertFalse(adapter.apply(8, (1, 0, False)))
 
     def test_invalid_state_and_send_failure_release(self):
         backend = FakeBackend()

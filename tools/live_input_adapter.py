@@ -132,7 +132,7 @@ class LiveInputAdapter:
     def note_feedback(self):
         """Record an observation row / stream heartbeat while active."""
         with self._lock:
-            if self._aborted:
+            if self._aborted or self._stop.is_set():
                 return False
             self._active = True
             self._last_feedback = self._clock()
@@ -159,7 +159,7 @@ class LiveInputAdapter:
             return False
 
         with self._lock:
-            if self._aborted:
+            if self._aborted or self._stop.is_set():
                 return False
             if int(self._foreground() or 0) != self.expected_hwnd:
                 self._abort_locked("focus_lost")
@@ -223,10 +223,13 @@ class LiveInputAdapter:
     def _release_locked(self):
         for vk in sorted(self._held):
             try:
-                self._send(vk, False)
+                if self._send(vk, False):
+                    self._held.discard(vk)
             except Exception:
                 pass
-        self._held.clear()
+        if self._held:
+            self._aborted = True
+            self._abort_reason = self._abort_reason or "release_failed"
         self._jump_latched = False
 
     def _abort_locked(self, reason):
@@ -242,6 +245,7 @@ class LiveInputAdapter:
             self._active = False
             self._stop.set()
             self._release_locked()
+            return not self._held
 
     def _watchdog_loop(self):
         while not self._stop.wait(self._poll_interval):
