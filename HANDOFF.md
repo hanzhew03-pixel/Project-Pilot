@@ -17,7 +17,28 @@
 - **远程仓库**：`https://github.com/hanzhew03-pixel/Project-Pilot.git`
 - **默认分支**：`main`
 - **本地项目根目录**：当前工作目录（Project Pilot）
-- **同步状态**：已同步远端 `28f9cf1` 并推送 R-004-41 回执 `c339b0b`；当前 HEAD 见 `git log -1`。GitHub 偶发连接重置，失败时重试。
+- **同步状态**：已同步远端基线 `4f7c32b`（R-004-61 指令 74 派发）并追加本次移交文档提交；当前 HEAD/远端 HEAD 见 `git log -1` 与 `git ls-remote origin refs/heads/main`。GitHub 偶发连接重置，失败时重试。
+
+## 最新交接（2026-12-16，新会话先读）
+
+### 当前状态快照
+
+- 远端基线：`4f7c32bd1dcb0de897b7a0e4357a039739c54375`（Codex 审核报告 032 checkpoint 5 并派发独立离线任务 74；本移交提交紧随其后）。
+- `communication/STATUS.json`：`request=R-004-61`、`received=73`、`state=active`、`checkpoint=0`、`holds=["R-004-40","R-004-60"]`。
+- **新指令未领取**：`communication/TO_DEEPSEEK.md` 为 `# 74 R-004-61`，来源提交 `4f7c32bd1dcb0de897b7a0e4357a039739c54375`。截至移交未运行 `check ...`、未 `ack`、未执行任务 74。
+- R-004-60 保持 blocked；报告 032（含指令 72/73 只读分诊与驱动时间线）已推送，Codex 审核记录（`communication/REVIEW.md`）已审至 `ebd9a6e`。
+- 系统环境快照：最后启动 2026-12-16 16:29:11，17:10:39 查询运行约 41.5 分钟，无游戏/专服/启动器残留进程；未再发生本会话可见的新 bugcheck/存储告警。新会话仍应先只读复核系统稳定性，发现不稳或 I/O 错误立即停止。
+- 工作区：跟踪文件干净；长期未跟踪的本机绑定文件 `tests/test_pilot_binding.py`、`tools/ego_binding_probe.mjs`、`tools/pilot_binding.py` 保留但禁止提交；`.pilot-local/` 保持忽略，不提交。Git 未在 PATH 时仅当前进程加入 `C:\Program Files\Git\cmd;C:\Program Files\Git\mingw64\bin`。
+
+### 新会话开工步骤
+
+1. 先读 `AGENTS.md`、`PROJECT.md`、`ROADMAP.md`、`DECISIONS.md`、`TASKS.md`、`PROGRESS.md`、本文件，以及 `communication/README.md`、`communication/STATUS.json`、`communication/TO_DEEPSEEK.md`、`communication/REVIEW.md`；核对 `communication/STOP.md` 不存在（本次移交时不存在）。主动 `git fetch origin main` 确认没有更新指令或冲突。
+2. 当前待领取为 **R-004-61 指令 74（独立离线任务）**：按 `communication/README.md` 运行 `python tools/mailbox.py check R-004-61`，核对来源提交 `4f7c32bd1dcb0de897b7a0e4357a039739c54375` 与正文后，执行 `python tools/mailbox.py ack R-004-61 4f7c32bd1dcb0de897b7a0e4357a039739c54375`；只提交并推送本次回执相关文件，核实远端后再执行指令 74。不要把本移交提交当作指令来源。
+3. 指令 74 边界（原文为准）：仅普通权限只读对照已有记录与本地启动脚本；不启动/连接游戏或专服、不运行原启动脚本、不控制/采集/训练/压力测试、不重启、不改系统配置、不回退驱动；系统不稳或持续 I/O 错误立即停止。输出简短脱敏报告 `reports/033_*.md` 与可执行流程修订建议；不提交原始日志、转储、账号、本机路径。完成后按独立离线任务收尾，保留 `holds=["R-004-40","R-004-60"]`，严禁自动恢复实测。
+4. 指令 74 要点：按两个重启边界回查每段首次异常；对照报告 030 成功启动与 031 失败轮次；区分专服/客户端/启动器，关联启动时间、进程、窗口、日志、退出原因、应用事件 1000/1001、异常码、故障模块；确认 16:12/16:19/16:24 是否同类或同故障多报，不能用它们解释更早系统故障；核对启动次数/真实间隔/并发/残留/退出方式/就绪前拉客户端/旧日志误判/共用配置文件占用/参数模组差异/重试路径；标明用户观察、日志、推断，未知照写。未来获准实测流程建议：一次启动、复用同一局分段采样，专服确认本轮地图就绪后才开一个客户端，按当前有效会话状态连接；异常退出/超时/残留/系统异常立即停整批，绝不自动重启或反复拉起。
+5. 关键历史证据与限制：R-004-60 checkpoint 5 报告 032 已记只读崩溃分诊与驱动时间线；Codex 审核接受（`communication/REVIEW.md` 最新）：11/24 与 12/16 的 `0x1A` 子码均为 `0x41790`，首例早于 12/07 显卡驱动切换；12/15 的 `0x1A` 子码 `0x3F` 提示换入页 CRC 校验失败但无法定位硬件；031 的 16:12/16:19/16:24 三条应用异常位于两个重启记录之间，不能解释第一次系统故障；030 的独立短测每轮均重启双进程，是后续复盘重点。转储/WER 报告普通权限不可读且无调试器；0x7A 第二参数低 32 位 `0xC0000005`，无存储/WHEA 事件。禁止据此自行回退/安装/卸载驱动或启动测试。
+6. 通知与信箱：cp5 提醒已送达（本机 `.pilot-local/notification-attempts-v2/R-004-60-cp5-ebd9a6e.json`，`state: delivered`），不要重发；本次移交只是文档同步，不触发新提醒。当前无 `STOP.md`；若远端出现新提交/指令或 STOP，按通信协议重新核对。
+7. 保留成果：报告 030/031/032、`models/speed01.json`（本机未提交）、`logs/` 本地样本与四轮控制记录保留；未跟踪绑定文件严禁提交。
 
 ## 最新交接（2026-12-15，R-004-41 checkpoint 1）
 
