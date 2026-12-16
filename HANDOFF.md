@@ -19,6 +19,14 @@
 - **本地项目根目录**：当前工作目录（Project Pilot）
 - **同步状态**：已同步远端基线 `4f7c32b`（R-004-61 指令 74 派发）并追加本次移交文档提交；当前 HEAD/远端 HEAD 见 `git log -1` 与 `git ls-remote origin refs/heads/main`。GitHub 偶发连接重置，失败时重试。
 
+## 最新交接（2026-12-16 晚，新会话先读：指令 74 中断、界面路径复测与鼠标宏）
+
+- 已领取 `R-004-61` 指令 74（回执提交 `43619df`；`received=74`、`holds=["R-004-40","R-004-60"]` 保留），仅为正文 blob 与 `4f7c32b` 一致的只读复盘；17:19:40 仅只读操作期间系统再次崩溃重启（WER 1001 `0x1A MEMORY_MANAGEMENT` 子码 `0x41792`、Kernel-Power 41、volmgr 161 转储失败），按“系统不稳定立即停下”停止，指令 74 离线报告未完成。
+- 随后按用户直接指令记录并执行：17:27 一次性标准专服启动成功（约 15.2 s 完成 MapSpawn/PostEntityInit，保持 12 s，无错误，关闭无残留）；17:30 一次性控制台自动化连接在加载 `mp_angel_city` 时客户端 `rtech_game.DLL + 0x53eb` `0xc0000005` 崩溃（与 16:19/16:24 相同；随后 Defender `MsMpEng.exe` 崩溃；无重启），控制台自动化路径冻结，不再重试。
+- 18:35–18:37 用户要求纯鼠标界面（无控制台）进入私人比赛：MULTIPLAYER → Launch Northstar → Private Match → Map → ANGEL CITY → START MATCH；成功进入 Angel City 对局（0:0、约 9:20），进程存活、无应用错误、系统未重启。18:39–18:43 按用户要求 Leave match → Leave Private Match Lobby → Quit to main menu → Return to Main Menu → Quit，进程 0 残留回桌面。
+- 新增 `tools/pp_auto_angel_city.py`（纯鼠标 UI 宏，桌面快捷方式启动，不用控制台）、`tools/pp_auto_angel_city.cmd`（双击 pythonw）、`tests/test_pp_auto_angel_city.py`（3/3 通过，含 `--dry-run`）与 `reports/033_live_ui_private_match_and_macro.md`。脚本完整自动启动到开局尚未实机运行；手动相同 UI 路径/坐标已实测。坐标按本机游戏窗口 `(0,0,2066,1193)` 标定，窗口/分辨率/UI 变化需重新标定。
+- 系统最近核对：本次启动仍为 17:19:40，游戏/专服进程 0；内核 `0x1A`/`0x7A` 未解，不停用诊断；R-004-60 保持 blocked，`R-004-40`/`R-004-60` 两项 holds 保留，严禁自动恢复实测或再次自动控制台连接。原始日志/截图/绑定文件不提交。
+
 ## 最新交接（2026-12-16，新会话先读）
 
 ### 当前状态快照

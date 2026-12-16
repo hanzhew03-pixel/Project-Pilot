@@ -775,3 +775,9 @@
 - R-004-60 已收到指令 73，来源 0eb79534085f3f7efae8ba5a653b9ed66876e324，尚未执行。
 
 - R-004-61 已收到指令 74，来源 ee6ce92609d02f2a0828032640ebd35c17252a0e，尚未执行。
+
+- R-004-61 checkpoint 1（2026-12-16，报告 033，状态 blocked，保留 `holds: ["R-004-40","R-004-60"]`）：
+  - 本批变化：已按信箱领取指令 74（来源 `ee6ce92`，回执 `43619df`；正文 blob 与 `4f7c32b` 一致）。普通权限只读核对报告与事件日志期间，**17:19:40 系统再次崩溃重启**（WER 1001 `0x1A MEMORY_MANAGEMENT` 子码 `0x41792`、Kernel-Power 41、volmgr 161 转储失败），按指令 74“系统不稳定立即停下”中止离线复盘，指令 74 未完成。
+  - 用户直接指令的后续记录：17:27 一次性标准参数本机专服启动成功（约 15.2 s 完成 MapSpawn/PostEntityInit，存活 12 s，0 SCRIPT/COMPILE ERROR，无残留）；17:30 一次性控制台自动化连接在加载 `mp_angel_city` 时客户端 `rtech_game.DLL + 0x53eb` `0xc0000005` 崩溃（同 16:19/16:24 偏移与 WER 桶），随后 Windows Defender `MsMpEng.exe` 崩溃，无重启；控制台自动化连接路径冻结、不重试；18:35–18:37 按用户要求纯鼠标 UI（无控制台）成功进入 Angel City 私人比赛（比分 0:0、约 9:20，进程存活、无应用错误、未重启）；18:39–18:43 按流程 Leave match → Leave Private Match Lobby → Quit to main menu → Return to Main Menu → Quit，无残留回桌面。
+  - 新增并验证：`tools/pp_auto_angel_city.py`（纯鼠标 UI 宏、桌面快捷方式启动、无控制台命令）、`tools/pp_auto_angel_city.cmd`、`tests/test_pp_auto_angel_city.py`（3/3 通过）与 `reports/033_live_ui_private_match_and_macro.md`；`py_compile` 与 `--dry-run` 通过。完整脚本自动启动到开局**尚未实机运行**；手动同 UI 路径/坐标已实测。
+  - 待审核问题/下一步：系统内核错误根因仍未知；指令 74 离线复盘未完成；是否/何时在私人房间重新临时部署观测模组采集数据、以及是否需要修订鼠标宏/验证脚本，等待用户/Codex 指示。未改系统/驱动/游戏核心文件，未恢复实测。
