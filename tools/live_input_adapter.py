@@ -175,33 +175,42 @@ class LiveInputAdapter:
 
             jump_tap = bool(jump) and not self._jump_latched
             changes = []
+            event_times = []
 
             for vk in sorted(self._held - target):
+                sent_at = self._clock()
                 if not self._send(vk, False):
                     self._abort_locked("send_failed")
                     return False
                 self._held.discard(vk)
                 changes.append((vk, False))
+                event_times.append((vk, False, sent_at))
             for vk in sorted(target - self._held):
+                sent_at = self._clock()
                 if not self._send(vk, True):
                     self._abort_locked("send_failed")
                     return False
                 self._held.add(vk)
                 changes.append((vk, True))
+                event_times.append((vk, True, sent_at))
 
             if jump_tap:
+                sent_at = self._clock()
                 if not self._send(VK_SPACE, True):
                     self._abort_locked("send_failed")
                     return False
                 self._held.add(VK_SPACE)
                 changes.append((VK_SPACE, True))
+                event_times.append((VK_SPACE, True, sent_at))
                 if self._jump_hold_s > 0:
                     time.sleep(self._jump_hold_s)
+                sent_at = self._clock()
                 if not self._send(VK_SPACE, False):
                     self._abort_locked("send_failed")
                     return False
                 self._held.discard(VK_SPACE)
                 changes.append((VK_SPACE, False))
+                event_times.append((VK_SPACE, False, sent_at))
                 self._jump_latched = True
             elif not jump:
                 self._jump_latched = False
@@ -214,6 +223,7 @@ class LiveInputAdapter:
                     "right": int(right),
                     "jump": bool(jump),
                     "events": changes,
+                    "event_times": event_times,
                     "held": sorted(self._held),
                 }
                 if self._on_action is not None:

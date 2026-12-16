@@ -1,6 +1,7 @@
 // Project Pilot local-only, read-only movement observation mod.
-// Prints dedicated-prefix records to the local server log only.
-// No input, no network, no file writes, no game behavior changes.
+// Prints dedicated-prefix records to the local server log and writes a small
+// rolling local stream file in the mod save_data folder. No input, no network,
+// no game behavior changes.
 
 global function PP_Live_Init
 global function PP_Live_Destroy
@@ -9,8 +10,10 @@ global function PP_Live_StopCommand
 global function PP_Live_OnRespawn
 global function PP_Live_OnJump
 
-const float PP_LIVE_MAX_SECONDS = 30.0
+const float PP_LIVE_MAX_TOTAL_SECONDS = 660.0
+const float PP_LIVE_SEGMENT_SECONDS = 28.5
 const float PP_LIVE_INTERVAL = 0.05
+const int PP_LIVE_RING_LINES = 32
 
 struct
 {
@@ -18,12 +21,16 @@ struct
     int seq = 0
     int generation = 0
     int startCount = 0
+    int segment = 0
     int jumpSerial = 0
     int lastJumpSerial = 0
     float startTime = 0.0
+    float totalStart = 0.0
+    float segmentStart = 0.0
     string session = ""
-    string streamText = ""
+    array<string> streamLines = []
     bool saveOk = true
+    bool jumpKnown = true
     entity hookPlayer = null
 } file
 
@@ -144,6 +151,7 @@ void function PP_Live_Begin()
         return
     }
 
+    file.jumpKnown = true
     if ( file.hookPlayer != player )
     {
         try
@@ -153,6 +161,7 @@ void function PP_Live_Begin()
         }
         catch ( ex )
         {
+            file.jumpKnown = false
             printl( "PP_LIVE_EVT {\"event\":\"jump_hook_error\"}" )
         }
     }
@@ -160,9 +169,12 @@ void function PP_Live_Begin()
     file.startCount += 1
     file.seq = 0
     file.startTime = Time()
+    file.totalStart = file.startTime
+    file.segment = 1
+    file.segmentStart = file.startTime
     file.lastJumpSerial = file.jumpSerial
-    file.session = format( "srv%d_g%d", file.startCount, file.generation )
-    file.streamText = ""
+    file.session = format( "srv%d_g%d_s%d", file.startCount, file.generation, file.segment )
+    file.streamLines = []
     file.saveOk = true
     file.active = true
     PP_Live_EmitEvent( "start" )
@@ -185,7 +197,7 @@ void function PP_Live_Loop()
     float nextSampleTime = file.startTime
     while ( file.active )
     {
-        if ( Time() - file.startTime >= PP_LIVE_MAX_SECONDS )
+        if ( Time() - file.totalStart >= PP_LIVE_MAX_TOTAL_SECONDS )
         {
             file.active = false
             PP_Live_EmitEvent( "complete" )
@@ -214,6 +226,16 @@ void function PP_Live_Loop()
         }
 
         float now = Time()
+        if ( now - file.segmentStart >= PP_LIVE_SEGMENT_SECONDS )
+        {
+            file.segment += 1
+            file.seq = 0
+            file.segmentStart = now
+            file.session = format( "srv%d_g%d_s%d", file.startCount, file.generation, file.segment )
+            file.streamLines = []
+            nextSampleTime = now
+            PP_Live_EmitEvent( "segment" )
+        }
         if ( now >= nextSampleTime )
         {
             vector pos = player.GetOrigin()
@@ -224,20 +246,28 @@ void function PP_Live_Loop()
             float right = player.GetInputAxisRight()
             bool jumpPressed = file.jumpSerial != file.lastJumpSerial
             file.lastJumpSerial = file.jumpSerial
+            string jumpStr = "null"
+            if ( file.jumpKnown )
+                jumpStr = PP_Live_Bool( jumpPressed )
 
             string line = format( "PP_LIVE_V1 {\"version\":1,\"session\":\"%s\",\"source\":\"server\",\"map\":\"mp_angel_city\",\"seq\":%d,\"time_s\":%.6f,\"position\":[%.4f,%.4f,%.4f],\"velocity\":[%.4f,%.4f,%.4f],\"grounded\":%s,\"wall_running\":%s,\"jump_pressed\":%s,\"forward\":%.6f,\"right\":%.6f}",
                 file.session, file.seq, now,
                 pos.x, pos.y, pos.z,
                 vel.x, vel.y, vel.z,
-                PP_Live_Bool( grounded ), PP_Live_Bool( wallRunning ), PP_Live_Bool( jumpPressed ),
+                PP_Live_Bool( grounded ), PP_Live_Bool( wallRunning ), jumpStr,
                 forward, right )
             printl( line )
-            file.streamText += line + "\n"
+            file.streamLines.append( line + "\n" )
+            if ( file.streamLines.len() > PP_LIVE_RING_LINES )
+                file.streamLines.remove( 0 )
             if ( file.saveOk )
             {
+                string outText = ""
+                foreach ( entry in file.streamLines )
+                    outText += entry
                 try
                 {
-                    NSSaveFile( "stream_" + file.session + ".txt", file.streamText )
+                    NSSaveFile( "stream_live.txt", outText )
                 }
                 catch ( ex )
                 {

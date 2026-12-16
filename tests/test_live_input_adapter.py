@@ -250,6 +250,11 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(actions[2]["events"], [
             (VK_SPACE, True), (VK_SPACE, False),
         ])
+        jump_down = actions[2]["event_times"][0]
+        jump_up = actions[2]["event_times"][1]
+        self.assertEqual((jump_down[0], jump_down[1]), (VK_SPACE, True))
+        self.assertEqual((jump_up[0], jump_up[1]), (VK_SPACE, False))
+        self.assertGreaterEqual(jump_up[2] - jump_down[2], 0.05)
         before = list(backend.sent)
         adapter.release()
         self.assertEqual(backend.sent, before)
