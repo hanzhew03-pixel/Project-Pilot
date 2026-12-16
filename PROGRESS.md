@@ -898,3 +898,11 @@ D-021 用户明确要求尽快看到真实采集和训练。当前只优先这�
 - 连接与输入校准：专服沿用本地参数（127.0.0.1:37016，`ns_report_server_to_masterserver 0`、`ns_auth_allow_insecure 1`，private_match / mp_angel_city）；客户端 `NorthstarLauncher.exe -multiple` 经前台游戏窗口控制台依次输入 `net_usesocketsforloopback 1`、`connect 127.0.0.1:37016`。发现中文输入法吞空格，仅在目标游戏窗口临时切英文布局并恢复；核对本地按键绑定（w/a/s/d、SPACE、反引号）。
 - 首次真实有效短测（server 端）：`loaded`/`respawn`/`start` 事件正常，无模组脚本错误；`check_observations` 277 条、seq 0–276、跨度 29.983 s、无缺失、落地候选 0；`observation_quality` 时间差 min 0.099998 / median 0.116661 / max 0.116669 s，五个可空字段最长缺失均 0；`grounded` 全 true，`wall_running`/`jump_pressed` 全 false，`forward`/`right` 全 0，位置范围与速度均为 0（纯静止基线）。原始 JSONL 76065 字节仅本机 logs/，摘要 `1069745c...`；报告 030。
 - 尚未执行任何移动/跳跃控制短测；下一步实现带独立超时释放/失焦保护和离线故障回归的输入适配器，再跑至少 3 次约 6 秒独立控制短测并记录响应延迟/失败因素。
+
+## 2026-12-16 — R-004-60 指令 70 / checkpoint 2：首段真实运动采集与 D-021 短训练
+
+- 已按指令 70 领取（来源 `db73be0`，回执 `4df9076`，received 70，active）。观测模组改为同时通过 Safe I/O 写本模组 `save_data/stream_<session>.txt` 提供低延迟原始输出（`.jsonl` 扩展被拒；代码现 6876 字节 `d3dd52ff...`；日志仍保留打印）；临时部署与备份不变。
+- 新增 `tools/live_input_adapter.py` 与 `tests/test_live_input_adapter.py`（7/7）：仅 W/D/Space、动作变化才切换、jump 上升沿单次点按、失焦/发送失败/250 ms 无反馈 watchdog 独立释放、release 幂等、不抢焦点；与 movement_probe/train_speed 合计 13/13 通过。
+- 第一段真实运动采集（server 端，save 原始 268 行转 v1）：268 条 seq 0–267、跨度 28.933 s、无缺失；时间差 0.099998–0.116669 s（约 9.26 Hz，低于 20 Hz 目标）；forward 非零 114、水平速度峰值 637.66、位置范围约 1845/2677/339、grounded=false 116、jump_pressed=true 11、墙跑和落地候选存在；前后段训练/验证样本对 106/22，均满足变异门槛。观测到非适配器发送的 right/jump 轴值，来源未区分，仅作真实运动数据，不作为控制隔离证据。采集末段适配器 watchdog 曾触发 feedback_timeout 释放并停止（原始 save 文件保留至 28.933 s）；未当作控制成功。原始 v1 JSONL 74299 字节仅本机 logs/，摘要 `c43d2057...`。
+- D-021 首轮训练：`python -m tools.train_speed logs/.../server_movement_full.jsonl models/speed01.json` 10 轮全部有限；epoch1 val RMSE 139.3651 / 基线 139.8614；epoch10 train 96.4629、val 137.2989、基线 139.8614（低于基线约 2.56 / 1.83%）；模型本机 `models/speed01.json` 362 字节未提交。单段结果不构成跨局泛化或控制验证。报告 030 已更新（checkpoint 2）。
+- 下一步：排查反馈延迟后执行至少 3 次独立约 6 秒 `movement_probe` 控制短测并记录响应延迟/失败因素；完成后恢复临时配置并保留本机数据。R-004-40 hold、R-004-52 blocked 保持。

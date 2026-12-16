@@ -735,4 +735,10 @@
 
 - R-004-60 已收到指令 69，来源 ba663a948cb0d988d96e94335899305e175ce0c4，尚未执行。
 
-- R-004-60 已收到指令 70，来源 db73be0e39d98f8b227680870cde12d6471fc73e，尚未执行。
+- R-004-60 已收到指令 70，来源 db73be0e39d98f8b227680870cde12d6471fc73e，回执 `4df9076`，已继续执行（received 70，active）。
+
+- R-004-60 checkpoint 2（2026-12-16，首段真实运动采集与 D-021 短训练，报告 030 已更新）：
+  - 本批变化：观测模组代码 6876 字节 `d3dd52ff...` 增加 Safe I/O 本地输出 `R2Northstar/save_data/ProjectPilot.LiveObservation/stream_<session>.txt`（`.jsonl` 扩展被拒，故用 `.txt`；仅本地输出，不改游戏状态/不联网）；新增 `tools/live_input_adapter.py` 与 `tests/test_live_input_adapter.py`（7/7；含 watchdog/失焦/卡流/幂等释放/探针集成；与 `movement_probe`、`train_speed` 合计 13/13 通过）。
+  - 第一段真实运动数据：服务端 `mp_angel_city`，268 条、seq 0–267、跨度 28.933 s、无缺失；间隔 0.099998–0.116669 s（约 9.26 Hz，低于 20 Hz 目标已记录）；`forward` 非零 114/268，水平速度峰值 637.66，位置范围约 1845/2677/339，`grounded=false` 116，`jump_pressed=true` 11，墙跑/落地候选存在；训练/验证对 106/22，前后段速度变化最大绝对值 306.68/260.00，满足训练门槛。观测到非适配器发送的 `right`/jump 轴值，来源未区分，该段只作真实运动数据，不作为控制隔离证据。采集末段约 28 s 时适配器 watchdog 触发 `feedback_timeout` 释放并停止；原始 save 文件保留至 268 行/28.933 s，按键已中性；原因未完全定位，未计为控制成功。原始 v1 JSONL 74299 字节仅本机 `logs/`，SHA256 `c43d2057...`。
+  - D-021 首轮训练：`python -m tools.train_speed logs/.../server_movement_full.jsonl models/speed01.json`；10 轮全部有限；epoch1 val RMSE 139.3651 / 基线 139.8614；epoch10 train RMSE 96.4629、val RMSE 137.2989、保持速度基线 139.8614（低约 2.56 / 1.83%）。模型仅本机 `models/speed01.json`（362 字节，未提交），仅速度预测基线，不用于控制，单段不代表跨局泛化。
+  - 异常与下一步：真实采集末段反馈延迟/`feedback_timeout` 待排查（本地文件读取/宿主机调度抖动未知）；尚未做 `movement_probe` 控制短测或 3 次独立对照。下一步排查延迟后执行至少 3 次约 6 秒独立控制短测，记录动作序号/响应延迟/轴变化/位移速度/失败因素；完成后恢复临时配置。R-004-40 hold、R-004-52 blocked 保留。此为 D-022 首次真实采集+首轮训练里程碑，推送核实后提醒一次。

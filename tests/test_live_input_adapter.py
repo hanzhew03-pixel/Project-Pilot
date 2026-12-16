@@ -1,0 +1,234 @@
+import json
+import threading
+import time
+import unittest
+
+from tools.live_input_adapter import (
+    LiveInputAdapter,
+    VK_D,
+    VK_SPACE,
+    VK_W,
+)
+from tools.movement_probe import NEUTRAL, probe
+
+
+class FakeBackend:
+    def __init__(self, foreground=123):
+        self.foreground = foreground
+        self.sent = []
+        self.fail = set()
+
+    def send_key(self, vk, down):
+        if (vk, down) in self.fail:
+            return False
+        self.sent.append((vk, down))
+        return True
+
+    def get_foreground(self):
+        return self.foreground
+
+
+def wait_until(predicate, timeout=1.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.005)
+    return predicate()
+
+
+def probe_samples(n=121):
+    for i in range(n):
+        yield json.dumps(dict(
+            version=1, session="demo", source="server", map="mp_angel_city",
+            seq=i, time_s=i / 20, position=[max(0, min(i - 20, 10)), 0, 0],
+            velocity=[0, 0, 10 if i == 61 else 0],
+            grounded=not 61 <= i < 70, wall_running=None, jump_pressed=None,
+            forward=int(20 < i <= 30), right=0,
+        ))
+
+
+class AdapterTests(unittest.TestCase):
+    def test_absolute_changes_and_single_jump_tap(self):
+        backend = FakeBackend()
+        actions = []
+        clock = [0.0]
+        adapter = LiveInputAdapter(
+            123, send_key=backend.send_key,
+            get_foreground=backend.get_foreground, clock=lambda: clock[0],
+            watchdog=False, on_action=actions.append,
+        )
+        self.assertTrue(adapter.apply(0, (0, 0, False)))
+        self.assertEqual(backend.sent, [])
+        self.assertTrue(adapter.apply(1, (1, 0, False)))
+        self.assertTrue(adapter.apply(2, (1, 0, False)))
+        self.assertEqual(backend.sent, [(VK_W, True)])
+        self.assertTrue(adapter.apply(3, (1, 1, False)))
+        self.assertTrue(adapter.apply(4, (0, 0, True)))
+        self.assertTrue(adapter.apply(5, (0, 0, True)))
+        self.assertTrue(adapter.apply(6, (0, 0, False)))
+        self.assertTrue(adapter.apply(7, (0, 0, True)))
+        self.assertEqual(backend.sent, [
+            (VK_W, True), (VK_D, True), (VK_D, False), (VK_W, False),
+            (VK_SPACE, True), (VK_SPACE, False),
+            (VK_SPACE, True), (VK_SPACE, False),
+        ])
+        self.assertEqual([a["seq"] for a in actions], [1, 3, 4, 7])
+        self.assertEqual(adapter.held_keys, frozenset())
+        before = list(backend.sent)
+        adapter.release()
+        adapter.release()
+        self.assertEqual(backend.sent, before)
+        self.assertFalse(adapter.aborted)
+
+    def test_invalid_state_and_send_failure_release(self):
+        backend = FakeBackend()
+        adapter = LiveInputAdapter(
+            123, send_key=backend.send_key,
+            get_foreground=backend.get_foreground, watchdog=False,
+        )
+        self.assertFalse(adapter.apply(-1, (0, 0, False)))
+        self.assertFalse(adapter.apply(0, (2, 0, False)))
+        self.assertFalse(adapter.apply(0, (0, 0, 1)))
+        self.assertEqual(backend.sent, [])
+
+        backend.fail.add((VK_W, True))
+        self.assertFalse(adapter.apply(1, (1, 0, False)))
+        self.assertEqual(adapter.abort_reason, "send_failed")
+        self.assertTrue(adapter.aborted)
+        self.assertEqual(adapter.held_keys, frozenset())
+
+        backend2 = FakeBackend()
+        backend2.fail.add((VK_D, True))
+        adapter2 = LiveInputAdapter(
+            123, send_key=backend2.send_key,
+            get_foreground=backend2.get_foreground, watchdog=False,
+        )
+        self.assertTrue(adapter2.apply(1, (1, 0, False)))
+        self.assertFalse(adapter2.apply(2, (1, 1, False)))
+        self.assertEqual(adapter2.abort_reason, "send_failed")
+        self.assertIn((VK_W, False), backend2.sent)
+        self.assertEqual(adapter2.held_keys, frozenset())
+
+    def test_focus_loss_releases_and_never_sets_focus(self):
+        backend = FakeBackend()
+        actions = []
+        adapter = LiveInputAdapter(
+            123, send_key=backend.send_key,
+            get_foreground=backend.get_foreground,
+            watchdog=False, on_action=actions.append,
+        )
+        self.assertTrue(adapter.apply(1, (1, 0, False)))
+        self.assertEqual(adapter.held_keys, frozenset({VK_W}))
+        backend.foreground = 999
+        self.assertFalse(adapter.apply(2, (1, 0, False)))
+        self.assertEqual(adapter.abort_reason, "focus_lost")
+        self.assertTrue(adapter.aborted)
+        self.assertEqual(adapter.held_keys, frozenset())
+        self.assertEqual(backend.sent, [(VK_W, True), (VK_W, False)])
+        adapter.release()
+        adapter.release()
+        self.assertEqual(backend.sent, [(VK_W, True), (VK_W, False)])
+        self.assertEqual(len(actions), 1)
+
+    def test_watchdog_feedback_timeout_independent_of_stream(self):
+        backend = FakeBackend()
+        adapter = LiveInputAdapter(
+            123, send_key=backend.send_key,
+            get_foreground=backend.get_foreground,
+            feedback_timeout=0.05, poll_interval=0.01,
+        )
+        blocked = threading.Event()
+        feed_started = threading.Event()
+
+        def blocked_stream():
+            self.assertTrue(adapter.apply(1, (1, 0, False)))
+            feed_started.set()
+            # Simulates a stalled reader that never yields another row.
+            blocked.wait(0.5)
+
+        thread = threading.Thread(target=blocked_stream, daemon=True)
+        thread.start()
+        self.assertTrue(feed_started.wait(0.5))
+        self.assertTrue(wait_until(lambda: adapter.aborted, 0.5))
+        self.assertEqual(adapter.abort_reason, "feedback_timeout")
+        self.assertEqual(adapter.held_keys, frozenset())
+        self.assertIn((VK_W, False), backend.sent)
+        self.assertTrue(blocked.is_set() is False)
+        adapter.release()
+        before = list(backend.sent)
+        adapter.release()
+        self.assertEqual(backend.sent, before)
+        blocked.set()
+        thread.join(timeout=1.0)
+        self.assertFalse(thread.is_alive())
+
+    def test_watchdog_kept_alive_by_feedback(self):
+        backend = FakeBackend()
+        adapter = LiveInputAdapter(
+            123, send_key=backend.send_key,
+            get_foreground=backend.get_foreground,
+            feedback_timeout=0.08, poll_interval=0.01,
+        )
+        self.assertTrue(adapter.apply(1, (1, 0, False)))
+        for _ in range(8):
+            time.sleep(0.02)
+            self.assertTrue(adapter.note_feedback())
+        self.assertFalse(adapter.aborted)
+        self.assertEqual(adapter.held_keys, frozenset({VK_W}))
+        adapter.release()
+        self.assertEqual(adapter.held_keys, frozenset())
+        self.assertIn((VK_W, False), backend.sent)
+
+    def test_watchdog_focus_loss_without_new_rows(self):
+        backend = FakeBackend()
+        adapter = LiveInputAdapter(
+            123, send_key=backend.send_key,
+            get_foreground=backend.get_foreground,
+            feedback_timeout=1.0, poll_interval=0.01,
+        )
+        self.assertTrue(adapter.apply(1, (1, 0, False)))
+        backend.foreground = 999
+        self.assertTrue(wait_until(lambda: adapter.aborted, 0.5))
+        self.assertEqual(adapter.abort_reason, "focus_lost")
+        self.assertEqual(backend.sent, [(VK_W, True), (VK_W, False)])
+        adapter.release()
+        self.assertEqual(backend.sent, [(VK_W, True), (VK_W, False)])
+
+    def test_probe_integration_records_only_changes(self):
+        backend = FakeBackend()
+        actions = []
+        adapter = LiveInputAdapter(
+            123, send_key=backend.send_key,
+            get_foreground=backend.get_foreground,
+            on_action=actions.append,
+        )
+
+        def live_lines():
+            for line in probe_samples():
+                adapter.note_feedback()
+                yield line
+
+        result = probe(live_lines(), adapter.apply, adapter.release)
+        self.assertEqual(result, dict(
+            samples=121, forward=True, stopped=True, jump_sent=True,
+            airborne=True, landed=True,
+        ))
+        self.assertFalse(adapter.aborted)
+        self.assertEqual(adapter.held_keys, frozenset())
+        self.assertEqual(backend.sent, [
+            (VK_W, True), (VK_W, False),
+            (VK_SPACE, True), (VK_SPACE, False),
+        ])
+        self.assertEqual([a["seq"] for a in actions], [20, 30, 60])
+        self.assertEqual(actions[0]["events"], [(VK_W, True)])
+        self.assertEqual(actions[2]["events"], [
+            (VK_SPACE, True), (VK_SPACE, False),
+        ])
+        before = list(backend.sent)
+        adapter.release()
+        self.assertEqual(backend.sent, before)
+
+
+if __name__ == "__main__":
+    unittest.main()
