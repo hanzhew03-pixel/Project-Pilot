@@ -727,6 +727,13 @@
   - 采样率偏差：实际约 9.24 Hz（0.10–0.1167 s），低于 20 Hz 目标；服务端脚本线程唤醒粒度约 0.1 s，改进等待方式后仍同量级；相邻间隔均小于 `movement_probe.py` 0.125 s 间隙上限；时间约 1x（30 s 游戏时间≈30 s 采集）。报告 030 记录。
   - 尚无移动/跳跃控制证据，尚未完成 3 次独立短测。下一步：实现带独立 250 ms 超时释放、失焦/菜单/死亡中止、不抢焦点、仅前台窗口与移动键的适配器并做离线故障模拟；随后用 `tools/movement_probe.py` 在天使城稳定平地执行至少 3 次约 6 s 短测并记录动作序号、响应延迟与失败因素。状态保持 active checkpoint 1（holds R-004-40）；本批次已推送并提醒一次。
 
+- R-004-60 checkpoint 5（2026-12-16，指令 72 只读分诊，状态 blocked，报告 032）：
+  - 已领取指令 72（来源 `ef72947`，回执 `8f4c657`），`STATUS.holds` 追加 `R-004-60`；全程普通权限只读，未启动游戏/专服/控制/采集/训练，未改驱动/BIOS/分页文件/系统，未运行修复或磁盘扫描。
+  - Bugcheck 交叉：Kernel-Power 41 在 16:10/16:29 为重启后记录且 `BugcheckInfoFromEFI=true`，仅 code+参数1，参数2–4 为 0；WER 1001 有完整四参数。16:10 `0x1A` 子码 `0x41790` 与 Kernel-Power 一致；16:29 `0x7A` 参数1子码 `0x1` 一致，**WER 第二参数低32位 `0xC0000005`（NTSTATUS_ACCESS_VIOLATION）**；原始地址仅本机未写入报告。实际崩溃早于 16:10:19、16:29:11 启动记录；EventLog 6008 时间字段未作精确崩溃时刻。更早 12/15 `0x1A` 子码 `0x3F`、12/9 子码 `0x41792`。
+  - 事件/配置：±15min 窗口及 30 天查询无 disk/storahci/stornvme/volmgrx/partmgr/WHEA-Logger/Resource-Exhaustion 或 Disk 7/51/129/153/157 事件；volmgr 161 共 4 条（12/9、12/15、16:29×2）为转储创建失败；Ntfs 55/Volsnap 错误在 12/4–12/5，远离窗口。内存 15.95GB 可见、2×8GB（Speed 2667 / Configured 3200 MT/s）、D: 页面文件 16GB（当前 131/峰值 138MB）、C: 剩余 60.69GB、D: 剩余 647.11GB。4 个本地小转储可列目录但普通权限读取 PermissionError，且无 dumpchk/cdb/kd/windbg，内容未知；未提权/下载/上传。
+  - 静态检查：`stream_live.txt` 固定名与可重复会话名存在跨启动混入风险；32 行滚动缓冲区读取停顿会丢旧行；分段旋转清空缓冲可能丢段尾；660s 结束 `complete` 仅日志不入滚动文件；需要唯一启动批次、新鲜度/段边界确认及连续性去重；未运行实测。首批样本/模型/四轮控制记录保留，未以超时推定根因。
+  - 当前启动（16:29:11）后约 15 分钟稳定，无新 bugcheck/持续 I/O 异常。已按指令将 STATUS 标 **blocked**，holds `["R-004-40","R-004-60"]`；等待用户/Codex 后续，不自行解除暂停。报告 `reports/032_readonly_crash_triage.md`。
+
 - R-004-60 checkpoint 4 阻塞与请示（2026-12-16，系统花屏/死机；报告 031）：
   - 我按指令 71 继续本机测试时，用户报告多次花屏死机都发生在尝试启动 Northstar 服务器期间；重启后仍已发生两次。我已**完全停止所有游戏/专服/自动化启动**，移除临时模组、恢复 `enabledmods.json` 原字节（SHA `ca3722a0...`）并将 save_data 归档到本机 logs/；无游戏/测试进程残留，不再重试。
   - 只读系统事件日志（脱敏）：2026-12-16 16:10 Kernel-Power 41 + bugcheck `0x1A MEMORY_MANAGEMENT`（参数 0x41790，有本地 minidump）；16:29 Kernel-Power 41 + `0x7A KERNEL_DATA_INPAGE_ERROR`（参数 1）；14:05 Kernel-Power 41 无 bugcheck；12/15、12/9 也有 `0x1A`。显示驱动 4101 仅见 12/11，近期无 TDR；GPU RX 6800 驱动 32.0.21045.29003 状态 OK。0x1A/0x7A 为内存/换页读取类内核错误；与启动高负载时间相关，但根因未确定，不推断硬件必然损坏。

@@ -919,3 +919,10 @@ D-021 用户明确要求尽快看到真实采集和训练。当前只优先这�
 - 只读事件日志（脱敏）：16:10 Kernel-Power 41 + `0x1A MEMORY_MANAGEMENT`；16:29 Kernel-Power 41 + `0x7A KERNEL_DATA_INPAGE_ERROR`；14:05 Kernel-Power 41 无 bugcheck；12/15、12/9 也有 `0x1A`。近期无 Display 4101 TDR；GPU RX 6800 驱动 32.0.21045.29003 状态 OK。0x1A/0x7A 属内存/换页读取类内核错误，具体根因未确定；不推断为硬件已损坏，也不排除高负载触发既有不稳定。
 - 离线 14/14 定向测试通过；无输入对照（累计写入旧版）：255 条/27.733 s、位置静止，right/jump/grounded_false 全 0；seq174→175 到达间隔 0.469 s 触发 250 ms `feedback_timeout`，无按键保持 release true；原因未证实。代码已准备滚动 32 行缓冲/28.5 s 分段/660 s 上限/jump hook 失败 null，适配器增加按键事件单调时间戳；实机验证被系统稳定性阻塞。
 - 报告 031 记录现象、只读日志、清理状态与请求 Codex 的 4 类处理意见；未再启动游戏、未改系统/驱动/BIOS。R-004-40 hold、R-004-52 blocked 保留；等待 Codex 指导。
+
+## 2026-12-16 — R-004-60 checkpoint 5：只读崩溃分诊（指令 72，转 blocked）
+
+- 领取指令 72（来源 `ef72947`），按回执在 STATUS.holds 追加 `R-004-60`（本机实测与负载暂停），仅普通权限只读核对；未启动游戏/专服/控制/采集/训练，未改驱动/BIOS/分页文件/系统，未运行磁盘扫描/修复。
+- Bugcheck 交叉核对：Kernel-Power 41 的 16:10/16:29 记录均为重启后写入且 `BugcheckInfoFromEFI=true`，仅 code+参数1，参数2–4 为 0；WER 1001 有完整四参数。16:10 `0x1A` 子码 `0x41790` 与 Kernel-Power 一致；16:29 `0x7A` 子码 `0x1` 一致，WER 第二参数低 32 位 `0xC0000005` (NTSTATUS_ACCESS_VIOLATION) 确认。实际崩溃均早于对应启动记录（16:10:19、16:29:11）；6008 时间字段未作精确崩溃时刻。
+- 存储/资源事件：崩溃窗口内无 disk/storahci/stornvme/volmgrx/partmgr/WHEA/Resource-Exhaustion 事件，无 Disk 7/51/129/153/157；volmgr 161 共 4 条（12/9、12/15、16:29×2）为转储创建失败；Ntfs 55/Volsnap 错误均在 12/4–12/5，远离本次窗口。当前配置：15.95 GB 可见内存、2×8 GB 模块（Speed 2667、ConfiguredClockSpeed 3200）、D: 16 GB 页面文件（当前/峰值约 131/138 MB）、C: 剩余约 60.7 GB、D: 剩余约 647.1 GB。小转储 4 个（含 16:10）可列目录但普通权限不可读（PermissionError），本机无调试工具，内容未知；16:29 转储创建失败。
+- 静态检查：固定 `stream_live.txt` 与可重复会话名有跨启动混入风险；32 行滚动缓冲读取停顿时会丢旧行、需 seq 连续性检查；分段旋转清空缓冲可能丢段尾；660 s 结束事件只写日志；需唯一启动批次、新鲜度/段边界确认及去重，不运行实测。报告 032。系统自 16:29 启动后约 15 分钟稳定、无新 bugcheck/持续 I/O 异常；已按指令将 R-004-60 标 blocked，holds 保留 R-004-40 与 R-004-60；恢复需诊断依据、用户明确确认和 Codex 新指令。

@@ -48,6 +48,7 @@
 - [`../reports/029_windows_transport_evidence_correction.md`](../reports/029_windows_transport_evidence_correction.md)：Windows 传输证据修正与旧参数试验有效复测（指令 68 / R-004-59 checkpoint 1）。
 - [`../reports/030_live_angel_city_observation.md`](../reports/030_live_angel_city_observation.md)：本机天使城真实观测与控制验证（指令 69 / R-004-60 checkpoint 1，进行中）。
 - [`../reports/031_live_test_system_crash_blocker.md`](../reports/031_live_test_system_crash_blocker.md)：启动 Northstar 期间系统花屏/死机阻塞与请求 Codex 指导（R-004-60 checkpoint 4）。
+- [`../reports/032_readonly_crash_triage.md`](../reports/032_readonly_crash_triage.md)：系统崩溃事件只读分诊、参数交叉核对与滚动输出静态风险（指令 72 / R-004-60 checkpoint 5，blocked）。
 
 ## 现有长期文档
 
