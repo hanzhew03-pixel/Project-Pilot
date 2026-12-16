@@ -1,0 +1,30 @@
+{
+  "Name": "ProjectPilot.LiveObservation",
+  "Description": "Project Pilot local-only read-only movement observation mod. Not for public servers.",
+  "Version": "0.1.0",
+  "LoadPriority": 100,
+  "ConCommands": [
+    {
+      "Name": "pp_live_start",
+      "Function": "PP_Live_StartCommand",
+      "Context": "SERVER",
+      "HelpString": "Project Pilot: start local movement observation."
+    },
+    {
+      "Name": "pp_live_stop",
+      "Function": "PP_Live_StopCommand",
+      "Context": "SERVER",
+      "HelpString": "Project Pilot: stop local movement observation."
+    }
+  ],
+  "Scripts": [
+    {
+      "Path": "pp_live_observation.gnut",
+      "RunOn": "SERVER && MP",
+      "ServerCallback": {
+        "After": "PP_Live_Init",
+        "Destroy": "PP_Live_Destroy"
+      }
+    }
+  ]
+}

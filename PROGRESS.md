@@ -889,3 +889,12 @@ Codex 已提供移动验证核心与 4 项 Linux 合成测试，全部通过。�
 ## D-021 首段运动预测训练
 
 D-021 用户明确要求尽快看到真实采集和训练。当前只优先这两项及其直接依赖。防火墙、外部访问和数据泄露专项不再排期，不做额外审计或重复复测。保持现有本机私服与本地数据存储。首段真实运动样本合格即执行下述短训练，无需等满十分钟或控制接口完成。 详见 tasks/004_live_movement.md。Codex 已跑通 400 条合成输入的 10 轮 CLI 流程，两项单元测试通过，真实数据结果待本机上报。
+
+## 2026-12-16 — R-004-60 指令 69 / checkpoint 1：本机天使城首次真实静止短测
+
+- 领取 R-004-60（来源 `ba663a9`），回执 `7d8ce41`，转 active（received 69，holds R-004-40）。按用户追加优先任务执行 `tasks/004_live_movement.md`；保留 R-004-40 暂停与 R-004-52 blocked。
+- 新增只读服务端观测模组 `northstar/mods/ProjectPilot.LiveObservation/`（`mod.json` 792 字节 `fcdfd7a0...`、`pp_live_observation.gnut` 5900 字节 `cad11817...`）：仅服务端、唯一玩家、地图 `mp_angel_city`；玩家重生后等待落地静止再采样；~20 Hz 目标受服务端脚本线程 ~0.1 s 唤醒粒度限制，实际约 9.24 Hz、相邻间隔 0.10–0.1167 s；未知字段输出 null；无输入/无写文件/无网络/无行为修改。
+- 部署前备份自有 `enabledmods.json` 至本机 `logs/pp_live_backup_20261216_142441_13120/`，仅追加启用项并临时部署模组；未改原版/Steam/Northstar 核心文件；测试结束关闭本次自启客户端与专服进程。回滚步骤见报告 030；任务进行中模组保持临时部署。
+- 连接与输入校准：专服沿用本地参数（127.0.0.1:37016，`ns_report_server_to_masterserver 0`、`ns_auth_allow_insecure 1`，private_match / mp_angel_city）；客户端 `NorthstarLauncher.exe -multiple` 经前台游戏窗口控制台依次输入 `net_usesocketsforloopback 1`、`connect 127.0.0.1:37016`。发现中文输入法吞空格，仅在目标游戏窗口临时切英文布局并恢复；核对本地按键绑定（w/a/s/d、SPACE、反引号）。
+- 首次真实有效短测（server 端）：`loaded`/`respawn`/`start` 事件正常，无模组脚本错误；`check_observations` 277 条、seq 0–276、跨度 29.983 s、无缺失、落地候选 0；`observation_quality` 时间差 min 0.099998 / median 0.116661 / max 0.116669 s，五个可空字段最长缺失均 0；`grounded` 全 true，`wall_running`/`jump_pressed` 全 false，`forward`/`right` 全 0，位置范围与速度均为 0（纯静止基线）。原始 JSONL 76065 字节仅本机 logs/，摘要 `1069745c...`；报告 030。
+- 尚未执行任何移动/跳跃控制短测；下一步实现带独立超时释放/失焦保护和离线故障回归的输入适配器，再跑至少 3 次约 6 秒独立控制短测并记录响应延迟/失败因素。

@@ -1,0 +1,212 @@
+// Project Pilot local-only, read-only movement observation mod.
+// Prints dedicated-prefix records to the local server log only.
+// No input, no network, no file writes, no game behavior changes.
+
+global function PP_Live_Init
+global function PP_Live_Destroy
+global function PP_Live_StartCommand
+global function PP_Live_StopCommand
+global function PP_Live_OnRespawn
+global function PP_Live_OnJump
+
+const float PP_LIVE_MAX_SECONDS = 30.0
+const float PP_LIVE_INTERVAL = 0.05
+
+struct
+{
+    bool active = false
+    int seq = 0
+    int generation = 0
+    int startCount = 0
+    int jumpSerial = 0
+    int lastJumpSerial = 0
+    float startTime = 0.0
+    string session = ""
+    entity hookPlayer = null
+} file
+
+string function PP_Live_Bool( bool value )
+{
+    return value ? "true" : "false"
+}
+
+void function PP_Live_EmitEvent( string eventName )
+{
+    printl( format( "PP_LIVE_EVT {\"event\":\"%s\",\"active\":%s,\"seq\":%d,\"generation\":%d,\"session\":\"%s\"}",
+        eventName, PP_Live_Bool( file.active ), file.seq, file.generation, file.session ) )
+}
+
+void function PP_Live_Init()
+{
+    AddCallback_OnPlayerRespawned( PP_Live_OnRespawn )
+    printl( "PP_LIVE_EVT {\"event\":\"loaded\"}" )
+}
+
+void function PP_Live_Destroy()
+{
+    file.active = false
+}
+
+void function PP_Live_OnRespawn( entity player )
+{
+    // A respawn or reset starts a new logical session/file on the collector side.
+    if ( file.active )
+        file.active = false
+    file.generation += 1
+    file.hookPlayer = null
+    PP_Live_EmitEvent( "respawn" )
+    thread PP_Live_AutoStart( file.generation )
+}
+
+void function PP_Live_AutoStart( int generation )
+{
+    wait 0.25
+    float deadline = Time() + 45.0
+    while ( file.generation == generation && !file.active && Time() < deadline )
+    {
+        if ( GetMapName() == "mp_angel_city" )
+        {
+            array<entity> players = GetPlayerArray()
+            if ( players.len() == 1 && IsValid( players[0] ) )
+            {
+                entity player = players[0]
+                if ( player.IsOnGround() && Length( player.GetVelocity() ) < 1.0 )
+                {
+                    PP_Live_Begin()
+                    return
+                }
+            }
+        }
+        WaitFrame()
+    }
+    if ( file.generation == generation && !file.active )
+        PP_Live_EmitEvent( "wait_stable_timeout" )
+}
+
+void function PP_Live_OnJump( entity player )
+{
+    file.jumpSerial += 1
+}
+
+void function PP_Live_StartCommand()
+{
+    PP_Live_Begin()
+}
+
+void function PP_Live_Begin()
+{
+    if ( file.active )
+    {
+        PP_Live_EmitEvent( "already_active" )
+        return
+    }
+    if ( GetMapName() != "mp_angel_city" )
+    {
+        PP_Live_EmitEvent( "map_mismatch" )
+        return
+    }
+
+    array<entity> players = GetPlayerArray()
+    if ( players.len() != 1 )
+    {
+        printl( format( "PP_LIVE_EVT {\"event\":\"player_count\",\"count\":%d}", players.len() ) )
+        return
+    }
+    entity player = players[0]
+    if ( !IsValid( player ) )
+    {
+        PP_Live_EmitEvent( "player_unavailable" )
+        return
+    }
+
+    if ( file.hookPlayer != player )
+    {
+        try
+        {
+            AddPlayerMovementEventCallback( player, ePlayerMovementEvents.JUMP, PP_Live_OnJump )
+            file.hookPlayer = player
+        }
+        catch ( ex )
+        {
+            printl( "PP_LIVE_EVT {\"event\":\"jump_hook_error\"}" )
+        }
+    }
+
+    file.startCount += 1
+    file.seq = 0
+    file.startTime = Time()
+    file.lastJumpSerial = file.jumpSerial
+    file.session = format( "srv%d_g%d", file.startCount, file.generation )
+    file.active = true
+    PP_Live_EmitEvent( "start" )
+    thread PP_Live_Loop()
+}
+
+void function PP_Live_StopCommand()
+{
+    if ( !file.active )
+    {
+        PP_Live_EmitEvent( "idle" )
+        return
+    }
+    file.active = false
+    PP_Live_EmitEvent( "stop" )
+}
+
+void function PP_Live_Loop()
+{
+    float nextSampleTime = file.startTime
+    while ( file.active )
+    {
+        if ( Time() - file.startTime >= PP_LIVE_MAX_SECONDS )
+        {
+            file.active = false
+            PP_Live_EmitEvent( "complete" )
+            break
+        }
+        if ( GetMapName() != "mp_angel_city" )
+        {
+            file.active = false
+            PP_Live_EmitEvent( "map_changed" )
+            break
+        }
+
+        array<entity> players = GetPlayerArray()
+        if ( players.len() != 1 )
+        {
+            file.active = false
+            printl( format( "PP_LIVE_EVT {\"event\":\"player_count\",\"count\":%d}", players.len() ) )
+            break
+        }
+        entity player = players[0]
+        if ( !IsValid( player ) )
+        {
+            file.active = false
+            PP_Live_EmitEvent( "player_unavailable" )
+            break
+        }
+
+        float now = Time()
+        if ( now >= nextSampleTime )
+        {
+            vector pos = player.GetOrigin()
+            vector vel = player.GetVelocity()
+            bool grounded = player.IsOnGround()
+            bool wallRunning = player.IsWallRunning()
+            float forward = player.GetInputAxisForward()
+            float right = player.GetInputAxisRight()
+            bool jumpPressed = file.jumpSerial != file.lastJumpSerial
+            file.lastJumpSerial = file.jumpSerial
+
+            printl( format( "PP_LIVE_V1 {\"version\":1,\"session\":\"%s\",\"source\":\"server\",\"map\":\"mp_angel_city\",\"seq\":%d,\"time_s\":%.6f,\"position\":[%.4f,%.4f,%.4f],\"velocity\":[%.4f,%.4f,%.4f],\"grounded\":%s,\"wall_running\":%s,\"jump_pressed\":%s,\"forward\":%.6f,\"right\":%.6f}",
+                file.session, file.seq, now,
+                pos.x, pos.y, pos.z,
+                vel.x, vel.y, vel.z,
+                PP_Live_Bool( grounded ), PP_Live_Bool( wallRunning ), PP_Live_Bool( jumpPressed ),
+                forward, right ) )
+            file.seq += 1
+            nextSampleTime = now + PP_LIVE_INTERVAL
+        }
+        wait 0
+    }
+}

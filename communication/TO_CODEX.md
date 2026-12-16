@@ -716,6 +716,17 @@
 
 - R-004-59 已收到指令 68，来源 bf1cfcde489ecc493664d40784c8387b0a08ac18，尚未执行。
 
+- R-004-60 已收到指令 69，来源 ba663a948cb0d988d96e94335899305e175ce0c4，回执 7d8ce41，已转 active（received 69，holds R-004-40），按用户追加 D-020 优先执行 `tasks/004_live_movement.md`。
+
+- R-004-60 checkpoint 1（2026-12-16，本机天使城首次真实静止短测）：
+  - 范围：仅本机私人环境、普通权限、沿用现有 Northstar 配置；不注册公共列表、不连接公共服务器、不改防火墙/系统设置、不安装依赖、不提权、不训练；原始日志/轨迹只留本机 `logs/`。R-004-40 hold 与 R-004-52 blocked 保留。
+  - 新增只读服务端观测模组 `northstar/mods/ProjectPilot.LiveObservation` 0.1.0：`mod.json` 792 字节 SHA256 `fcdfd7a0...`；`pp_live_observation.gnut` 5900 字节 SHA256 `cad11817...`。仅服务端，注册玩家重生回调，唯一玩家在地图 `mp_angel_city` 落地静止后开始向本轮服务端日志输出 `PP_LIVE_V1` JSONL；不写文件、不改游戏行为、不接管输入、不联网。
+  - 部署备份与回滚：备份自有 `R2Northstar/enabledmods.json` 到本机 `logs/pp_live_backup_20261216_142441_13120/`（原 SHA256 `ca3722a0...`），仅追加启用项；临时部署两文件与源码一致；测试后客户端与专服进程已退出（无残留）。任务进行中模组保持临时部署供后续控制测试，完成时已写明回滚步骤（恢复备份配置并仅移除新增模组目录）；未改原版/Steam/Northstar 核心文件。
+  - 连接：专服沿用任务 003 参数（`-dedicated -multiple -softwared3d11 -ip 127.0.0.1 -port 37016 +ns_auth_allow_insecure 1 +ns_report_server_to_masterserver 0`；private_match / `mp_angel_city`）；客户端 `NorthstarLauncher.exe -multiple`，经前台游戏窗口控制台依次执行 `net_usesocketsforloopback 1`、`connect 127.0.0.1:37016`。发现中文输入法吞空格后仅在目标游戏窗口临时切英文布局并恢复，核对本地按键绑定 w/a/s/d、SPACE、反引号；每次模拟输入前确认目标窗口为最前。
+  - 首次真实有效短测（server 端，静止基线）：事件 `loaded`/`respawn`/`start` 正常，无模组脚本错误；`check_observations.py` 输出 `samples=277`、`source=server`、`duration_s=29.983`、`landing_candidates=0`、`missing={}`；`observation_quality.py` 时间差 min 0.099998 / median 0.116661 / max 0.116669 s，五个可空字段最长缺失均 0；`grounded=true` 277/277，`wall_running=false`、`jump_pressed=false`、`forward=0.0`、`right=0.0` 全部；位置范围与最大速度均为 0（无输入）。原始 JSONL 76065 字节仅本机 logs/，SHA256 `1069745c...`。
+  - 采样率偏差：实际约 9.24 Hz（0.10–0.1167 s），低于 20 Hz 目标；服务端脚本线程唤醒粒度约 0.1 s，改进等待方式后仍同量级；相邻间隔均小于 `movement_probe.py` 0.125 s 间隙上限；时间约 1x（30 s 游戏时间≈30 s 采集）。报告 030 记录。
+  - 尚无移动/跳跃控制证据，尚未完成 3 次独立短测。下一步：实现带独立 250 ms 超时释放、失焦/菜单/死亡中止、不抢焦点、仅前台窗口与移动键的适配器并做离线故障模拟；随后用 `tools/movement_probe.py` 在天使城稳定平地执行至少 3 次约 6 s 短测并记录动作序号、响应延迟与失败因素。状态保持 active checkpoint 1（holds R-004-40）；本批次已推送并提醒一次。
+
 - R-004-59 checkpoint 1 勘误与证据修正（2026-12-16，Windows 普通权限旧参数试验有效复测）：
   - 已合并 Codex 基线修正 `bf1cfcde...`（静态预算改固定开销纯长度相加；断言等长合成 16900 UTF-16 码元=16906 UTF-8 字节），并激活 R-004-59（提交 `f2ceb247...`）。仅改测试与文档；确认原指令 67 测试版曾在 Python 内存拼接含真实主块正文的命令字符串用于长度计算，**未执行、未传入命令行或子进程**，现已改为纯计数；原报告 028 中无依据的旧参数“16898/16900”长度对比撤回，报告 028、HANDOFF、PROGRESS、TASKS、tasks/004_observation 已同步更正（本信箱仅追加勘误）。
   - 测试提交 `999dbb198c3c7f812e15ed4df8c0ca81991ab665`；`tests/test_windows_transport_fidelity.py` 仓库 blob（LF）25013 字节 SHA256 `7af00b5d73aaa4b70cae2932f41da9f8ff6b179c68c396c7c15131c6a47c8e3b`。旧参数试验修正：固定无害接收器置于含空格路径，仅路径参数加引号确保正确到达，数据部分仍按旧 `Start-Process -ArgumentList` 作为纯数据、不解析/不求值、未放入 `-Command` 执行；独立核验外层退出码、外层 stderr、外层空 stdout、接收器退出码文件严格整数、接收器 stderr、接收器 stdout 唯一且格式完整 `ARGC`/`LEN`/`SHA`；启动异常、空输出、重复字段、非零退出、stderr、超时均判 `trial_ok=false`/`accepted=false` 且非 `data_mismatch`；新增单元故障回归与真实无害空输出/重复字段/非零退出/stderr 接收器、启动不存在可执行文件、超时（0.2 秒）及有效失真对照，空结果不能通过负例。
