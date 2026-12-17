@@ -1,7 +1,7 @@
 # 045 · 滑铲跳信号证据核对、整链合成测试与停止补帧修正（R-004-71 指令 84）
 
 - **日期**：2026-12-17
-- **任务**：独立离线任务 R-004-71 指令 84（已领取，来源 `d99850b`，回执 `dea4cdc`）；仅仓库草稿/测试/文档与公开脚本只读核对、普通权限已有 Python 单进程离线测试（每条命令 <60 秒）；未部署、编译加载、启动或操作游戏/专服，未运行控制、宏、真实采集或训练，未动系统/现有部署，未重放 A/B；保留 `holds=["R-004-40","R-004-60"]`；原始记录仅在本机。
+- **任务**：独立离线任务 R-004-71 指令 84（已领取，来源 `d99850b`，回执 `dea4cdc`；同步后按追加指令 85 一并收尾报告 045）；仅仓库草稿/测试/文档与公开脚本只读核对、普通权限已有 Python 单进程离线测试（每条命令 <60 秒）；未部署、编译加载、启动或操作游戏/专服，未运行控制、宏、真实采集或训练，未动系统/现有部署，未重放 A/B；保留 `holds=["R-004-40","R-004-60"]`；原始记录仅在本机。
 - **边界**：未修改 `tools/check_motion.py`、`tools/slide_jump.py`、`tools/extract_motion.py` 的校验/判定阈值；上游 `c5c89fa` 已加入 `slide_jump_hints` 与 `m2b_/m2r_` 批次绑定核对，本批沿用。
 
 ## 1. 服务器端信号证据核对
@@ -58,3 +58,37 @@
 - 所有命令均普通权限现有 Python、单进程、退出码 0、每条 <60 秒；未启动游戏/专服/采集/控制/宏/训练，未重放 A/B；未改校验器或判定阈值，未部署现有目录。
 - **未实测项（仍未知）**：服务器前进轴实际符号/死区/重绑定与物理键映射；无法独立观测物理松前进；无法独立观测按住蹲/切换蹲或 `IN_DUCK` 持续状态；真实落地 `TOUCH_GROUND` 语义/时序与重复；`jump_press`/`jump` 物理键对应；草稿 Squirrel 语法/加载/运行时回调清理及 `FinalizeStopAt` 在真实换图/换人/死亡时的行为；真实日志截断/落盘和真实 v2 样本；真实动作不是滑铲真值。`slide_jump` 仅是按 60 Hz 暂定窗口和采样轴的离线线索，需独立滑铲证据与实测校准（D-026）。
 - **下次最小验证建议**：另行授权后在独立暂存环境做最小服务器加载/短输入序列，核对 forward 轴正负/死区与实际按键、`jump_down`/`jump_press`/落地回调时序，并故意在停止/超时同时换图或换人验证不补帧且待发事件不静默丢失；继续保留 `crouch_down`/`sliding` 为 null，只有获得独立蹲键/滑铲证据后再接入，不改默认物理、不进入训练或控制。
+
+## 5. 追加指令 85：D-034 无渲染街区 Windows 离线核验与边界测试（报告 045 合并）
+
+- **范围/版本**：同步 `013edca`（D-034 原始街区、`tools/urban_arena.py`、`tools/urban_probe.py`、`tests/test_urban_arena.py`）并与本批合并。环境：Windows、Python **3.11.9**；仅普通权限 Python 标准库单进程，每条命令 <60 秒；未修改 `tools/urban_arena.py`、`tools/urban_probe.py`、`tools/pilot_sim.py`、`tools/route_course.py` 或任何运动核心/动作判定/阈值。
+- **指定命令结果**：
+  - `python -B -m unittest discover -s tests -p "test_urban_arena.py" -v`：**14/14 通过**（测试内部 1.948 s，进程 3.105 s）。
+  - `python -B -m unittest discover -s tests -p "test_pilot_sim.py" -v`：**16/16 通过**（0.357 s，进程 0.605 s）。
+  - `python -B -m unittest discover -s tests -p "test_route_course.py" -v`：**7/7 通过**（0.050 s，进程 1.174 s）。
+  - 三组共 **37/37 通过**，与 Codex 描述的 37 项一致。
+  - `python -B -m tools.urban_probe`：退出 0，0.565 s，输出 11 行 = 5 条固定脚本 + 种子 17 外环 6 条（4 点 4 条、5 点 2 条）；所有输出均为 `finish` 或指定 `straight` 的 `timeout`。
+- **5 条固定脚本速度/动作统计（Windows 本次实际输出）**：
+
+| profile | ticks | peak | final_speed | mean_speed | fast_fraction | longest_fast_s | events | completed/total | outcome | charged_s | splits_s |
+|---|---:|---:|---:|---:|---:|---:|---|---:|---|---:|---|
+| straight | 2700 | 260.0 | 0.0 | 6.55 | 0.0 | 0.0 | {} | 1/4 | timeout | 45.0 | [0.7667] |
+| underpass | 498 | 260.0 | 260.0 | 207.33 | 0.0 | 0.0 | jump1, land2 | 4/4 | finish | 8.3 | [0.7667, 3.5833, 5.6167, 8.3] |
+| roofs | 416 | 260.0 | 260.0 | 256.25 | 0.0 | 0.0 | jump3, air_jump3, land3 | 4/4 | finish | 6.9333 | [1.0833, 2.7833, 4.8, 6.9333] |
+| wall | 156 | 364.73 | 364.73 | 305.48 | 0.6859 | 1.783 | jump1, wall_start1, wall_jump1, wall_end1, land1 | 4/4 | finish | 2.6 | [0.3833, 1.1, 1.5833, 2.6] |
+| hops | 396 | 285.13 | 280.59 | 276.08 | 0.9167 | 6.05 | jump7, land7, slide_start7, slide_jump6 | 4/4 | finish | 6.6 | [1.4, 3.1333, 4.8667, 6.6] |
+
+- **对照核对**：
+  - 直行 `straight` 预期超时：实测 `outcome=timeout`、`completed=1/4`、2700 ticks（45 s），一致。
+  - 三次跨楼落地：`roofs` 事件为 `jump=3, air_jump=3, land=3`、`outcome=finish`、4/4，一致（三次 `land` 事件）。
+  - 一次蹬墙落地：`wall` 事件 `wall_jump=1, land=1`、`outcome=finish`、4/4，一致。
+  - 六次连续滑铲跳：`hops` 事件 `slide_jump=6`、`slide_start=7`、`jump=7`、`land=7`、`outcome=finish`、4/4，一致。
+  - 6 条种子 17 外环全部 `finish`：4 点 4 条 ticks 911/1219/1219/911，均值速度 252.62/256.54/256.54/252.62，峰值=末速=260，fast_fraction=0；5 点 2 条 ticks 1129/1444，均值 256.26/254.74，峰值=末速=260，fast_fraction=0。4 点/5 点外环均无 `events`；`test_route_course`/`test_urban_arena` 覆盖种子 0–99 可达性全部通过。
+  - **差异记录**：与 Codex 给出的完成状态、事件数、37 项测试及直行超时结论一致；仓库中没有 Codex Linux 的逐项速度数值基线，因此只能报告本次 Windows 实际速度统计，无法断言平台数值差异大小。5 条固定脚本输出外加 6 条外环输出合计 11 行，与文档“5 条固定脚本”不矛盾。无失配需最小复现。
+- **独立合成边界测试**：新增 `tests/test_urban_boundaries.py`，**5/5 通过**（测试内部 0.654 s，进程 0.815 s；与既有 urban 测试合并 19/19 通过，2.442 s/进程 2.617 s）：
+  - **墙端脱离**：WALL 长墙末端（expanded x≈752）前状态 x=744、贴墙推进；第 2 步越过墙端产生 `wall_end`，`wall=None`、`wall_ticks=0`、`used_wall` 保留原墙面、仍未着地；重新回到同一墙面不会 `wall_start`/挂墙，直到落地前不能再使用。
+  - **背离墙面**：贴墙时执行背离墙面的右轴 `-1`（本场景墙在南侧 y=108，动作不沿切向输入）立即产生 `wall_end`、无 `wall_start`，`wall=None`、`used_wall` 保留、y/vy 向离开墙面方向变化；再次朝墙也不在落地前重挂。
+  - **滑铲跳早晚一帧**：落地前提前一帧按跳（air_jump 已耗尽）只触发 `land/slide_start`，因 `jump_held` 锁存下一帧不再触发 `slide_jump`，松开再按才触发滑铲跳；正常落地后下一帧按跳触发 `("slide_jump","jump")`、离地、速度 299.25；滑行速度 165.5 时立刻按跳触发滑铲跳，延迟一帧后速度降至 164.75、`sliding=False`，再按跳只产生普通 `jump` 无 `slide_jump`（边界符合现有阈值与实现，未改判据）。
+  - **低棚内起身**：`UNDERPASS` 低棚下 x=380 时空 `crouched=True`；站姿 hull 被挡、蹲姿 hull 可容；无蹲输入仍被强制保持蹲姿；x=466.9 处当帧仍强制蹲并移出 x>467，下一帧才允许起身且不重叠站姿 hull。
+  - **逐帧与分批终态一致性**：20 个种子（0–19）× 4 个场地（UNDERPASS/ROOFS/WALL/BOULEVARD）共 80 组随机动作段（每组 20 段、每段 1–6 tick）比较 `Arena` 逐帧执行与 `ArenaBatch` 分批执行，终态逐一相等；5 条固定脚本（straight/underpass/roofs/wall/hops）记录逐帧动作后按连续相同动作 ≤6 tick 分批重放，终态也相等。**未发现失配**，因此无种子/首次分歧帧/最短复现需报告；测试辅助函数已支持在失配时输出 seed、trial、first_divergent_tick、最短 repro_segments（不修改核心/判定/阈值）。
+- **边界声明**：本节全部为离线合成测试结果，未加载游戏/专服、未运行实机或训练；D-034 参数（跑速、滑行阈值、墙跑速度/时长、空中加速等）仍为工程假设，需后续实机证据分项校准；两项 holds 保留。
