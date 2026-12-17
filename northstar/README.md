@@ -5,6 +5,7 @@
 - `northstar/mods/ProjectPilot.Observation/`：仅服务端的观测脚手架（未部署，未启用采样）。
 - `northstar/mods/ProjectPilot.LiveObservation/`：Phase 2 本机实测用只读服务端观测模组（临时部署，可独立卸载；原始输出只留本机日志）。
 - `northstar/drafts/clock_probe_0.0.3/`：空服时钟探针候选文本；可用 `python tools/build_clock_probe.py --batch <32位小写十六进制>` 在固定的已忽略暂存根 `logs/clock_probe_staging/<batch>` 下离线生成暂存副本（不接受任意路径，不部署、不覆盖）。
+- `northstar/drafts/motion_v2_0.1.0/`：动作观测 v2 服务器只读采集草稿文本（`.txt`），不部署、不自动加载、不自动启动；仅手动命令启动，原始 `PP_MOTION_V2` 记录由 `tools/extract_motion.py` 离线校验提取。
 - `northstar/configs/`：本地服务器配置模板。
 - `northstar/notes/`：版本、启动参数、日志位置等笔记。
 

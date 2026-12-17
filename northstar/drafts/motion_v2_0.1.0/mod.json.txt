@@ -1,0 +1,30 @@
+{
+  "Name": "ProjectPilot.MotionV2Draft",
+  "Description": "0.1.0 draft text only. Not loadable; read-only server motion observation draft. Not deployed, not auto-loaded.",
+  "Version": "0.1.0",
+  "LoadPriority": 100,
+  "ConCommands": [
+    {
+      "Name": "pp_motion_v2_start",
+      "Function": "PP_MV2_StartCommand",
+      "Context": "SERVER",
+      "HelpString": "Project Pilot: start the manual v2 motion observation draft run."
+    },
+    {
+      "Name": "pp_motion_v2_stop",
+      "Function": "PP_MV2_StopCommand",
+      "Context": "SERVER",
+      "HelpString": "Project Pilot: stop the manual v2 motion observation draft run."
+    }
+  ],
+  "Scripts": [
+    {
+      "Path": "pp_motion_v2.gnut",
+      "RunOn": "SERVER && MP",
+      "ServerCallback": {
+        "After": "PP_MV2_Init",
+        "Destroy": "PP_MV2_Destroy"
+      }
+    }
+  ]
+}

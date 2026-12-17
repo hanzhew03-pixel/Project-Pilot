@@ -21,6 +21,15 @@
 - **本地项目根目录**：当前工作目录（Project Pilot）
 - **同步状态**：已同步远端基线 `4f7c32b`（R-004-61 指令 74 派发）并追加本次移交文档提交；当前 HEAD/远端 HEAD 见 `git log -1` 与 `git ls-remote origin refs/heads/main`。GitHub 偶发连接重置，失败时重试。
 
+## 最新交接（2026-12-17，新会话先读：R-004-69 指令 82 完成）
+
+- R-004-69 指令 82 已完成（报告 043）：仅仓库内开发与普通权限 Python 单进程离线合成验证；未部署、未触碰游戏进程/安装/现有模组/系统，未启动游戏/专服/控制/宏/实际采集/训练，未重放 A/B；保留 v1 与 `tools/check_motion.py` 原样；两项 holds 保留。
+- 新增草稿：`northstar/drafts/motion_v2_0.1.0/mod.json.txt` 与 `pp_motion_v2.gnut.txt`（文本不加载/不部署/不自动启动；仅手动 `pp_motion_v2_start`/`stop`；独立前缀 `PP_MOTION_V2`、批次 `m2b_*`、run `m2r_*`、段/会话 `<run_id>_seg<N>`、批/段首尾 count/last_seq 封套；只读采样，无控制/无速度推定事件/无滑铲通道；`crouch_down`、`sliding` 留 null）；离线提取器 `tools/extract_motion.py`（预期批次/段计数/seq/混段/截断拒绝，复用 `check_motion`，错误与摘要脱敏）；自有测试 `tests/test_motion_v2_extract.py`（8 项）。
+- 信号覆盖（公开 Northstar v1.31.16）：服务器 `EyeAngles()` yaw=`.y`（±180 归一）pitch=`.x`（±90 否则 null，符号/方向待实测）；`IsCrouched()` 写 `crouched`；`IsInputCommandHeld(IN_JUMP)` 写 `jump_down`；JUMP/DOUBLE_JUMP/TOUCH_GROUND/BEGIN_WALLRUN/END_WALLRUN 各自独立 `AddPlayerMovementEventCallback` 回调写 jump/double_jump/land/wall_start/wall_end；`AddButtonPressedPlayerInputCallback(player, IN_JUMP, ...)` 写独立 `jump_press`；无 `IsSliding`/滑铲 API 依据，不声明 slide_start/end；无 IN_DUCK 保持语义依据，`crouch_down=null`；注册失败不声明通道、溢出 event_overflow、重生终止运行不自动重启；草稿仅 `printl` 无文件落盘。
+- 测试：`test_motion.py` 6/6、`test_motion_v2_extract.py` 8/8、合并 `test_motion*.py` 14/14 通过（0.015s 测试耗时，进程 0.169s）；覆盖同帧多事件、未知/未声明通道、跨段 id 重置与不串事件、缺尾/截断/丢号/计数或末序号不符/混批混段混 run、错误原因、输出脱敏、BOM/CRLF CLI、草稿静态只读/无自动启动/null 字段。仅静态与合成通过，草稿未编译/未加载，无真实运行证据。
+- 缺口/下一步建议：需另行授权后用独立暂存副本做最小服务器加载检查 + 一次短输入序列，离线提取核对；重点验证视角符号/方向、IsCrouched、IsInputCommandHeld、TOUCH_GROUND/墙跑回调语义、jump_press 边沿、真实日志落盘/前缀；无证据前保持 null/不声明，不部署现有目录、不改默认物理、不进入训练/控制。
+- 状态：R-004-69 checkpoint 1、state done、received 82，报告 043 待提交/推送；推送核实后按 D-022 发送一次完成提醒。R-004-61 原 74 复盘未完成；R-004-40/R-004-60 保留。
+
 ## 最新交接（2026-12-17，新会话先读：R-004-68 指令 81 完成）
 
 - R-004-68 指令 81 已完成（报告 042）：仅普通权限已有 Python 单进程 CPU 离线计算；未启动/操作游戏或专服/采集/控制/宏/训练，未改部署/系统/驱动/防火墙，未提取地图；未改筛选/预测/参数与默认物理；原始记录留本机；两项 holds `["R-004-40","R-004-60"]` 保留，此前游戏进程与部署未触碰。

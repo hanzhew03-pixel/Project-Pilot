@@ -1,0 +1,478 @@
+// Project Pilot v2 motion observation draft, server read-only.
+// Text-only draft under northstar/drafts: not loadable, not deployed,
+// not auto-loaded and not auto-started. Start/stop only by manual server
+// commands. No input generation, no velocity-derived events, no file writes.
+//
+// Independent prefix: PP_MOTION_V2
+// Independent ids: batch m2b_*, run_id m2r_*, session <run_id>_seg<N>.
+// Every segment has start/end records with sample count and last seq.
+// Unsupported fields stay null and unsupported channels are not declared.
+// See docs/MOTION_V2.md for the output contract.
+
+global function PP_MV2_Init
+global function PP_MV2_Destroy
+global function PP_MV2_OnRespawn
+global function PP_MV2_StartCommand
+global function PP_MV2_StopCommand
+global function PP_MV2_OnJump
+global function PP_MV2_OnDoubleJump
+global function PP_MV2_OnTouchGround
+global function PP_MV2_OnBeginWallrun
+global function PP_MV2_OnEndWallrun
+global function PP_MV2_OnJumpPressed
+
+const string PP_MV2_RAW_PREFIX = "PP_MOTION_V2"
+const float PP_MV2_INTERVAL = 0.05
+const float PP_MV2_SEGMENT_SECONDS = 28.5
+const float PP_MV2_MAX_TOTAL_SECONDS = 660.0
+const int PP_MV2_MAX_PENDING_EVENTS = 64
+
+struct
+{
+    bool active = false
+    bool stopRequested = false
+    bool eventOverflow = false
+    string stopReason = "stop"
+    int generation = 0
+    int startCount = 0
+    int segment = 0
+    int seq = 0
+    int nextEventId = 0
+    float totalStart = 0.0
+    float segmentStart = 0.0
+    float lastSampleTime = 0.0
+    string batch = ""
+    string runId = ""
+    string session = ""
+    entity hookPlayer = null
+    array<string> channels = []
+    array<string> pendingKinds = []
+    array<float> pendingTimes = []
+    bool jumpOk = false
+    bool doubleJumpOk = false
+    bool landOk = false
+    bool wallStartOk = false
+    bool wallEndOk = false
+    bool jumpPressOk = false
+} file
+
+string function PP_MV2_Bool( bool value )
+{
+    return value ? "true" : "false"
+}
+
+void function PP_MV2_EmitLine( string body )
+{
+    printl( PP_MV2_RAW_PREFIX + " " + body )
+}
+
+void function PP_MV2_Init()
+{
+    // No sampling, no threads and no auto-start. Only watch respawns to
+    // terminate an already active run cleanly; explicit command starts a run.
+    AddCallback_OnPlayerRespawned( PP_MV2_OnRespawn )
+}
+
+void function PP_MV2_Destroy()
+{
+    file.active = false
+    file.stopRequested = false
+    file.hookPlayer = null
+}
+
+void function PP_MV2_OnRespawn( entity player )
+{
+    file.generation += 1
+    if ( file.active )
+    {
+        file.stopRequested = true
+        file.stopReason = "respawn"
+    }
+    file.hookPlayer = null
+}
+
+array<string> function PP_MV2_BuildChannels()
+{
+    array<string> result = []
+    if ( file.jumpOk )
+        result.append( "jump" )
+    if ( file.doubleJumpOk )
+        result.append( "double_jump" )
+    if ( file.landOk )
+        result.append( "land" )
+    if ( file.wallStartOk )
+        result.append( "wall_start" )
+    if ( file.wallEndOk )
+        result.append( "wall_end" )
+    if ( file.jumpPressOk )
+        result.append( "jump_press" )
+    return result
+}
+
+string function PP_MV2_ChannelsText()
+{
+    string text = ""
+    foreach ( string channel in file.channels )
+    {
+        if ( text != "" )
+            text += ","
+        text += "\"" + channel + "\""
+    }
+    return text
+}
+
+void function PP_MV2_QueueEvent( string kind )
+{
+    if ( !file.active || file.stopRequested || file.eventOverflow )
+        return
+    if ( file.pendingKinds.len() >= PP_MV2_MAX_PENDING_EVENTS )
+    {
+        // Never accumulate silently: end the segment with an overflow reason.
+        file.eventOverflow = true
+        return
+    }
+    file.pendingKinds.append( kind )
+    file.pendingTimes.append( Time() )
+}
+
+void function PP_MV2_OnJump( entity player )
+{
+    if ( player != file.hookPlayer )
+        return
+    PP_MV2_QueueEvent( "jump" )
+}
+
+void function PP_MV2_OnDoubleJump( entity player )
+{
+    if ( player != file.hookPlayer )
+        return
+    PP_MV2_QueueEvent( "double_jump" )
+}
+
+void function PP_MV2_OnTouchGround( entity player )
+{
+    if ( player != file.hookPlayer )
+        return
+    PP_MV2_QueueEvent( "land" )
+}
+
+void function PP_MV2_OnBeginWallrun( entity player )
+{
+    if ( player != file.hookPlayer )
+        return
+    PP_MV2_QueueEvent( "wall_start" )
+}
+
+void function PP_MV2_OnEndWallrun( entity player )
+{
+    if ( player != file.hookPlayer )
+        return
+    PP_MV2_QueueEvent( "wall_end" )
+}
+
+void function PP_MV2_OnJumpPressed( entity player )
+{
+    if ( player != file.hookPlayer )
+        return
+    PP_MV2_QueueEvent( "jump_press" )
+}
+
+void function PP_MV2_RegisterCallbacks( entity player )
+{
+    file.jumpOk = false
+    file.doubleJumpOk = false
+    file.landOk = false
+    file.wallStartOk = false
+    file.wallEndOk = false
+    file.jumpPressOk = false
+
+    try
+    {
+        AddPlayerMovementEventCallback( player, ePlayerMovementEvents.JUMP, PP_MV2_OnJump )
+        file.jumpOk = true
+    }
+    catch ( ex )
+    {
+        file.jumpOk = false
+    }
+    try
+    {
+        AddPlayerMovementEventCallback( player, ePlayerMovementEvents.DOUBLE_JUMP, PP_MV2_OnDoubleJump )
+        file.doubleJumpOk = true
+    }
+    catch ( ex )
+    {
+        file.doubleJumpOk = false
+    }
+    try
+    {
+        AddPlayerMovementEventCallback( player, ePlayerMovementEvents.TOUCH_GROUND, PP_MV2_OnTouchGround )
+        file.landOk = true
+    }
+    catch ( ex )
+    {
+        file.landOk = false
+    }
+    try
+    {
+        AddPlayerMovementEventCallback( player, ePlayerMovementEvents.BEGIN_WALLRUN, PP_MV2_OnBeginWallrun )
+        file.wallStartOk = true
+    }
+    catch ( ex )
+    {
+        file.wallStartOk = false
+    }
+    try
+    {
+        AddPlayerMovementEventCallback( player, ePlayerMovementEvents.END_WALLRUN, PP_MV2_OnEndWallrun )
+        file.wallEndOk = true
+    }
+    catch ( ex )
+    {
+        file.wallEndOk = false
+    }
+    try
+    {
+        AddButtonPressedPlayerInputCallback( player, IN_JUMP, PP_MV2_OnJumpPressed )
+        file.jumpPressOk = true
+    }
+    catch ( ex )
+    {
+        file.jumpPressOk = false
+    }
+}
+
+string function PP_MV2_BuildEvents()
+{
+    string eventsText = ""
+    bool first = true
+    while ( file.pendingKinds.len() > 0 )
+    {
+        string kind = file.pendingKinds[0]
+        float eventTime = file.pendingTimes[0]
+        file.pendingKinds.remove( 0 )
+        file.pendingTimes.remove( 0 )
+        if ( !first )
+            eventsText += ","
+        eventsText += format( "{\"id\":%d,\"kind\":\"%s\",\"time_s\":%.6f}",
+            file.nextEventId, kind, eventTime )
+        file.nextEventId += 1
+        first = false
+    }
+    return eventsText
+}
+
+void function PP_MV2_EmitFrame( float now )
+{
+    entity player = file.hookPlayer
+    vector pos = player.GetOrigin()
+    vector vel = player.GetVelocity()
+    bool grounded = player.IsOnGround()
+    bool wallRunning = player.IsWallRunning()
+    float forward = player.GetInputAxisForward()
+    float right = player.GetInputAxisRight()
+    bool jumpDown = player.IsInputCommandHeld( IN_JUMP )
+    bool crouched = player.IsCrouched()
+    vector eyeAngles = player.EyeAngles()
+
+    float yaw = eyeAngles.y
+    while ( yaw > 180.0 )
+        yaw -= 360.0
+    while ( yaw < -180.0 )
+        yaw += 360.0
+
+    string yawText = format( "%.4f", yaw )
+    string pitchText = "null"
+    if ( eyeAngles.x >= -90.0 && eyeAngles.x <= 90.0 )
+        pitchText = format( "%.4f", eyeAngles.x )
+
+    string eventsText = PP_MV2_BuildEvents()
+    string channelsText = PP_MV2_ChannelsText()
+
+    string row = format( "{\"version\":2,\"run_id\":\"%s\",\"session\":\"%s\",\"source\":\"server\",\"map\":\"mp_angel_city\",\"seq\":%d,\"time_s\":%.6f,\"position\":[%.4f,%.4f,%.4f],\"velocity\":[%.4f,%.4f,%.4f],\"grounded\":%s,\"wall_running\":%s,\"forward\":%.6f,\"right\":%.6f,\"yaw_deg\":%s,\"pitch_deg\":%s,\"jump_down\":%s,\"crouch_down\":null,\"crouched\":%s,\"sliding\":null,\"channels\":[%s],\"events\":[%s]}",
+        file.runId, file.session, file.seq, now,
+        pos.x, pos.y, pos.z,
+        vel.x, vel.y, vel.z,
+        PP_MV2_Bool( grounded ), PP_MV2_Bool( wallRunning ),
+        forward, right,
+        yawText, pitchText,
+        PP_MV2_Bool( jumpDown ), PP_MV2_Bool( crouched ),
+        channelsText, eventsText )
+
+    string line = format( "{\"kind\":\"frame\",\"batch\":\"%s\",\"run_id\":\"%s\",\"session\":\"%s\",\"segment\":%d,\"row\":%s}",
+        file.batch, file.runId, file.session, file.segment, row )
+    PP_MV2_EmitLine( line )
+    file.lastSampleTime = now
+    file.seq += 1
+}
+
+void function PP_MV2_EmitBatchStart()
+{
+    string body = format( "{\"kind\":\"batch_start\",\"batch\":\"%s\",\"run_id\":\"%s\",\"source\":\"server\",\"map\":\"mp_angel_city\"}",
+        file.batch, file.runId )
+    PP_MV2_EmitLine( body )
+}
+
+void function PP_MV2_EmitBatchEnd( string reason )
+{
+    string body = format( "{\"kind\":\"batch_end\",\"batch\":\"%s\",\"run_id\":\"%s\",\"segments\":%d,\"reason\":\"%s\"}",
+        file.batch, file.runId, file.segment, reason )
+    PP_MV2_EmitLine( body )
+}
+
+void function PP_MV2_StartSegment( float now )
+{
+    file.segment += 1
+    file.seq = 0
+    file.session = format( "%s_seg%d", file.runId, file.segment )
+    file.segmentStart = now
+    file.nextEventId = 0
+    file.pendingKinds = []
+    file.pendingTimes = []
+    file.channels = PP_MV2_BuildChannels()
+
+    string body = format( "{\"kind\":\"segment_start\",\"batch\":\"%s\",\"run_id\":\"%s\",\"session\":\"%s\",\"segment\":%d,\"channels\":[%s]}",
+        file.batch, file.runId, file.session, file.segment, PP_MV2_ChannelsText() )
+    PP_MV2_EmitLine( body )
+
+    // The first row of every segment carries no events.
+    PP_MV2_EmitFrame( now )
+}
+
+void function PP_MV2_EndSegment( string reason )
+{
+    string body = format( "{\"kind\":\"segment_end\",\"batch\":\"%s\",\"run_id\":\"%s\",\"session\":\"%s\",\"segment\":%d,\"count\":%d,\"last_seq\":%d,\"reason\":\"%s\"}",
+        file.batch, file.runId, file.session, file.segment, file.seq, file.seq - 1, reason )
+    PP_MV2_EmitLine( body )
+}
+
+void function PP_MV2_Finish( float now, string reason )
+{
+    if ( !file.active )
+        return
+    if ( file.eventOverflow )
+    {
+        PP_MV2_EndSegment( "event_overflow" )
+        PP_MV2_EmitBatchEnd( "event_overflow" )
+        file.active = false
+        file.stopRequested = false
+        return
+    }
+    bool sampled = false
+    if ( file.hookPlayer != null && IsValid( file.hookPlayer ) && now > file.lastSampleTime )
+    {
+        PP_MV2_EmitFrame( now )
+        sampled = true
+    }
+    if ( !sampled && file.pendingKinds.len() > 0 )
+        reason = "event_loss"
+    PP_MV2_EndSegment( reason )
+    PP_MV2_EmitBatchEnd( reason )
+    file.active = false
+    file.stopRequested = false
+}
+
+void function PP_MV2_Loop()
+{
+    float nextSampleTime = file.segmentStart + PP_MV2_INTERVAL
+    while ( file.active )
+    {
+        WaitFrame()
+        float now = Time()
+
+        if ( file.eventOverflow )
+        {
+            PP_MV2_Finish( now, file.stopReason )
+            return
+        }
+        if ( file.stopRequested )
+        {
+            PP_MV2_Finish( now, file.stopReason )
+            return
+        }
+        if ( now - file.totalStart >= PP_MV2_MAX_TOTAL_SECONDS )
+        {
+            PP_MV2_Finish( now, "timeout" )
+            return
+        }
+        if ( GetMapName() != "mp_angel_city" )
+        {
+            PP_MV2_Finish( now, "map_changed" )
+            return
+        }
+
+        array<entity> players = GetPlayerArray()
+        if ( players.len() != 1 || players[0] != file.hookPlayer || file.hookPlayer == null || !IsValid( file.hookPlayer ) )
+        {
+            PP_MV2_Finish( now, "player_changed" )
+            return
+        }
+
+        if ( now - file.segmentStart >= PP_MV2_SEGMENT_SECONDS )
+        {
+            if ( now > file.lastSampleTime )
+                PP_MV2_EmitFrame( now )
+            else if ( file.pendingKinds.len() > 0 )
+            {
+                PP_MV2_EndSegment( "event_loss" )
+                PP_MV2_EmitBatchEnd( "event_loss" )
+                file.active = false
+                return
+            }
+            PP_MV2_EndSegment( "rollover" )
+            PP_MV2_StartSegment( now )
+            nextSampleTime = now + PP_MV2_INTERVAL
+            continue
+        }
+
+        if ( now >= nextSampleTime )
+        {
+            PP_MV2_EmitFrame( now )
+            nextSampleTime = now + PP_MV2_INTERVAL
+        }
+    }
+}
+
+void function PP_MV2_StartCommand()
+{
+    if ( file.active )
+        return
+    if ( GetMapName() != "mp_angel_city" )
+        return
+
+    array<entity> players = GetPlayerArray()
+    if ( players.len() != 1 || !IsValid( players[0] ) )
+        return
+    entity player = players[0]
+
+    if ( file.hookPlayer != player )
+    {
+        file.hookPlayer = player
+        PP_MV2_RegisterCallbacks( player )
+    }
+
+    file.startCount += 1
+    file.batch = format( "m2b_%d_%d", file.generation, file.startCount )
+    file.runId = format( "m2r_%d_%d", file.generation, file.startCount )
+    file.segment = 0
+    file.seq = 0
+    file.nextEventId = 0
+    file.eventOverflow = false
+    file.stopRequested = false
+    file.stopReason = "stop"
+    float now = Time()
+    file.totalStart = now
+    file.active = true
+
+    PP_MV2_EmitBatchStart()
+    PP_MV2_StartSegment( now )
+    thread PP_MV2_Loop()
+}
+
+void function PP_MV2_StopCommand()
+{
+    if ( !file.active )
+        return
+    file.stopRequested = true
+    file.stopReason = "stop"
+}
