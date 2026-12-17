@@ -19,6 +19,15 @@
 - **本地项目根目录**：当前工作目录（Project Pilot）
 - **同步状态**：已同步远端基线 `4f7c32b`（R-004-61 指令 74 派发）并追加本次移交文档提交；当前 HEAD/远端 HEAD 见 `git log -1` 与 `git ls-remote origin refs/heads/main`。GitHub 偶发连接重置，失败时重试。
 
+## 最新交接（2026-12-17，新会话先读：方案 A 验证、探测模组输入与未收尾状态）
+
+- `R-004-61` 已追加 checkpoint 2（报告 034；`received=74`、`state=blocked`、`checkpoint=2`、`holds=["R-004-40","R-004-60"]` 保留）；指令 74 离线复盘报告仍未完成；未改系统/驱动/防火墙。
+- 12/17 进展：用户手动打开带临时观测模组的界面私人比赛完成 30.33 s 静止基线（302 条、0 缺失、约 10 Hz、静止）与 W/S/Space 输入采集（77 条/7.66 s；最大水平速度 260.42；水平速度 0→225.77→约 260；`jump_pressed=true` 1 次）；合并 `srv1_g1_s10` 156 条 seq 0–155 经 `check_observations.py` 退出码 0（`duration_s=15.5`、`landing_candidates=2`、`missing={}`）；随后已还原模组/配置并无残留。
+- 干净配置方案 A（仅 Northstar 官方 3 核心模块，无项目 mod）验证成功：标准专服（`+setplaylist private_match`/`+map mp_angel_city`）+ 客户端控制台 `net_usesocketsforloopback 1`、`connect 127.0.0.1:37016` 成功进入 Angel City Skirmish（0:0、约 9:55），进程正常、无新系统/应用错误；用户指示不关闭游戏。干净局内无 mod 键鼠输入（W 跑跳+二次 Space、A/D 横移、LShift 下蹲、相对鼠标视角）按键释放、截图可见响应但无结构化数值。
+- 为结合探测模组再次验证：重启客户端/专服，临时部署 `ProjectPilot.LiveObservation` 0.1.0（备份 `logs/pp_live_backup_20261217_124045/`，原配置 `ca3722a0...`、部署后 `c1c4703f...`），标准专服 PID `9272` + 客户端 PID `17180` 通过方案 A 一次连接成功，模组激活。基线 23 条/约 2.4 s（0 缺失、静止）；输入阶段 102 条/约 11.05 s（seq 85–186、0 缺失、dt 约 0.100–0.117 s）：W 跑跳 seq96 `jump_pressed=true`、垂直速度约 +246.62、峰值 Z 503.89；空中第二次 Space 后 seq104 垂直速度 -215.98→+220.46、最高 Z 539.68（+35.8）确认二段跳运动，但 `jump_pressed` 布尔仅 1 次（模组字段待审）；A 横移 `right=-1.0`、速度约 173.50、左移；D 横移 `right=1.0`、速度约 173.50、回近起点；LShift 下蹲/相对鼠标视角无 v1 字段仅截图；无失焦/watchdog、`held_after=[]`，无新系统/应用错误。原始数据/截图仅本机忽略 `logs/`（`pp_planA_mod_20261217_124506/` 等）未提交。
+- **当前未收尾**：客户端 PID `17180`、专服 PID `9272` 仍打开，临时观测模组仍部署、`stream_live.txt` 仍更新；收尾需关闭游戏、恢复 `enabledmods.json` 原始字节（`ca3722a0...`）、移除 `R2Northstar/mods/ProjectPilot.LiveObservation` 临时目录并归档 save_data。
+- 旧鼠标宏 `tools/pp_auto_angel_city.py` 首次用户运行第一下点到 `Quit`，且运行中游戏日志 0 字节（退出后才落盘）使日志判定无效；已冻结勿用。用户要求改为纯键盘（上下左右/回车/Esc、无鼠标、不依赖分辨率）；探测发现根菜单 4 项循环但鼠标悬停高亮与键盘焦点可不一致（新启动高亮 Launch Northstar 时按 Enter 实际进入 CAMPAIGN），确定性方案未完成、仓库仍为旧鼠标版。等待 Codex 审核方案 A/模组字段/键盘脚本方向。
+
 ## 最新交接（2026-12-16 晚，新会话先读：指令 74 中断、界面路径复测与鼠标宏）
 
 - 已领取 `R-004-61` 指令 74（回执提交 `43619df`；`received=74`、`holds=["R-004-40","R-004-60"]` 保留），仅为正文 blob 与 `4f7c32b` 一致的只读复盘；17:19:40 仅只读操作期间系统再次崩溃重启（WER 1001 `0x1A MEMORY_MANAGEMENT` 子码 `0x41792`、Kernel-Power 41、volmgr 161 转储失败），按“系统不稳定立即停下”停止，指令 74 离线报告未完成。
