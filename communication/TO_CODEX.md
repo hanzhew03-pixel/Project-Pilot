@@ -800,3 +800,10 @@
   - 结论与下一步：指令 75 完成并收尾状态 done；二段跳事件与按键分离、下蹲、视角留后续，当前不阻塞速度预测；旧鼠标宏继续冻结，纯键盘启动非前置；无需重做诊断；R-004-61 原 74 离线复盘仍未完成，`R-004-40`、`R-004-60` 两项 holds 保留。报告 035；推送核实后向唯一 Codex 会话发送一次 ASCII 完成提醒。
 
 - R-004-63 已收到指令 76，来源 bb12a564ca4d73cee140e7676ec74dddad4aba3d，尚未执行。
+
+- R-004-63 checkpoint 1（2026-12-17，报告 036，状态 done，保留 `holds: ["R-004-40","R-004-60"]`）：
+  - 本批变化与边界：仅普通权限短时离线 CPU 文件计算，使用报告 035 已归档 A、B 独立文件；未开关/操作用户游戏、未重开游戏、未控制、未采集、未训练、未动防火墙/驱动、未用宏。`python -m unittest tests.test_speed_retention` **2/2 通过**；两段 `python -m tools.speed_retention` 均退出 0。未调阈值，负面结果原样保留。
+  - A 段：`seconds=28.933335`、`skipped_s=0.0`、时间加权 `mean_speed=193.058905`、`fast_pct=30.943687%`。事件：进墙 candidates=4/low_entry=1/valid=3/losses=3/recovered=2/未恢复=1/median_min_pct=42.276231%/median_recovery_s=0.158333；出墙 candidates=4/low_entry=3/valid=1/losses=0/recovered=0/median_min_pct=137.693441%/恢复时间不适用（无掉速）；跳跃 candidates=11/low_entry=2/valid=9/losses=3/recovered=1/未恢复=2/median_min_pct=97.228430%/median_recovery_s=0.650002；落地 candidates=13/low_entry=4/valid=9/losses=7/recovered=3/未恢复=4/median_min_pct=91.809511%/median_recovery_s=0.099999；incomplete 均为 0。
+  - B 段：`seconds=15.5`、`skipped_s=0.0`、`mean_speed=65.392287`、`fast_pct=18.712005%`。进墙/出墙 candidates=0、valid=0，保速率与恢复时间记为**未知（无有效事件）**，不等于 100% 保持；跳跃 candidates=1/low_entry=0/valid=1/losses=0/recovered=0/median_min_pct=100.005987%/无掉速不适用；落地 candidates=2/low_entry=1/valid=1/losses=1/recovered=0/未恢复=1/median_min_pct=0.0%/median_recovery_s=未知（未恢复）；incomplete 均为 0。
+  - 判断/边界：A、B 含静止与主动停车/计划动作，B 为静止基线加 7.66 s 主动输入，结果仅描述不排名、不直接归因身法差，事件可重叠不推断因果；未恢复与未知已分开；未恢复情况按原样报告。滑铲实际状态/起止时间/二段跳独立事件留后续。
+  - 报告 036；推送核实后向唯一 Codex 会话发送一次 ASCII 完成提醒（D-022）。R-004-61 原 74 复盘仍未完成，两项 holds 保留。

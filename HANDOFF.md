@@ -19,6 +19,14 @@
 - **本地项目根目录**：当前工作目录（Project Pilot）
 - **同步状态**：已同步远端基线 `4f7c32b`（R-004-61 指令 74 派发）并追加本次移交文档提交；当前 HEAD/远端 HEAD 见 `git log -1` 与 `git ls-remote origin refs/heads/main`。GitHub 偶发连接重置，失败时重试。
 
+## 最新交接（2026-12-17，新会话先读：R-004-63 指令 76 完成）
+
+- R-004-63 指令 76 已完成（独立离线任务，报告 036）：`tests.test_speed_retention` 2/2 通过；`tools.speed_retention` 对 A、B 均退出 0；未触碰游戏进程/现有部署，未采集/训练/控制/改阈值。
+- A 段：28.933335 s、skipped 0.0、`mean_speed=193.058905`、`fast_pct=30.943687%`；进墙 valid3/losses3/recovered2/未恢复1/median_min_pct=42.276231%/恢复中位0.158333 s；出墙 valid1/losses0/median_min_pct=137.693441%；跳跃 valid9/losses3/recovered1/未恢复2/median_min_pct=97.228430%/恢复0.650002 s；落地 valid9/losses7/recovered3/未恢复4/median_min_pct=91.809511%/恢复0.099999 s；incomplete 均0。
+- B 段：15.5 s、skipped 0.0、`mean_speed=65.392287`、`fast_pct=18.712005%`；进/出墙 valid0 → 未知（无有效事件，不等于100%）；跳跃 valid1/losses0/median_min_pct=100.005987%；落地 valid1/losses1/recovered0/未恢复1/median_min_pct=0.0%/恢复时间未知（未恢复）；incomplete 均0。
+- 解释边界：A、B 含静止/主动停车，B 为静止基线加 7.66 s 主动输入，仅描述不排名、不直接归因身法差、事件可重叠不推断因果；未恢复与未知分开；保留负面结果。滑铲实际状态/起止时间/二段跳独立事件留后续。R-004-61 原 74 复盘仍未完成；`holds=["R-004-40","R-004-60"]` 保留。
+- 状态：R-004-63 checkpoint 1、state done，received 76；报告 036 已提交/即将推送，notification attempt 文件待登记并在推送核实后向唯一 Codex 会话发送一次 ASCII 完成提醒。此前用户离开时的客户端/专服与临时观测模组部署仍未被本轮触碰。
+
 ## 最新交接（2026-12-17，新会话先读：R-004-62 指令 75 离线速度评估完成）
 
 - R-004-62 指令 75 已完成（独立离线任务，报告 035）：定向测试 `tests.test_train_speed` 4/4 通过；核对 A（报告 030，268 条运动段，74299 字节 SHA256 `c43d2057...`，seq 0–267，28.933 s，v1/质量校验通过）与 B（报告 034 第 1 节 156 条完整界面私人赛段，45543 字节 SHA256 `777a132c...`，seq 0–155，15.5 s，v1/质量校验通过），二者为独立归档场次。
