@@ -133,6 +133,7 @@ def _motion(s, a, crouch, boxes):
     events = []
     air_jump = s.air_jump
     wall, used, ticks = None, s.used_wall, 0
+    on_wall = False
     if s.grounded:
         if crouch and s.speed >= (SLIDE_OUT if s.sliding else SLIDE_IN):
             vx, vy = _limit(vx, vy, s.speed - SLIDE_DRAG * DT)
@@ -146,7 +147,6 @@ def _motion(s, a, crouch, boxes):
             vz = TAKEOFF
             events.append("jump")
     else:
-        on_wall = False
         face = None if crouch else _contact(s.pos, boxes)
         if face and (face == s.wall or face != used):
             axis, sign, _ = face
@@ -159,8 +159,6 @@ def _motion(s, a, crouch, boxes):
                 ticks = s.wall_ticks + 1
                 if face != s.wall:
                     events.append("wall_start")
-                gravity *= .2
-                vz = min(vz, 80.)
                 if abs(vt) < WALL_SPEED:
                     vt = (1 if vt > 0 else -1) * min(WALL_SPEED, abs(vt) + 360 * DT)
                 kick = 0.
@@ -168,6 +166,10 @@ def _motion(s, a, crouch, boxes):
                     vz, kick = TAKEOFF, sign * 175.
                     wall, ticks = None, 0
                     events.append("wall_jump")
+                else:
+                    # 蹬墙冲量在步首生效，只有继续贴墙才使用低重力。
+                    gravity *= .2
+                    vz = min(vz, 80.)
                 vx, vy = (kick, vt) if axis == 0 else (vt, kick)
         if not on_wall:
             # 只沿输入方向增加有限投影，松开方向键保留水平动量。
@@ -190,7 +192,8 @@ def _motion(s, a, crouch, boxes):
         air_jump, used = True, None
     if wall and (grounded or _contact(p, boxes) != wall):
         wall, ticks = None, 0
-    if s.wall and not wall:
+    # 初次接触可能在同一步越过墙端、着地或立即蹬离。
+    if (s.wall or on_wall) and not wall:
         events.append("wall_end")
     sliding = grounded and crouch and hypot(*v[:2]) >= (SLIDE_OUT if s.sliding else SLIDE_IN)
     if sliding and not s.sliding:

@@ -2,9 +2,9 @@ from dataclasses import replace
 from random import Random
 import unittest
 
-from tools.pilot_sim import Action, _blocked
+from tools.pilot_sim import Action, DT, GRAVITY, TAKEOFF, _blocked
 from tools.urban_arena import Arena, ArenaBatch, BOULEVARD, ROOFS, UNDERPASS, WALL
-from tools.urban_probe import control
+from tools.urban_probe import control, hop_timing
 
 FACE = (1, -1, 108.0)
 
@@ -85,6 +85,46 @@ def consistency_mismatch(seed, trial, segments):
 
 
 class UrbanBoundaryTests(unittest.TestCase):
+    def test_hop_decision_phase(self):
+        ref = hop_timing(60, 0)
+        self.assertEqual((ref["completed"], ref["end"]), (4, "finish"))
+        self.assertEqual(ref["wait_ticks"], [0] * 6)
+        for hz in (10, 20, 30, 60):
+            for phase in range(60 // hz):
+                record = hop_timing(hz, phase)
+                self.assertEqual(record["landings"][0], ref["landings"][0])
+                self.assertEqual(record["wait_ticks"][0], phase)
+                for (tick, _, _), delay in zip(record["landings"], record["wait_ticks"]):
+                    self.assertTrue(0 <= delay < 60 // hz)
+                    self.assertEqual((tick + delay - 78) % (60 // hz), phase)
+        for hz, phase in ((10, 6), (20, -1), (25, 0), (60, True)):
+            with self.assertRaises(ValueError):
+                hop_timing(hz, phase)
+
+    def test_contact_starts_and_ends_within_one_tick(self):
+        for x, jump, expected in (
+            (751., False, ("wall_start", "wall_end")),
+            (300., True, ("wall_start", "wall_jump", "wall_end")),
+        ):
+            with self.subTest(x=x, jump=jump):
+                env = Arena(WALL)
+                env.state = replace(wall_state(env, x=x), wall=None,
+                                    used_wall=None, wall_ticks=0)
+                s = env.step(Action(1, jump=jump))
+                self.assertEqual(s.events, expected)
+                self.assertIsNone(s.wall)
+                self.assertEqual((s.wall_ticks, s.used_wall), (0, FACE))
+                self.assertNotIn("wall_end", env.step(Action(1)).events)
+
+    def test_wall_jump_uses_free_flight_from_takeoff(self):
+        env = Arena(WALL)
+        env.state = wall_state(env)
+        z = env.state.pos[2]
+        s = env.step(Action(1, jump=True))
+        self.assertEqual(s.events, ("wall_jump", "wall_end"))
+        self.assertAlmostEqual(s.vel[2], TAKEOFF - GRAVITY * DT)
+        self.assertAlmostEqual(s.pos[2], z + TAKEOFF * DT - GRAVITY * DT**2 / 2)
+
     def test_wall_end_detach_keeps_last_wall_until_landing(self):
         env = Arena(WALL)
         env.state = wall_state(env, x=744.0)
@@ -105,12 +145,15 @@ class UrbanBoundaryTests(unittest.TestCase):
 
         # Returning into the same wall patch while airborne must not restart it.
         env.state = replace(
-            s, pos=(750.0, 108.0, 80.0), vel=(0.0, 0.0, 0.0),
+            s, pos=(710.0, 108.0, 80.0), vel=(320.0, 0.0, 0.0),
             grounded=False, wall=None, wall_ticks=0,
         )
+        contact = env.state
         again = env.step(Action(1))
         self.assertIsNone(again.wall)
         self.assertNotIn("wall_start", again.events)
+        env.state = replace(contact, used_wall=None)
+        self.assertEqual(env.step(Action(1)).wall, FACE)
         self.assertEqual(again.used_wall, FACE)
         self.assertEqual(again.wall_ticks, 0)
 

@@ -1,4 +1,5 @@
 """合成脚本对照。可读环境真值，仅用于回归检查。"""
+import argparse
 from collections import Counter
 from dataclasses import asdict
 import json
@@ -54,7 +55,42 @@ def run(profile, trial):
                 longest_fast_s=round(longest / HZ, 3), events=dict(counts), **asdict(env.result()))
 
 
+def hop_timing(hz, phase):
+    """只改变接近首次落地后的决策节拍。时间均以 60 Hz 物理步计。"""
+    if type(hz) is not int or hz not in (10, 20, 30, 60):
+        raise ValueError("决策频率应为 10、20、30 或 60 Hz")
+    stride = HZ // hz
+    if type(phase) is not int or not 0 <= phase < stride:
+        raise ValueError("相位超出一个决策周期")
+    env = Arena(BOULEVARD)
+    start = 78  # 固定助跑和空中转向，首次落地在第 84 步。
+    landings, delays = [], []
+    last_land = None
+    while not env.state.end:
+        tick = env.state.tick
+        # 还没到第一轮决策时沿用第 77 步的输入，绝不预读落地。
+        if tick < start or (tick - start) % stride == phase:
+            action = control("hops", env)
+        s = env.step(action)
+        if "land" in s.events:
+            last_land = s.tick
+            landings.append((s.tick, round(s.pos[0], 3), round(s.speed, 3)))
+        if "slide_jump" in s.events:
+            # 下一物理步立刻按跳计为等待 0 步。
+            delays.append(s.tick - 1 - last_land)
+            last_land = None
+    return dict(hz=hz, phase=phase, ticks=s.tick, end=s.end, completed=len(s.entries),
+                landings=landings, wait_ticks=delays)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hop-timing", action="store_true")
+    if parser.parse_args().hop_timing:
+        for hz in (60, 30, 20, 10):
+            for phase in range(HZ // hz):
+                print(json.dumps(hop_timing(hz, phase)))
+        return
     cases = [("straight", UNDERPASS), ("underpass", UNDERPASS), ("roofs", ROOFS),
              ("wall", WALL), ("hops", BOULEVARD)]
     for n in (4, 5):
