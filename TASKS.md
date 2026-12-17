@@ -148,7 +148,11 @@
 - [!] Windows 10 22H2 已结束支持（本地使用风险）。
 - [!] 16 GB 内存对多客户端/训练并发偏紧。
 
-## 当前下一步（R-004-71 指令 84 已派发；R-004-70 指令 83 完成；R-004-69 指令 82 完成；R-004-68 指令 81 完成；R-004-67 指令 80 完成；R-004-66 指令 79 已完成；R-004-65 指令 78 已完成；R-004-64 指令 77 已完成；R-004-63 指令 76 已完成；R-004-62 指令 75 已完成；R-004-61 原 74 复盘未完成；R-004-60 blocked，2026-12-17 更新）
+## 当前下一步（R-004-71 指令 85 已派发；R-004-70 指令 83 完成；R-004-69 指令 82 完成；R-004-68 指令 81 完成；R-004-67 指令 80 完成；R-004-66 指令 79 已完成；R-004-65 指令 78 已完成；R-004-64 指令 77 已完成；R-004-63 指令 76 已完成；R-004-62 指令 75 已完成；R-004-61 原 74 复盘未完成；R-004-60 blocked，2026-12-17 更新）
+
+- [x] P2-SIM-02 D-034 原创立体街区、墙跑蹬跳、二段跳、滑铲跳、随机外环与脚本对照。
+- [~] P2-SIM-03 首要任务，按指令 85 核验 Windows 离线回归与碰撞边界，保留 84 的已领工作。
+- [ ] P2-SIM-04 按运动类型量化与可信实测轨迹的偏差，缺证据的参数保持假设。实机暂停不变。
 
 0. **R-004-70 指令 83 已完成（报告 044，真实 Python 测试+草稿静态，非游戏实测）**：草稿改一次性 token 占位符并绑定 `m2b_/m2r_<token>`，`PP_MV2_TokenIsValid`+`file.used` 单副本一次启动；新增 `tools/build_motion_v2_draft.py`（CSPRNG、固定忽略暂存 `.txt`+独立 `expected.json`、不生成可加载目录、`.issued` 拒复用/不覆盖/拒占位符与路径转义、预期不从日志反取）；逐项跟踪 `callbackOwner`+6 `*Hooked`，逐项 Remove 成功才清布尔、失败不假定成功（EndRun 降 event_loss、启动前清理失败拒绝启动不重挂），`EventAllowed` 安全失效；停止/timeout 精确时刻仅在 stopAt>lastSample 且玩家有效存活有未结事件时唯一末帧、无未结不补零事件帧，respawn/map_changed/player_changed(含死亡失效)/event_overflow 不补帧、有未结 event_loss；rollover 共边界时刻事件只计旧段一次；队列32溢出 event_overflow；yaw/pitch 固定 null 无 EyeAngles/无限归一循环，jump_down/jump_press 仅输入命令，crouch_down/sliding null 无滑铲通道，crouched 仅 slide_hints.pose_only。真实 Python：`test_motion.py` 11/11、`test_motion_v2_extract.py` 12/12、新增 `test_motion_v2_draft.py` 10/10（生成器/复用/两次模拟冷启动拒旧批/停止同帧事件/rollover/失效玩家/失败原因/角度 null/长行截断脱敏）、合并 33/33（0.084s）；草稿仅静态文本断言未编译/加载/无真实运行证据；未操作游戏/部署/系统，未重放 A/B；两项 holds 保留。
 1. **R-004-69 指令 82 已完成（报告 043，仅静态/合成）**：新增 `northstar/drafts/motion_v2_0.1.0/{mod.json.txt,pp_motion_v2.gnut.txt}` 只读服务器草稿（不加载/不部署/不自动启动，`PP_MOTION_V2` 前缀、`m2b_*` 批次、`m2r_*` run/段标识、批/段首尾 count/last_seq，手动 start/stop）；服务器 `EyeAngles()` yaw/pitch（pitch 越界 null）、`IsCrouched()`、`IsInputCommandHeld(IN_JUMP)`、JUMP/DOUBLE_JUMP/TOUCH_GROUND/BEGIN_WALLRUN/END_WALLRUN 独立回调、`AddButtonPressedPlayerInputCallback(IN_JUMP)` 独立 jump_press；无依据的 `crouch_down`/`sliding` 留 null，不声明 slide_start/slide_end，不猜 API/不用速度推定；注册失败不声明通道、溢出 event_overflow、无自动重启；新增 `tools/extract_motion.py`（校验预期批次/段界/seq/计数/混段/截断，复用 check_motion，错误与摘要脱敏）与 `tests/test_motion_v2_extract.py`；`test_motion.py` 6/6、自有 8/8、合并 14/14 通过（0.015s 测试耗时）；仅静态与合成通过，未编译/未加载/无真实运行证据；未部署/未触碰游戏/安装/现有模组/系统，未采集/控制/训练，未重放 A/B；两项 holds 保留。
