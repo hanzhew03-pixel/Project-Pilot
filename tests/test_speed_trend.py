@@ -24,6 +24,16 @@ class TestTrend(unittest.TestCase):
                 row["velocity"][1]=v
             self.assertEqual(next(samples(r)),(x,k))
 
+    def test_drop_requires_more_than_thirteen_units(self):
+        # Future speed is nonnegative. A stop at v <= 13 cannot be a drop.
+        for v, label in [(0, 1), (1, 1), (13, 1), (13.001, 0), (260, 0)]:
+            with self.subTest(speed=v):
+                trace = rows()
+                trace[1]["velocity"][1] = v
+                for row in trace[2:5]:
+                    row["velocity"][1] = 0
+                self.assertEqual(next(samples(trace))[1], label)
+
     def test_compare(self):
         with self.assertRaises(ValueError):
             compare(rows(),rows())

@@ -107,7 +107,7 @@ def main():
         if args.trace is not None:
             if args.workers is not None or args.repeats is not None:
                 parser.error("--trace 须单独使用")
-            with open(args.trace, encoding="utf-8") as stream:
+            with open(args.trace, encoding="utf-8-sig") as stream:
                 result = flight_errors(stream)
         else:
             result = benchmark(10 if args.repeats is None else args.repeats,

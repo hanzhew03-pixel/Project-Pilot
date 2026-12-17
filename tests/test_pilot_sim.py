@@ -1,12 +1,16 @@
 import io
 import json
 import random
+import tempfile
 import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
 
 from tools.pilot_sim import (
     Action, Batch, Course, Lane, TRACK, RUN_SPEED, _blocked, _move,
 )
-from tools.sim_probe import benchmark, flight_errors
+from tools.sim_probe import benchmark, flight_errors, main
 
 
 def records(*patches):
@@ -164,6 +168,18 @@ class FlightTests(unittest.TestCase):
         self.assertEqual(report["skipped"], dict(gap=1, ground_wall_unknown=3, jump_or_unknown=1))
         self.assertEqual(report["pairs"], 5)
         self.assertTrue(all(v is None for v in report["mae"].values()))
+
+    def test_trace_cli_matches_archive_encoding(self):
+        lines = list(records({}, dict(position=[0, 0, -4], velocity=[0, 0, -80])))
+        expected = flight_errors(lines)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "synthetic.jsonl"
+            for encoding in ("utf-8", "utf-8-sig"):
+                path.write_text("\n".join(lines), encoding=encoding)
+                output = io.StringIO()
+                with patch("sys.argv", ["sim_probe", "--trace", str(path)]), redirect_stdout(output):
+                    self.assertEqual(main(), 0)
+                self.assertEqual(json.loads(output.getvalue()), expected)
 
     def test_invalid_trace(self):
         for lines in ([], records({}), records({}, dict(seq=3)),
