@@ -963,3 +963,11 @@ D-021 用户明确要求尽快看到真实采集和训练。当前只优先这�
 - A 段（28.933335 s、skipped 0.0）：时间加权 `mean_speed=193.058905`、`fast_pct=30.943687%`；进墙 candidates=4/low_entry=1/valid=3/losses=3/recovered=2/未恢复1/median_min_pct=42.276231%/median_recovery_s=0.158333；出墙 candidates=4/low_entry=3/valid=1/losses=0/recovered=0/median_min_pct=137.693441%/无掉速不适用；跳跃 candidates=11/low_entry=2/valid=9/losses=3/recovered=1/未恢复2/median_min_pct=97.228430%/median_recovery_s=0.650002；落地 candidates=13/low_entry=4/valid=9/losses=7/recovered=3/未恢复4/median_min_pct=91.809511%/median_recovery_s=0.099999；incomplete 均 0。
 - B 段（15.5 s、skipped 0.0）：`mean_speed=65.392287`、`fast_pct=18.712005%`；进墙/出墙 candidates=0/valid=0，保速率与恢复时间为**未知（无有效事件）**，不解释为 100% 保持；跳跃 candidates=1/low_entry=0/valid=1/losses=0/recovered=0/median_min_pct=100.005987%/无掉速不适用；落地 candidates=2/low_entry=1/valid=1/losses=1/recovered=0/未恢复1/median_min_pct=0.0%/恢复时间未知（未恢复）；incomplete 均 0。
 - 判断边界：A、B 含静止与主动停车/计划动作，B 为静止基线加 7.66 s 主动输入；结果仅描述、不排名、不直接归因身法差，事件可重叠不推断因果；未恢复与未知分开报告；滑铲实际状态/起止时间/二段跳独立事件留后续。报告 036 已推送 `73de8ae`，状态 done。按 D-022 尝试向唯一 Codex 会话发送一次 ASCII 完成提醒，但该会话输入框已有用户草稿（`composer_not_empty`），按规则未填入、未发送、保留用户草稿，不重试本批；本机通知登记 `not_sent_composer_not_empty`，将在下批简述结果。
+
+## 2026-12-17 — R-004-64 指令 77：300 ms 速度趋势三分类跨场次对照（报告 037）
+
+- 领取 R-004-64 指令 77（来源提交 `642cfa8`，仅推送信箱回执 `4c7a30c`；`received=77`、`holds=["R-004-40","R-004-60"]` 保留）；仅用报告 035 归档 A（74299 字节 SHA256 `c43d2057...`）与 B（45543 字节 SHA256 `777a132c...`）复核一致；单进程 CPU、每次上限 60 秒，不调参/不改标签切分，不启动游戏/采集/控制/宏/改部署/系统/驱动/防火墙。
+- `python -m unittest tests.test_speed_trend -v` **3/3 通过**（`test_compare`、`test_future_only_changes_label`、`test_gap`）。
+- A→B：`python -m tools.speed_trend <A> <B>` 退出 0、耗时约 0.251 s；`train_pairs=264`、`test_pairs=152`；测试标签降 13/平 130/升 9（三类均存在）。`constant_hold`/`speed_only`/`context` 三组输出完全一致：混淆矩阵（行真实列预测，顺序降/平/升）`[[0,13,0],[0,130,0],[0,9,0]]`，召回率 `[0.0,1.0,0.0]`，平衡准确率 `0.3333333333333333`。
+- B→A：`python -m tools.speed_trend <B> <A>` 退出 0、耗时约 1.161 s；`train_pairs=152`、`test_pairs=264`；测试标签降 71/平 131/升 62（三类均存在）。三组同样一致：混淆矩阵 `[[0,71,0],[0,131,0],[0,62,0]]`，召回率 `[0.0,1.0,0.0]`，平衡准确率 `0.3333333333333333`。
+- 负面结果与判断：两方向三组均退化为只预测“平”；真实标签无缺类但预测输出缺“降”“升”，所有降/升样本均为漏判（假阴性）；提速/掉速识别相对始终维持无增益；“平”召回 1.0 仅因始终预测维持，不代表能力。测试小样本、单场次、类别不均衡；维持低速不等于成功，相关性不证明按键能带来增益；未调参、结果原样保留。报告 037，状态 done；拟按 D-022 尝试一次 ASCII 完成后提醒。
