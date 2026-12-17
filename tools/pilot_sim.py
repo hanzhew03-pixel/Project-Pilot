@@ -167,6 +167,15 @@ def _move(p, delta, velocity, boxes):
                       for i, d in enumerate(delta))
         if not any(delta):
             break
+    # 平地同高跳跃可能恰在步末触地，累计舍入会留下极小的正高度。
+    # 仅修正下降且脚下确有支撑面的情况，不放宽水平边界或其他碰撞。
+    if delta[2] < 0 and v[2] < 0:
+        x, y, z = p
+        floor = max((hi[2] for lo, hi in boxes if 0 <= z - hi[2] <= 1e-9
+                     and lo[0] < x < hi[0] and lo[1] < y < hi[1]), default=None)
+        if floor is not None:
+            p = (x, y, floor)
+            v[2] = 0.
     return p, tuple(v)
 
 

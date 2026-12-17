@@ -63,7 +63,7 @@ def hop_timing(hz, phase):
     if type(phase) is not int or not 0 <= phase < stride:
         raise ValueError("相位超出一个决策周期")
     env = Arena(BOULEVARD)
-    start = 78  # 固定助跑和空中转向，首次落地在第 84 步。
+    start = 78  # 固定助跑和空中转向，首次落地在第 83 步。
     landings, delays = [], []
     last_land = None
     while not env.state.end:

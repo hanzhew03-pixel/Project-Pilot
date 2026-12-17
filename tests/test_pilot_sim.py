@@ -59,6 +59,26 @@ class SimTests(unittest.TestCase):
         batch.reset(0)
         self.assertEqual([state.tick for state in batch.states], [0, 7, 7])
 
+    def test_equal_height_landing_on_analytic_tick(self):
+        # 2 * 340 / 800 s = 51 / 60 s。验证正负高度及非整数平面。
+        for height in (0., 96., -100., 17.3):
+            lane = Lane(Course((0, 0, height), 500, height - 300, (
+                ((-100, -100, height - 20), (100, 100, height)),)))
+            for tick in range(1, 52):
+                state = lane.step(Action(jump=tick == 1))
+                self.assertEqual(state.grounded, tick == 51)
+                t = tick / 60
+                self.assertAlmostEqual(state.pos[2], height + 340 * t - 400 * t * t)
+            self.assertEqual((state.pos[2], state.vel[2]), (height, 0.))
+
+    def test_roundoff_fix_respects_edges_vertical_direction_and_gaps(self):
+        boxes = (((-1., -1., -5.), (1., 1., 0.)),)
+        for x, z, dz in ((1., 1., -1. + 1e-14), (0., 1., -1. + 1e-7),
+                         (0., 0., 1e-14)):
+            p, v = _move((x, 0., z), (0., 0., dz), (0., 0., dz), boxes)
+            self.assertGreater(p[2], 0.)
+            self.assertEqual(v[2], dz)
+
     def test_ground_and_jump_edge(self):
         lane = Lane()
         peak = max(lane.step(Action(jump=True)).pos[2] for _ in range(65))

@@ -93,7 +93,8 @@ class UrbanBoundaryTests(unittest.TestCase):
             for phase in range(60 // hz):
                 record = hop_timing(hz, phase)
                 self.assertEqual(record["landings"][0], ref["landings"][0])
-                self.assertEqual(record["wait_ticks"][0], phase)
+                self.assertEqual(record["landings"][0][0], 83)
+                self.assertEqual(record["wait_ticks"][0], (78 + phase - 83) % (60 // hz))
                 for (tick, _, _), delay in zip(record["landings"], record["wait_ticks"]):
                     self.assertTrue(0 <= delay < 60 // hz)
                     self.assertEqual((tick + delay - 78) % (60 // hz), phase)
