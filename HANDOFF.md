@@ -21,6 +21,15 @@
 - **本地项目根目录**：当前工作目录（Project Pilot）
 - **同步状态**：已同步远端基线 `4f7c32b`（R-004-61 指令 74 派发）并追加本次移交文档提交；当前 HEAD/远端 HEAD 见 `git log -1` 与 `git ls-remote origin refs/heads/main`。GitHub 偶发连接重置，失败时重试。
 
+## 最新交接（2026-12-17，新会话先读：R-004-71 指令 84 完成）
+
+- R-004-71 指令 84 已完成（报告 045）：仅仓库草稿/测试/文档、公开脚本只读核对与 Python 单进程离线合成；未部署/编译加载/启动或操作游戏/专服/控制/宏/采集/训练，未重放 A/B；未改 `tools/check_motion.py`、`tools/slide_jump.py`、`tools/extract_motion.py` 与判定阈值；两项 holds 保留。
+- 信号证据（公开 Northstar v1.31.16）：`_codecallbacks_player_input.gnut:288-305` forward 阈值 0.4..1、`317-344` back -1..-0.4 表明正前进轴=forward，但物理键/死区/量程未验证；只有按下轴回调助手（299-402），无轴释放回调/事件，无法独立观测物理松前进；`IN_DUCK`/`IN_DUCKTOGGLE` 仅见 `weapons/_at_turrets.gnut:94-106,123-124` 取消按钮按下回调，无 `IsInputCommandHeld(IN_DUCK)`/按住切换语义依据，crouch_down 保持 null、crouched 仅姿势弱线索；jump_down `IsInputCommandHeld(IN_JUMP)`、jump_press `AddButtonPressedPlayerInputCallback` 均为游戏输入命令非物理键；JUMP/DOUBLE_JUMP/TOUCH_GROUND/BEGIN/END_WALLRUN 回调路径 `_codecallbacks_common.gnut:767-901` 保持；无滑铲通道，sliding 不写回。
+- 新增 `tests/test_motion_v2_slide_jump_chain.py`（9/9，真实 Python 封套→extract_motion→check_motion）：直线三连/五连、先松前进后按蹲、落地/按跳跨采样帧、没见松前进、仅姿势、二段跳/松蹲/缺口/换段中断；按触地 approaches、timed_presses、takeoffs、completed、longest 及 after_axis 指标断言预期；松蹲中断 approaches=1 记录现有判据行为未改判据；摘要不含 session/batch/run，提取行 sliding None/False/True 原值保留。未发现判据差异。
+- 草稿修正（仅静态检查）：新增 `PP_MV2_PlayerIsCurrent` 同步检查非空/IsValid/IsAlive/map=angel_city/唯一玩家绑定实体；`FinalizeStopAt` 补帧前检查该 helper，换图/换人/失效/死亡不补帧，有待发事件不能补帧则 event_loss、无待发不补零事件帧；未运行 Squirrel。
+- 测试：`test_motion.py` 11/11、`test_motion_slide_jump.py` 8/8、`test_motion_v2_extract.py` 12/12、`test_motion_v2_draft.py` 11/11、新整链 9/9、合并 `test_motion*.py` **51/51**（0.124s 测试耗时/进程约1.391s）；草稿未编译/加载，无真实运行证据；服务器轴/物理键/松前进/蹲键按住切换/落地语义/换图换人停止时序未实测。
+- 状态：R-004-71 checkpoint 1、state done、received 84，报告 045 待提交/推送；推送核实后按 D-022 一次完成提醒并按要求 30 分钟内每 2 分钟轮询。R-004-61 原 74 复盘未完成；R-004-40/R-004-60 保留。
+
 ## 最新交接（2026-12-17，新会话先读：R-004-70 指令 83 完成）
 
 - R-004-70 指令 83 已完成（报告 044）：仅仓库草稿文本/测试/文档；普通权限 Python 单进程离线；未编译加载、未部署、未触碰游戏/现有模组/进程/安装/系统，未启动游戏/专服/采集/控制/宏/训练，未重放 A/B；保留 `tools/check_motion.py`（含上游 10727f0 slide_hints）与 Codex 修复的 `tools/extract_motion.py` 规则原样；两项 holds 保留。

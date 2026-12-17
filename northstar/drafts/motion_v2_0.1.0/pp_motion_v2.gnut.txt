@@ -13,6 +13,10 @@
 // View yaw/pitch stay null until a separate direction calibration; no angle
 // normalization loop is performed here. jump_down and jump_press are game
 // input-command signals, not verified physical keyboard/gamepad edges.
+// forward/right are raw sampled input axes (public input-callback thresholds
+// treat positive forward axis as forward/back reversed; deadzone and physical
+// key mapping remain unverified). Zero axis or crouched pose are never treated
+// as key or slide truth: crouch_down and sliding stay null.
 // Unsupported fields stay null and unsupported channels are not declared.
 // Callback registration is tracked per channel and removed on stop, respawn,
 // player change or destroy; handlers also fail closed while inactive.
@@ -154,6 +158,16 @@ bool function PP_MV2_EventAllowed( entity player )
 {
     return file.active && file.acceptingEvents && !file.stopRequested
         && !file.eventOverflow && player == file.hookPlayer
+}
+
+bool function PP_MV2_PlayerIsCurrent( entity player )
+{
+    if ( player == null || !IsValid( player ) || !IsAlive( player ) )
+        return false
+    if ( GetMapName() != "mp_angel_city" )
+        return false
+    array<entity> players = GetPlayerArray()
+    return players.len() == 1 && players[0] == player
 }
 
 void function PP_MV2_QueueEvent( string kind )
@@ -496,9 +510,11 @@ void function PP_MV2_FinalizeStopAt( float stopAt )
     // later catch-up frame after event collection was closed.
     if ( file.pendingKinds.len() > 0 )
     {
+        // Confirm map, sole player, bound entity validity and life synchronously
+        // immediately before any flush sample; invalid state never samples.
         bool canFlush = ( reason == "stop" || reason == "timeout" )
             && stopAt > file.lastSampleTime
-            && file.hookPlayer != null && IsValid( file.hookPlayer ) && IsAlive( file.hookPlayer )
+            && PP_MV2_PlayerIsCurrent( file.hookPlayer )
         if ( canFlush )
             PP_MV2_EmitFrame( stopAt )
         else
