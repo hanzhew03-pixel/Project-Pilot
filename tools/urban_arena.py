@@ -40,7 +40,7 @@ class Trial:
 
     def __post_init__(self):
         targets = tuple((name, _vec(p)) for name, p in self.targets)
-        evaluate([name for name, _ in targets], (), limit_s=LIMIT / HZ)
+        evaluate([name for name, _ in targets], (), limit_s=LIMIT / HZ, extended=True)
         if not self.landings <= {k for k, _ in targets}:
             raise ValueError("落地点必须在路线内")
         object.__setattr__(self, "landings", frozenset(self.landings))
@@ -275,7 +275,7 @@ class Arena(Lane):
     def result(self):
         order = [k for k, _ in self.trial.targets]
         end = {"fall": "death", "": "reset"}.get(self.state.end, "timeout")
-        return evaluate(order, self.state.entries, limit_s=LIMIT / HZ, end=end)
+        return evaluate(order, self.state.entries, limit_s=LIMIT / HZ, end=end, extended=True)
 
 
 class ArenaBatch(Batch):

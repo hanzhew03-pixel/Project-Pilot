@@ -68,12 +68,12 @@ class Result:
         return self.completed / self.total
 
 
-def evaluate(order, entries, *, limit_s, end="timeout"):
+def evaluate(order, entries, *, limit_s, end="timeout", extended=False):
     """一次连续尝试。entries 仅含裁判确认的入区事件 (相对秒, 点名)，终止即截断。"""
     order = tuple(order)
-    if (len(order) not in (4, 5) or len(set(order)) != len(order)
+    if (not 4 <= len(order) <= (16 if extended else 5) or len(set(order)) != len(order)
             or any(not isinstance(p, str) or not p.strip() for p in order)):
-        raise ValueError("路线必须是四或五个不同检查点")
+        raise ValueError("检查点数量或名称无效")
     if not _number(limit_s) or limit_s <= 0 or end not in ("timeout", "death", "reset"):
         raise ValueError("时限或终止原因无效")
     splits = []

@@ -61,8 +61,8 @@ def _ray(origin, direction, boxes, length=256.):
 
 class Parkour:
     """60 Hz 物理，动作是相对转速和按键。step 返回观测、奖励、结束标志和诊断。"""
-    def __init__(self, side=1, *, physics=PUBLIC):
-        self.env = Arena(rooftops(side), physics=physics)
+    def __init__(self, side=1, *, physics=PUBLIC, trial=None):
+        self.env = Arena(rooftops(side) if trial is None else trial, physics=physics)
         self.reset()
 
     def reset(self, yaw=0.):
