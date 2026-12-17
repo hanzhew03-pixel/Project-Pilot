@@ -38,7 +38,7 @@
 - R-004-75 指令 89 已完成（报告 049）：Windows Python 3.11.9、普通权限标准库单进程、每条命令<60秒；仅离线复测与新增独立合成测试；未调参、未改控制器/核心、未启动游戏/专服/控制/宏/采集/训练，未动部署/系统/网络/真实归档；未新增轮询/后台任务；两项holds保留。
 - 第1项：`test_parkour.py` **7/7**（内部0.505s/进程0.684s）；`tools.parkour`退出0共6行全部finish/gates5/jumps3/lands3（两侧yaw -45=490、0=487、45=490，合文档）；`test_controls_matter`通过，只读复核side=1 yaw=0 锁水平视角timeout过3点2700tick终点(972.445,228,24)、禁蹲timeout过2点(698,0,24)、禁跳fall过1点115tick(423.833,0,-142.604)、禁w timeout过0点(0,0,0)。旧街区回归：`test_urban*.py` 26/26、`test_pilot_sim.py` 18/18、`test_route_course.py` 7/7；`tools.urban_probe`退出0输出11行。
 - 第2项新增 `tests/test_parkour_boundaries.py` **6/6**（内部0.789s/进程1.908s；合并test_parkour*.py 13/13）：750重力平地同高跳逐tick解析z/vz差<1e-7、第27步峰值77.0625、第55步首接地z0vz0事件("jump")@1/("land")@55、air_jump=True grace=0，LEGACY第51步落地；宽限期首离地grace12，延迟0/11步按跳("jump")且air_jump保持True/grace0、grace逐tick11→1，延迟12步("air_jump")/air_jump=False/grace0，两分支vz终值327.5，LEGACY离边grace0直接air_jump、地面跳grace0；PUBLIC/LEGACY两个Arena交错60tick逐步与独立参考全等、落地55 vs 51、第5tick空中横速PUBLIC>LEGACY、重置互不影响，Parkour两配置实例交错12次ticks=2与隔离参考全等；rooftops±1几何y镜像、目标x/z同y反号、landings同，yaw0首转向键反号、终点镜像差约1e-13、ticks/入点/事件/奖励一致；两侧初始角-90…90每15度共26次全测：**26/26 finish/5点/3跳/3落，无失败位置**，ticks ±90=496/±75=490/±60=493/±45=490/±30,±15,0=487，镜像对(-1,yaw)vs(1,-yaw)最大位置差2.27e-13(<1e-6)、摘要奖励全等、首个差异无；单次ticks=60 tick得("jump","land")与60次单步重放一致，两侧guide ticks=3整路与同键逐tick重放状态全等、事件均["jump","land"]×3、5入点计分、奖励一致。
-- 报告049已生成；状态done。推送核实后按D-022仅尝试一次提醒，不新增轮询/后台任务。R-004-61原74复盘未完成，两项holds保留。
+- 报告049已推送 `2394523`（本地/远端一致）；状态done。已按D-022向唯一Codex会话发送一次ASCII完成提醒并登记 delivered（2026-12-18 00:28:52 本地）；未新增轮询/后台任务。R-004-61原74复盘未完成，两项holds保留。
 
 ## 最新交接（2026-12-18，新会话先读：R-004-74 指令 88 完成）
 
