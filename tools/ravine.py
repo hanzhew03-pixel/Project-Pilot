@@ -93,7 +93,7 @@ class PacedParkour(Parkour):
     def step(self, keys, ticks=3):
         if type(ticks) is not int or not 1 <= ticks <= HZ:
             raise ValueError("ticks")
-        events, reward = [], 0.
+        events, reward, bonus = [], 0., 0.
         for step in range(1, ticks+1):
             prev = self.env.state
             _, r, _, info = super().step(keys, 1)
@@ -111,11 +111,15 @@ class PacedParkour(Parkour):
             if failure and state.end not in ("fall", "timeout"):
                 self.env.state = replace(state, end=failure, entries=prev.entries,
                                          progress=prev.progress)
+                reward -= info["speed_bonus"]
                 reward -= len(state.entries) - len(prev.entries) + 1 + (LIMIT-state.tick)/LIMIT
+            else:
+                bonus += info["speed_bonus"]
             if self.env.state.end:
                 break
         return self.observe(), reward, bool(self.env.state.end), dict(
-            ticks=step, events=tuple(events), end=self.env.state.end, errors=self.pace.errors)
+            ticks=step, events=tuple(events), end=self.env.state.end,
+            errors=self.pace.errors, speed_bonus=bonus)
 
 
 class Ravine(PacedParkour):

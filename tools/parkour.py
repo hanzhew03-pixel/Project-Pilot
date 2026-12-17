@@ -1,9 +1,9 @@
 """无渲染跑酷。动作仅作用于模拟器，基线只读取与策略相同的观测。"""
 from dataclasses import dataclass
 import json
-from math import atan2, cos, degrees, hypot, isfinite, radians, sin
+from math import atan2, cos, degrees, dist, hypot, isfinite, radians, sin
 
-from tools.pilot_sim import Action, Course, HZ, _blocked, _hit
+from tools.pilot_sim import Action, Course, HZ, RUN_SPEED, _blocked, _hit
 from tools.urban_arena import Arena, LIMIT, PUBLIC, Trial
 
 
@@ -59,6 +59,38 @@ def _ray(origin, direction, boxes, length=256.):
                 if (hit := _hit(origin, delta, lo, hi)) is not None), default=length)
 
 
+class SpeedBonus:
+    """Only new horizontal progress toward the active gate can earn credit."""
+    CAP = .4
+    FULL_SPEED = 320.
+
+    def __init__(self, trial):
+        self.targets = trial.targets
+        self.begin(trial.course.spawn, 0)
+
+    def begin(self, pos, index):
+        self.target = self.targets[index][1][:2]
+        self.span = self.best = dist(pos[:2], self.target)
+        self.pending = 0.
+
+    def advance(self, before, after):
+        remaining = dist(after.pos[:2], self.target)
+        gain = max(0., self.best - remaining)
+        self.best = min(self.best, remaining)
+        # Credit only the new portion of this step, even after backtracking.
+        closing = (dist(before.pos[:2], self.target) - remaining) * HZ
+        speed = min(closing, after.speed)
+        if gain and speed > RUN_SPEED + 1e-6:
+            weight = min(1., (speed - RUN_SPEED) / (self.FULL_SPEED - RUN_SPEED))
+            self.pending += gain * weight
+        if len(after.entries) == len(before.entries):
+            return 0.
+        bonus = self.CAP / len(self.targets) * min(1., self.pending / max(self.span, 1.))
+        if not after.end:
+            self.begin(after.pos, len(after.entries))
+        return bonus
+
+
 class Parkour:
     """60 Hz 物理，动作是相对转速和按键。step 返回观测、奖励、结束标志和诊断。"""
     def __init__(self, side=1, *, physics=PUBLIC, trial=None):
@@ -70,6 +102,7 @@ class Parkour:
             raise ValueError("初始角度无效")
         self.yaw, self.pitch = (yaw + 180) % 360 - 180, 0.
         self.env.reset()
+        self.speed_bonus = SpeedBonus(self.env.trial)
         return self.observe()
 
     def observe(self):
@@ -106,20 +139,23 @@ class Parkour:
         if start.end:
             raise RuntimeError("请先 reset")
         events = []
+        bonus = 0.
         for _ in range(ticks):
+            before = self.env.state
             self.yaw = (self.yaw + keys.yaw * 360/HZ + 180) % 360 - 180
             self.pitch = min(85., max(-85., self.pitch + keys.pitch * 240/HZ))
             s = self.env.step(Action(keys.w - keys.s, keys.d - keys.a,
                                      self.yaw, keys.jump, keys.duck))
+            bonus += self.speed_bonus.advance(before, s)
             events.extend(s.events)
             if s.end:
                 break
         # 只奖励新到达的有序目标。回合结束按原有裁判结果评估。
-        reward = len(s.entries) - len(start.entries) - (s.tick - start.tick) / LIMIT
+        reward = bonus + len(s.entries) - len(start.entries) - (s.tick - start.tick) / LIMIT
         if s.end in ("fall", "timeout"):
             reward -= 1. + (LIMIT - s.tick) / LIMIT
         return self.observe(), reward, bool(s.end), dict(events=tuple(events), end=s.end,
-                                                         ticks=s.tick-start.tick)
+                                                         ticks=s.tick-start.tick, speed_bonus=bonus)
 
 
 def guide(obs):
