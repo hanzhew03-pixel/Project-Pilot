@@ -113,6 +113,8 @@ def _extract(lines, expected_batch):
             if (not _nonempty_text(obj["run_id"]) or obj["source"] != "server"
                     or obj["map"] != "mp_angel_city"):
                 _fail(line_count, "批次起始内容无效")
+            if expected_batch.startswith("m2b_") and obj["run_id"] != "m2r_" + expected_batch[4:]:
+                _fail(line_count, "运行标识与独立批次不匹配")
             started = True
             run_id = obj["run_id"]
             continue

@@ -65,7 +65,7 @@
 - [x] P2-SIM-01 原创无渲染试验场、多路动作、并行脚本和归档误差工具（D-030，报告 040）。
 - [x] P2-SIM-02 Windows 脚本与归档单步误差复核、公开参数调查（报告 041）。
 - [x] P2-SIM-03 同起点腾空误差复核（报告 042），不据此选定默认重力。
-- [~] P2-OBS-02 采集草稿与离线提取见 043。Codex 修复换段校验，R-004-70 指令 83 已派发，继续修正批次新鲜度、回调生命周期、结束边界及未验证视角。
+- [~] P2-OBS-02 报告 044 离线复核完成。R-004-71 指令 84 已派发，核对连续滑铲跳信号覆盖与端到端合成时序。
 - [ ] P2-01 编写最小 Squirrel 状态采集模组（只读，不修改游戏逻辑）。
 - [ ] P2-02 验证 `GetOrigin`、`GetVelocity`、`GetAngles`、`EyePosition`、`GetViewVector`。
 - [ ] P2-03 验证 `IsOnGround`、`IsCrouched`、`IsCrouching`、`IsWallRunning` 的 VM 上下文与返回值。
@@ -97,6 +97,7 @@
 - [ ] P4-03 跳跃/二段跳/落地课程。
 - [ ] P4-04 滑铲与连续跳跃保速课程，按 D-026 和 docs/SPEED_RETENTION.md 验收。
   - [x] 离线实现高速持续按蹲候选筛查，独立统计仅有蹲姿的弱线索，尚未实测。
+  - [x] 新增连续滑铲跳输入候选、完整环节及最长连跳离线统计，尚未实测。
   - [ ] 04a 校准实际滑铲、落地、地面起跳及空中二段跳事件与输入时间。
   - [ ] 04b 单次滑铲跳，学习入铲、起跳和落地时机。
   - [ ] 04c 兔子跳，直线连续衔接 3 次再到 5 次，加入滑铲续跳和空中转向。
@@ -145,7 +146,7 @@
 - [!] Windows 10 22H2 已结束支持（本地使用风险）。
 - [!] 16 GB 内存对多客户端/训练并发偏紧。
 
-## 当前下一步（R-004-70 指令 83 完成；R-004-69 指令 82 完成；R-004-68 指令 81 完成；R-004-67 指令 80 完成；R-004-66 指令 79 已完成；R-004-65 指令 78 已完成；R-004-64 指令 77 已完成；R-004-63 指令 76 已完成；R-004-62 指令 75 已完成；R-004-61 原 74 复盘未完成；R-004-60 blocked，2026-12-17 更新）
+## 当前下一步（R-004-71 指令 84 已派发；R-004-70 指令 83 完成；R-004-69 指令 82 完成；R-004-68 指令 81 完成；R-004-67 指令 80 完成；R-004-66 指令 79 已完成；R-004-65 指令 78 已完成；R-004-64 指令 77 已完成；R-004-63 指令 76 已完成；R-004-62 指令 75 已完成；R-004-61 原 74 复盘未完成；R-004-60 blocked，2026-12-17 更新）
 
 0. **R-004-70 指令 83 已完成（报告 044，真实 Python 测试+草稿静态，非游戏实测）**：草稿改一次性 token 占位符并绑定 `m2b_/m2r_<token>`，`PP_MV2_TokenIsValid`+`file.used` 单副本一次启动；新增 `tools/build_motion_v2_draft.py`（CSPRNG、固定忽略暂存 `.txt`+独立 `expected.json`、不生成可加载目录、`.issued` 拒复用/不覆盖/拒占位符与路径转义、预期不从日志反取）；逐项跟踪 `callbackOwner`+6 `*Hooked`，逐项 Remove 成功才清布尔、失败不假定成功（EndRun 降 event_loss、启动前清理失败拒绝启动不重挂），`EventAllowed` 安全失效；停止/timeout 精确时刻仅在 stopAt>lastSample 且玩家有效存活有未结事件时唯一末帧、无未结不补零事件帧，respawn/map_changed/player_changed(含死亡失效)/event_overflow 不补帧、有未结 event_loss；rollover 共边界时刻事件只计旧段一次；队列32溢出 event_overflow；yaw/pitch 固定 null 无 EyeAngles/无限归一循环，jump_down/jump_press 仅输入命令，crouch_down/sliding null 无滑铲通道，crouched 仅 slide_hints.pose_only。真实 Python：`test_motion.py` 11/11、`test_motion_v2_extract.py` 12/12、新增 `test_motion_v2_draft.py` 10/10（生成器/复用/两次模拟冷启动拒旧批/停止同帧事件/rollover/失效玩家/失败原因/角度 null/长行截断脱敏）、合并 33/33（0.084s）；草稿仅静态文本断言未编译/加载/无真实运行证据；未操作游戏/部署/系统，未重放 A/B；两项 holds 保留。
 1. **R-004-69 指令 82 已完成（报告 043，仅静态/合成）**：新增 `northstar/drafts/motion_v2_0.1.0/{mod.json.txt,pp_motion_v2.gnut.txt}` 只读服务器草稿（不加载/不部署/不自动启动，`PP_MOTION_V2` 前缀、`m2b_*` 批次、`m2r_*` run/段标识、批/段首尾 count/last_seq，手动 start/stop）；服务器 `EyeAngles()` yaw/pitch（pitch 越界 null）、`IsCrouched()`、`IsInputCommandHeld(IN_JUMP)`、JUMP/DOUBLE_JUMP/TOUCH_GROUND/BEGIN_WALLRUN/END_WALLRUN 独立回调、`AddButtonPressedPlayerInputCallback(IN_JUMP)` 独立 jump_press；无依据的 `crouch_down`/`sliding` 留 null，不声明 slide_start/slide_end，不猜 API/不用速度推定；注册失败不声明通道、溢出 event_overflow、无自动重启；新增 `tools/extract_motion.py`（校验预期批次/段界/seq/计数/混段/截断，复用 check_motion，错误与摘要脱敏）与 `tests/test_motion_v2_extract.py`；`test_motion.py` 6/6、自有 8/8、合并 14/14 通过（0.015s 测试耗时）；仅静态与合成通过，未编译/未加载/无真实运行证据；未部署/未触碰游戏/安装/现有模组/系统，未采集/控制/训练，未重放 A/B；两项 holds 保留。

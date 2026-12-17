@@ -5,6 +5,7 @@ from math import fsum, hypot, isfinite
 import sys
 
 from tools.check_observations import FIELDS, number, parse, unique, validated_span
+from tools.slide_jump import SlideJumpHints
 
 COMMON = FIELDS - {"version", "jump_pressed"}
 ANGLES = {"yaw_deg": 180, "pitch_deg": 90}
@@ -141,9 +142,11 @@ def check_motion(lines):
     missing = Counter()
     turns = []
     hints = _SlideHints()
+    jumps = SlideJumpHints(RUN_REFERENCE)
     for row in iter_motion(lines):
         samples += 1
         hints.add(prev, row)
+        jumps.add(prev, row)
         counts.update(e["kind"] for e in row["events"])
         missing.update(k for k in (*ANGLES, *STATES) if row[k] is None)
         if prev is not None:
@@ -158,6 +161,7 @@ def check_motion(lines):
     return {
         "samples": samples,
         "slide_hints": hints.summary(),
+        "slide_jump_hints": jumps.summary(),
         "missing": {k: missing[k] for k in sorted(STATES | ANGLES.keys())},
         "events": {k: counts[k] if k in prev["channels"] else None for k in sorted(CHANNELS)},
         "pairs": {k: pairs[k] for k in ("gap", "ground_wall_or_unknown", "slide", "event",

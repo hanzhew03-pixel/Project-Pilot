@@ -194,6 +194,11 @@ class MotionV2DraftTests(unittest.TestCase):
         raw_b = simple_raw(second["batch"], second["run_id"])
         self.assertEqual(len(extract_motion(raw_b, expected_b["batch"])), 1)
 
+    def test_same_batch_wrong_run_rejected(self):
+        raw = simple_raw("m2b_" + TOKEN_A, "m2r_" + TOKEN_B)
+        with self.assertRaisesRegex(ValueError, "运行标识与独立批次不匹配"):
+            extract_motion(raw, "m2b_" + TOKEN_A)
+
     def test_stop_event_same_tick_once_and_no_extra_zero_frame(self):
         raw = simple_raw(
             "m2b_" + TOKEN_A, "m2r_" + TOKEN_A, channels=("jump_press",),
