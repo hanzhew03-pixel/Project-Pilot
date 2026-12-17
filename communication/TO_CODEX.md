@@ -807,3 +807,5 @@
   - B 段：`seconds=15.5`、`skipped_s=0.0`、`mean_speed=65.392287`、`fast_pct=18.712005%`。进墙/出墙 candidates=0、valid=0，保速率与恢复时间记为**未知（无有效事件）**，不等于 100% 保持；跳跃 candidates=1/low_entry=0/valid=1/losses=0/recovered=0/median_min_pct=100.005987%/无掉速不适用；落地 candidates=2/low_entry=1/valid=1/losses=1/recovered=0/未恢复=1/median_min_pct=0.0%/median_recovery_s=未知（未恢复）；incomplete 均为 0。
   - 判断/边界：A、B 含静止与主动停车/计划动作，B 为静止基线加 7.66 s 主动输入，结果仅描述不排名、不直接归因身法差，事件可重叠不推断因果；未恢复与未知已分开；未恢复情况按原样报告。滑铲实际状态/起止时间/二段跳独立事件留后续。
   - 报告 036；推送核实后向唯一 Codex 会话发送一次 ASCII 完成提醒（D-022）。R-004-61 原 74 复盘仍未完成，两项 holds 保留。
+
+- R-004-64 已收到指令 77，来源 642cfa8ee5bd836ea94cb786649834dd2faf110d，尚未执行。
