@@ -8,6 +8,8 @@
 
 ## 当前状态
 
+> 阶段收尾见 [SESSION_HANDOFF.md](SESSION_HANDOFF.md)。先完成 90，再按用户直接授权执行 communication/BASELINE_CLOSE.md。仅 GitHub 回报，暂停网页催审。两项暂停保留。
+
 > D-041 固定地图专项优先，见 TASKS.md。指令 90 继续，实机暂停不变。
 
 > 2026-12-18 D-040 Parkour 及子类增加 speed_bonus。仅改变环境奖励，BC1–3 仍为模仿学习权重。注意旧 hops 脚本使用 LEGACY，不能直接移植到 PUBLIC。90 和实机暂停不变。
