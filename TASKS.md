@@ -148,7 +148,11 @@
 - [!] Windows 10 22H2 已结束支持（本地使用风险）。
 - [!] 16 GB 内存对多客户端/训练并发偏紧。
 
-## 当前下一步（R-004-71 指令 84 完成；R-004-70 指令 83 完成；R-004-69 指令 82 完成；R-004-68 指令 81 完成；R-004-67 指令 80 完成；R-004-66 指令 79 已完成；R-004-65 指令 78 已完成；R-004-64 指令 77 已完成；R-004-63 指令 76 已完成；R-004-62 指令 75 已完成；R-004-61 原 74 复盘未完成；R-004-60 blocked，2026-12-17 更新）
+## 当前下一步（R-004-71 指令 85 已派发；R-004-70 指令 83 完成；R-004-69 指令 82 完成；R-004-68 指令 81 完成；R-004-67 指令 80 完成；R-004-66 指令 79 已完成；R-004-65 指令 78 已完成；R-004-64 指令 77 已完成；R-004-63 指令 76 已完成；R-004-62 指令 75 已完成；R-004-61 原 74 复盘未完成；R-004-60 blocked，2026-12-17 更新）
+
+- [x] P2-SIM-02 D-034 原创立体街区、墙跑蹬跳、二段跳、滑铲跳、随机外环与脚本对照。
+- [~] P2-SIM-03 首要任务，按指令 85 核验 Windows 离线回归与碰撞边界，保留 84 的已领工作。
+- [ ] P2-SIM-04 按运动类型量化与可信实测轨迹的偏差，缺证据的参数保持假设。实机暂停不变。
 
 0. **R-004-71 指令 84 已完成（报告 045，真实 Python 整链+草稿静态）**：公开脚本核对：`_codecallbacks_player_input.gnut:288-305/317-344/467-485` 证明正 forward 轴=forward/负=back，物理键/死区未验证；无轴释放回调助手（299-402 仅按下），无依据独立观测物理松前进；`IN_DUCK`/`IN_DUCKTOGGLE` 仅 `_at_turrets.gnut:94-106,123-124` 取消键列表/按下回调，无 `IsInputCommandHeld(IN_DUCK)`/按住切换依据，crouch_down=null、crouched 仅姿势弱线索；jump_down/press 均输入命令非物理键，JUMP/DOUBLE_JUMP/TOUCH_GROUND/墙跑回调证据保持；无滑铲通道/sliding 不写回；未改 check_motion/slide_jump/extract_motion 阈值。新增 `tests/test_motion_v2_slide_jump_chain.py` 9/9 真实 Python 封套→extract_motion→check_motion 整链覆盖直线三连/五连、先松前进后按蹲、跨采样帧落地/按跳、没见松前进、仅姿势、二段跳/松蹲/缺口/换段中断，按 approaches/timed_presses/takeoffs/completed/longest/after_axis 核对，摘要脱敏且 sliding 原值保留，未发现判据差异（松蹲 approaches=1 记录现有行为未改判据）。草稿新增 `PP_MV2_PlayerIsCurrent` 并在 FinalizeStopAt 补帧前同步确认地图/唯一玩家/绑定实体有效存活，失效不补帧、待发事件不静默丢弃（仅静态检查）。测试合并 `test_motion*.py` 51/51 通过；未编译加载/无真实运行证据；未操作游戏/部署/系统，未重放 A/B；两项 holds 保留。
 1. **R-004-70 指令 83 已完成（报告 044，真实 Python 测试+草稿静态，非游戏实测）**：草稿改一次性 token 占位符并绑定 `m2b_/m2r_<token>`，`PP_MV2_TokenIsValid`+`file.used` 单副本一次启动；新增 `tools/build_motion_v2_draft.py`（CSPRNG、固定忽略暂存 `.txt`+独立 `expected.json`、不生成可加载目录、`.issued` 拒复用/不覆盖/拒占位符与路径转义、预期不从日志反取）；逐项跟踪 `callbackOwner`+6 `*Hooked`，逐项 Remove 成功才清布尔、失败不假定成功（EndRun 降 event_loss、启动前清理失败拒绝启动不重挂），`EventAllowed` 安全失效；停止/timeout 精确时刻仅在 stopAt>lastSample 且玩家有效存活有未结事件时唯一末帧、无未结不补零事件帧，respawn/map_changed/player_changed(含死亡失效)/event_overflow 不补帧、有未结 event_loss；rollover 共边界时刻事件只计旧段一次；队列32溢出 event_overflow；yaw/pitch 固定 null 无 EyeAngles/无限归一循环，jump_down/jump_press 仅输入命令，crouch_down/sliding null 无滑铲通道，crouched 仅 slide_hints.pose_only。真实 Python：`test_motion.py` 11/11、`test_motion_v2_extract.py` 12/12、新增 `test_motion_v2_draft.py` 10/10（生成器/复用/两次模拟冷启动拒旧批/停止同帧事件/rollover/失效玩家/失败原因/角度 null/长行截断脱敏）、合并 33/33（0.084s）；草稿仅静态文本断言未编译/加载/无真实运行证据；未操作游戏/部署/系统，未重放 A/B；两项 holds 保留。

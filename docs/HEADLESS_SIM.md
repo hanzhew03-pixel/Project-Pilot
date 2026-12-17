@@ -57,3 +57,27 @@ states = batch.step([Action(1), Action(1, jump=True), Action(1, yaw_deg=30)], ti
 - high_entry 仅按起点速率 ≥260 分组，报告窗口数、终点仍 ≥260 的数量、每窗终点/起点速率比的均值。首尾都快不能证明全程保速。无样本时报零计数和 null 指标。这项诊断不测试落地、墙跑或滑铲。
 
 2026-12-17 核对 [NorthstarMods 落点辅助函数](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut#L1552-L1578)、[私服空中加速度选项](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.Custom/mod/scripts/vscripts/sh_custom_air_accel.gnut#L6-L30) 和 [默认时间步](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.CustomServers/mod/cfg/autoexec_ns_server.cfg#L19-L22)。公开快照可佐证报告 041 中的脚本含义，不证明本机运行时取值。
+
+## D-034 首要开发项 · 原创街区
+
+2026-12-17。旧 Lane 和 sim_probe 保留作回归对照。新增 tools/urban_arena.py 与 tools/urban_probe.py。用原创布局研究天使城这类城市地图上的移动需求。未使用游戏资产、真实坐标或源码，未校准实机物理。
+
+```text
+python -B -m unittest discover -s tests -p "test_urban_arena.py" -v
+python -B -m tools.urban_probe
+```
+
+```python
+from tools.pilot_sim import Action
+from tools.urban_arena import ArenaBatch, UNDERPASS, ROOFS, WALL, BOULEVARD, circuits
+
+batch = ArenaBatch([UNDERPASS, ROOFS, WALL, BOULEVARD, circuits(17, 5)[0]])
+states = batch.step([Action(1)] * 5, ticks=6)
+```
+
+- 每路状态和时钟独立。每步 1/60 秒，动作可保持多步，脚本使用逐帧动作。事件只属于当前帧，逐帧诊断应使用 ticks=1。结束后传 None 或重置。每路 .target 给出下一个目标中心，.result() 对未完成回合按中断结算，不改变状态。
+- 13 个碰撞盒组成街区，含街面、低棚、路障、连桥、错层屋顶、长墙和外环。Trial 可接收自建 Course 和四或五个有序的 (名称, 脚底坐标) 目标。仅首次进入当前三维球形目标区有效，半径 28。landings 内的目标还需着地。越过旧 finish_x 无效。限时 45 秒，坠落、中断和超时均按全额耗时。外环只抽样无障碍直连边，按 D-033 混合长短段。其他路线需另验可达性。
+- 平地跑速 260，空中沿输入方向加速，投影上限随幅度缩放。跳跃取上升沿，每次离地允许一次空中追加跳跃。触地按蹲且水平速度至少 265 进入滑行，低于 165 退出，每秒减速 45。滑行时松前进、保持蹲、触地后重新按跳可连续起跳。没有按键奖励或人工保速奖励。
+- 空中贴墙且沿墙输入、切向速度至少 180 可进入墙跑，重力乘 0.2，最多 54 帧，可蹬墙脱离。离开后不能立即重用最后一个墙面，接触不同墙面或着地后可再用。水平限速 430。以上数值均为工程假设。未模拟斜坡、攀爬、视角惯性、墙面材质、网络和输入延迟。
+- probe 给出到点时刻、动作计数、水平均速、峰值、末速、超过模拟跑速时间占比和最长连续秒数。速度只用于诊断。straight 应在低棚处超时，underpass 应蹲过低棚再跳过路障，roofs 连跨三个缺口，wall 蹬离后落地，hops 先空中转向加速再连续滑铲跳。circuit 用种子 17 跑同点换序。脚本读环境真值，不代表模型成绩。
+- 下一步用独立证据按自由飞行、起跳、横向空中加速、滑行、墙跑分项核对轨迹、碰撞时刻和速度变化。没有可信输入与接触标注的段只报偏差，不能据此拟合。后续如用户提供可用几何，单独验证坐标轴、尺度、落点及可达性。当前不接入实机或训练。
