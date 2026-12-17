@@ -21,6 +21,13 @@
 - **本地项目根目录**：当前工作目录（Project Pilot）
 - **同步状态**：已同步远端基线 `4f7c32b`（R-004-61 指令 74 派发）并追加本次移交文档提交；当前 HEAD/远端 HEAD 见 `git log -1` 与 `git ls-remote origin refs/heads/main`。GitHub 偶发连接重置，失败时重试。
 
+## 最新交接（2026-12-17，新会话先读：R-004-67 指令 80 完成）
+
+- R-004-67 指令 80 已完成（报告 041）：仅普通权限离线计算与只读元数据/公开脚本核对，未启动/操作游戏或专服/采集/控制/宏/训练，未改安装/系统/驱动/防火墙，未复制导出资产、未解包/反编译、未读私人配置；两项 holds 保留，原游戏进程与部署未触碰。
+- 第1项：`test_pilot_sim.py` 16/16 通过；workers1 60轮：180局/56040步/wall_s=0.719931/77840.739 ticks/s/1297.346 sim s/s（外部1.878s）；workers2 60轮：180局/56040步/wall_s=0.649123/86331.906 ticks/s/1438.865 sim s/s（外部0.847s）；profiles/digest完全一致（run timeout/360/6.0/progress208；jump timeout/360/6.0/progress518；jump_duck finish/214/3.566667/progress900），不外推训练速度。A/B SHA复核一致；trace A pairs267/eligible102/38.2022%/skips ground_wall164+jump1；MAE z1.976875 vs const3.521936（少43.87%）、vz39.086901 vs66.167611（少40.93%）、speed12.987982；trace B pairs155/eligible22/14.1935%/skips ground_wall133；MAE z1.436325 vs3.035186（少52.68%）、vz20.129418 vs59.871018（少66.38%）、speed4.121372。
+- 第2项：天使城30文件/550,914,942字节（约525.39MiB）元数据（`.stbsp`、11 `.rpak`+loadscreen、10 `.vpk`、`.ain`/4 `.nm`、2脚本）仅列名/格式/大小，未读资产内容，内部几何/碰撞精度未知；可读公开脚本核实：`_utility_shared.nut:1565`辅助函数局部 `sv_gravity=750.0`（向下、仅落地路径辅助，非引擎默认）、`_script_movers.gnut:26` FAN_PUSH_ANTI_GRAVITY=1000 units/sec²（风扇向上）、`sh_custom_air_accel.gnut:6` custom_air_accel_pilot 默认500（注释 default airaccel，单位未注明）覆盖 airAcceleration、Infected 模式2500、风道 airSpeed=150/airAcceleration=650、`sh_custom_pilot_collision.gnut` no_pilot_collision默认0/仅CollisionGroup、`autoexec_ns_server.cfg` tickinterval=0.016666667/updaterate20。未找到：起跳/二段跳数值、friction命中0、玩家碰撞体尺寸/站蹲高、墙跑/滑铲物理数值；默认 player settings 为未验证运行时值；HEADLESS_SIM 12/64/36 是合成参数非游戏默认。
+- 状态：R-004-67 checkpoint 1、state done，received 80，报告 041 待提交/推送；`holds=["R-004-40","R-004-60"]` 保留；R-004-61 原 74 复盘仍未完成。
+
 ## 最新交接（2026-12-17，新会话先读：R-004-66 指令 79 完成）
 
 - R-004-66 指令 79 已完成（独立离线任务，报告 039）：新增 `tools/speed_trend_by_speed.py` 与 `tests/test_speed_trend_by_speed.py`（4/4；与 `tests.test_speed_trend` 合计 9/9 通过）；复用 `samples`/`fit`/`logits` 重算 038 两个加权模型逐窗预测，按当前速度 v=x[1]×REF 分组（static≤1、low1–208、transition208–260、high≥260，边界 1e-9 吸附，不用未来速度）；分组矩阵求和精确复现 038（sum_matches_total=True）；两方向耗时约 0.240/1.169 s（<60s）；未改核心/模型/标签/阈值/轮数，未保存替代模型；未启动游戏/专服/采集/控制/宏/改部署/系统/驱动/防火墙。
