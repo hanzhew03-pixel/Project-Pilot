@@ -25,7 +25,7 @@ def examples(rows):
     return pairs
 
 
-def train(lines, emit):
+def speed_rows(lines):
     rows = []
     for row in iter_validated(lines):
         if len(rows) >= 20000:
@@ -36,6 +36,11 @@ def train(lines, emit):
         if not math.isfinite(speed):
             raise ValueError("nonfinite")
         rows.append((validated_span(first, row) if rows else 0., speed))
+    return rows
+
+
+def train(lines, emit):
+    rows = speed_rows(lines)
     cut = len(rows)*4//5
     fit, hold = examples(rows[:cut]), examples(rows[cut:])
     if len(fit) < 80 or len(hold) < 20:

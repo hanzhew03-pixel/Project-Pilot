@@ -29,3 +29,25 @@ class SpeedTests(unittest.TestCase):
                       list(fixture())+["{}"]):
             with self.assertRaises(ValueError):
                 train(lines, self.fail)
+
+class FrozenSpeedTests(unittest.TestCase):
+    def test_frozen_scale_and_weights(self):
+        from tools.score_speed import score
+        model = train(fixture(), lambda _: None)
+        snapshot = json.dumps(model)
+        result = score(model, list(fixture())[0:156])
+        self.assertEqual(result["pairs"], 150)
+        self.assertEqual(json.dumps(model), snapshot)
+        model["weights"] = [0., 0., 0.]
+        self.assertEqual(score(model, fixture())["gain_pct"], 0.)
+
+    def test_bad_input(self):
+        from tools.score_speed import score
+        model = train(fixture(), lambda _: None)
+        for bad in (dict(model, scale=[1,0,1]), dict(model, weights=[1]),
+                    dict(model, weights=[1,2,float("nan")]), {}):
+            with self.assertRaises(ValueError):
+                score(bad, fixture())
+        for lines in [fixture(False), [], list(fixture()) + ["{}"]]:
+            with self.assertRaises(ValueError):
+                score(model, lines)
