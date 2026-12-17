@@ -47,6 +47,12 @@
 - **本地项目根目录**：当前工作目录（Project Pilot）
 - **同步状态**：已同步远端基线 `4f7c32b`（R-004-61 指令 74 派发）并追加本次移交文档提交；当前 HEAD/远端 HEAD 见 `git log -1` 与 `git ls-remote origin refs/heads/main`。GitHub 偶发连接重置，失败时重试。
 
+## 最新交接（2026-12-18，新会话先读：R-004-76 指令 90 与 BASELINE_CLOSE 均完成，报告 050/051，state done）
+
+- R-004-76 状态 done（checkpoint 2，received 90），两项 holds 保留；报告 050（指令90）与 051（BASELINE_CLOSE）已生成。按用户直接指示两批均不发送 Codex 提醒；未新增轮询/后台。阶段收尾只留 GitHub 回报，等待用户手动复核。
+- 051 实际执行（Windows Python3.11.9 + NumPy2.4.6，CPU单进程，OPENBLAS/MKL/OMP_NUM_THREADS=1）：锁定基线 956c676，当前 1bb086f 相对 956c676 的 tools/tests 仅新增 tools/parkour_sensitivity.py；仓库外空目录保存本地权重（不提交）。`tests.test_speed_bonus tests.test_ravine` **12/12**；BC1训练样本2306/参数3176 损失 0.0942298084759823/0.045773834239890156/0.021582841719098612，dev 4/4 ticks496，bc1.npz 26882字节 SHA256 447ba828...52750da；BC1 evaluate guide 24/24 ticks487–496、student 24/24 ticks493–499、stress 6组18/18=108/108。BC2训练样本22785 损失 0.018756487211358436/0.0057970385949522064/0.01737414276115631，bc2.npz SHA256 5cf58cbd...509a4；blind paced 12/12 finish gates12 errors0 ticks1873–1905 均值31.554s。BC3训练样本7456 损失 0.1948006316714023/0.06543860818168756/0.03197813397714379，bc3.npz 28418字节 SHA256 535620cf...594ef4；两次评估 side -1/1 均 finish 链(2,3,4) 1241tick errors0，extension -30/0/60各8/8 clean（24/24）。本机权重哈希与交接表云端 BC1/BC3 哈希不同，原因未排查，如实记录。
+- 首次异常（保留在报告051）：首次 BC1 训练 1200 步损失正常但本地路径登记文件 ASCII 保存使临时路径含`?`，保存时 OSError Errno22 退出1（1.307s）未生成权重；修正本地路径传递（未改锁定代码/逻辑/超参/种子/评估口径）后重跑同一 BC1 命令一次，三步损失一致，得到 bc1。其余命令一次成功。详情见 reports/051_baseline_close.md。
+
 ## 最新交接（2026-12-18，新会话先读：R-004-76 指令 90 完成，报告 050）
 
 - R-004-76 指令 90 已完成（报告 050，checkpoint 1 active，保留两项holds）：Windows Python 3.11.9 标准库单进程离线，每条命令<60秒；未调参、未改控制器/核心/既有测试，未启动游戏/专服/控制/宏/采集/训练，未动系统/网络/部署/真实归档；未新增轮询/后台；按用户直接指示本批不提醒 Codex。
