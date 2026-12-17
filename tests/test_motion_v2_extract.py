@@ -135,12 +135,12 @@ class MotionExtractTests(unittest.TestCase):
 
     def test_cross_segment_events_and_ids_do_not_bleed(self):
         raw = make_raw([
-            dict(session="sess-1", segment=1, channels=["jump", "double_jump"],
+            dict(session="sess-1", segment=1, channels=["jump", "double_jump"], reason="rollover",
                  rows=[dict(time_s=0.0),
                        dict(time_s=0.1, events=[event(0, "jump", 0.05)])]),
             dict(session="sess-2", segment=2, channels=["wall_start", "wall_end"],
-                 rows=[dict(time_s=10.0),
-                       dict(time_s=10.1, events=[event(0, "wall_start", 10.05)])]),
+                 rows=[dict(time_s=0.1),
+                       dict(time_s=0.2, events=[event(0, "wall_start", 0.15)])]),
         ])
         segments = extract_motion(raw, "bat-1")
         self.assertEqual(len(segments), 2)
@@ -161,6 +161,47 @@ class MotionExtractTests(unittest.TestCase):
         dumped = json.dumps(report)
         for hidden in ("bat-1", "run-1", "sess-1", "sess-2"):
             self.assertNotIn(hidden, dumped)
+
+    def test_prefixed_lines_and_truncated_marker(self):
+        raw = ["server log"] + ["[time] " + line for line in make_raw(ONE_SEGMENT)]
+        self.assertEqual(summarize_motion(raw, "bat-1")["segments"], 1)
+        for partial in ("PP_MOTION_V2", "[time] PP_MOTION_V2\t{}"):
+            with self.assertRaises(ValueError):
+                extract_motion(raw + [partial], "bat-1")
+
+    def test_envelope_types_and_malformed_channels(self):
+        raw = make_raw(ONE_SEGMENT)
+        for index, patch in (
+            (2, {"segment": True}), (2, {"segment": 1.0}), (-2, {"segment": True}),
+            (-2, {"reason": []}), (-1, {"reason": {}}),
+            (2, {"row": base_row(0, channels=[{}])}),
+        ):
+            bad = raw.copy()
+            obj = json.loads(bad[index][len(RAW_PREFIX):])
+            bad[index] = RAW_PREFIX + json.dumps(obj | patch)
+            with self.subTest(index=index, patch=patch), self.assertRaises(ValueError):
+                extract_motion(bad, "bat-1")
+
+    def test_end_must_match_last_segment(self):
+        for reason in ("rollover", "respawn", "timeout"):
+            with self.subTest(reason=reason), self.assertRaises(ValueError):
+                extract_motion(make_raw([ONE_SEGMENT[0] | dict(reason=reason)]), "bat-1")
+        for reason in ("stop", "timeout", "respawn", "map_changed", "player_changed"):
+            raw = make_raw([ONE_SEGMENT[0] | dict(reason=reason)], batch_reason=reason)
+            self.assertEqual(len(extract_motion(raw, "bat-1")), 1)
+
+    def test_rollover_requires_fresh_session_and_same_boundary(self):
+        first = ONE_SEGMENT[0] | dict(reason="rollover")
+        second = dict(session="sess-2", segment=2, channels=["jump"],
+                      rows=[dict(time_s=.1), dict(time_s=.2)])
+        for left, right in (
+            (ONE_SEGMENT[0], second),
+            (first, second | dict(session="sess-1")),
+            (first, second | dict(rows=[dict(time_s=0), dict(time_s=.1)])),
+            (first, second | dict(rows=[dict(time_s=.2), dict(time_s=.3)])),
+        ):
+            with self.subTest(left=left, right=right), self.assertRaises(ValueError):
+                extract_motion(make_raw([left, right]), "bat-1")
 
     def test_batch_start_end_and_truncation_rejected(self):
         base = make_raw(ONE_SEGMENT)

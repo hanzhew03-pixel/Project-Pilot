@@ -38,6 +38,11 @@ def _parse(line_no, payload):
     kind = obj.get("kind")
     if not isinstance(kind, str) or kind not in KEYS or set(obj) != KEYS[kind]:
         _fail(line_no, "原始记录封套字段无效")
+    # Python 中 True == 1，段号必须在比较前严格检查类型。
+    if "segment" in obj and type(obj["segment"]) is not int:
+        _fail(line_no, "段号类型无效")
+    if "reason" in obj and not isinstance(obj["reason"], str):
+        _fail(line_no, "结束原因无效")
     return obj
 
 
@@ -61,9 +66,7 @@ def _validate_row(line_no, row, run_id, current):
         _fail(line_no, "混入其他运行、端或段")
     if type(row.get("seq")) is not int or row["seq"] != len(current["lines"]):
         _fail(line_no, "序号缺失、重复或乱序")
-    channels = row.get("channels")
-    if (not isinstance(channels, list) or len(channels) != len(set(channels))
-            or set(channels) != current["channels"]):
+    if _channel_set(row.get("channels"), line_no) != current["channels"]:
         _fail(line_no, "段内通道不一致")
     try:
         return json.dumps(row, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
@@ -80,6 +83,9 @@ def _extract(lines, expected_batch):
     run_id = None
     current = None
     segments = []
+    sessions = set()
+    last_reason = None
+    boundary = None
     line_count = 0
 
     for raw in lines:
@@ -87,12 +93,14 @@ def _extract(lines, expected_batch):
         if not isinstance(raw, str):
             _fail(line_count, "原始记录格式无效")
         text = raw.rstrip("\r\n")
-        pos = text.find(RAW_PREFIX_BODY + " ")
+        pos = text.find(RAW_PREFIX_BODY)
         if pos < 0:
             continue
+        if not text.startswith(RAW_PREFIX, pos):
+            _fail(line_count, "动作记录前缀残缺或分隔符无效")
         if ended:
             _fail(line_count, "批次结束后仍有记录")
-        payload = text[pos + len(RAW_PREFIX_BODY) + 1:]
+        payload = text[pos + len(RAW_PREFIX):]
         obj = _parse(line_count, payload)
         kind = obj["kind"]
 
@@ -117,10 +125,13 @@ def _extract(lines, expected_batch):
         if kind == "segment_start":
             if current is not None:
                 _fail(line_count, "前一段尚未结束")
-            if not _nonempty_text(obj["session"]) or type(obj["segment"]) is not int:
+            if segments and last_reason != "rollover":
+                _fail(line_count, "终止后不能开启新段")
+            if not _nonempty_text(obj["session"]) or obj["session"] in sessions:
                 _fail(line_count, "段起始内容无效")
             if obj["segment"] != len(segments) + 1:
                 _fail(line_count, "分段标识不连续")
+            sessions.add(obj["session"])
             channels = _channel_set(obj["channels"], line_count)
             current = {
                 "index": obj["segment"],
@@ -135,8 +146,13 @@ def _extract(lines, expected_batch):
                 _fail(line_count, "数据段尚未开始")
             if obj["session"] != current["session"] or obj["segment"] != current["index"]:
                 _fail(line_count, "混入其他运行、端或段")
-            current["lines"].append(
-                _validate_row(line_count, obj["row"], run_id, current))
+            row = obj["row"]
+            encoded = _validate_row(line_count, row, run_id, current)
+            # 采集端在同一 now 上先关闭旧段，再写新段的无事件首帧。
+            if not current["lines"] and segments and row.get("time_s") != boundary:
+                _fail(line_count, "换段时钟不连续")
+            current["lines"].append(encoded)
+            boundary = row.get("time_s")
 
         elif kind == "segment_end":
             if current is None:
@@ -156,6 +172,7 @@ def _extract(lines, expected_batch):
                 summary = check_motion(current["lines"])
             except ValueError:
                 _fail(line_count, "动作字段、批次或时序无效")
+            last_reason = reason
             segments.append({
                 "index": current["index"],
                 "lines": current["lines"],
@@ -175,6 +192,8 @@ def _extract(lines, expected_batch):
                 _fail(line_count, "批次数段计数不一致")
             if not segments:
                 _fail(line_count, "缺少数据段")
+            if reason != last_reason:
+                _fail(line_count, "批次与末段结束原因不一致")
             ended = True
 
     if not started:

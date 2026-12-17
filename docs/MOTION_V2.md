@@ -18,9 +18,17 @@ D-032。验证器为 `python -m tools.check_motion <本地 v2.jsonl>`，测试�
 
 - 共有字段沿用 [v1](OBSERVATIONS.md) 的含义和检查，version 固定为整数 2，去掉 jump_pressed。v2 与 v1 分开存放，不向控制工具传入 v2。seq 从 0 连续，所有时间使用同一端游戏秒，样本时间严格递增。
 - yaw_deg 为视角偏航，范围 ±180°，pitch_deg 为俯仰，范围 ±90°。来源、轴或方向未核实时写 null。jump_down、crouch_down 是采样时按键状态，crouched、sliding 是真实角色状态，独立取布尔或 null。不能用蹲键代替滑铲。
-- channels 是本段确实启用的事件源名称集合，不得重复。可选 jump_press（真实按键按下边沿）、jump（引擎跳跃回调）、double_jump、land、wall_start、wall_end、slide_start、slide_end。缺少可用事件源时不声明，汇总为 null。已声明但未发生才记 0。不得用状态差分或同一回调冒充其他事件。
+- channels 是本段确实启用的事件源名称集合，不得重复。可选 jump_press（游戏输入命令的按下边沿，物理按键对应关系待验证）、jump（引擎跳跃回调）、double_jump、land、wall_start、wall_end、slide_start、slide_end。缺少可用事件源时不声明，汇总为 null。已声明但未发生才记 0。不得用状态差分或同一回调冒充其他事件。
 - events 首行为空，后续按回调顺序收集上次采样之后至本次采样时已收到的所有事件。id 为本段从 0 连续递增的整数。time_s 不倒退，处于相邻采样时刻之间。同一 tick 的事件可同时间，包含上次采样后同刻入队的事件，必须只发一次。发生丢失、溢出或注册失效时不能静默继续报告零事件。
 
 ## 质量摘要
 
 每个间隔按顺序只计一个原因。先排除超过 125 ms 的间隔、任一端不能确认离地且无墙跑的间隔、任一端明确滑铲、存在已知事件。其余须同时启用 jump、double_jump、land、wall_start、wall_end 才计为 candidate，缺一计 unknown_channels。candidate 仅表示未观察到这些干扰，仍可能有空中控制或其他力。仅对两端均有角度的候选对报告最短圆弧偏航变化绝对值均值，不据此认定转向增速。无可用角度时均值为 null，另列各字段缺失数。
+
+## 原始日志完整性（043 复核修订）
+
+`python -m tools.extract_motion <日志> <预期批次>` 检查单批日志，只打印汇总。仅在完整批次通过后，Python 接口 `extract_motion` 才返回按段分组的 JSON 行。预期批次来自本轮独立记录，不能从待验证日志反取。043 草稿仅有进程内计数器，重启后可能重号，尚不能证明日志新鲜。
+
+- 段号是从 1 连续递增的整数。每段 session 在本批内唯一，段内样本和事件各自从 0 编号。每段至少两帧。只有 rollover 可开启下一段，必须有下一段，下一段无事件首帧与上一段末帧共用一个游戏时刻。按段分别分析，勿将同一边界算成两个时刻。
+- 末段与批次结束原因必须相同。stop、timeout、map_changed、player_changed、respawn 都终止本批。event_loss 和 event_overflow 永不视为完整。格式通过仍不能排除回调未触发或事件入队前丢失。
+- 2026-12-17 核对 [移动事件注册与移除](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.CustomServers/mod/scripts/vscripts/_codecallbacks_common.gnut#L767-L803) 和 [输入回调注册](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.CustomServers/mod/scripts/vscripts/_codecallbacks_player_input.gnut#L59-L76)。上游对重复注册有断言。尚未核实本机重生时是否沿用实体与回调表，草稿须避免重挂同一回调。
