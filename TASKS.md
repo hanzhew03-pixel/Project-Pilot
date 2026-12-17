@@ -62,6 +62,8 @@
 
 ## Phase 2 — 状态采集与实验闭环（已获批准；任务 004 离线工作连续执行，目录及防火墙支线暂停）
 
+- [x] P2-SIM-01 原创无渲染试验场、多路动作、并行脚本和归档误差工具（D-030，报告 040）。
+- [ ] P2-SIM-02 第 79 条后待派发，按 docs/HEADLESS_SIM.md 在 Windows 离线复核并分别诊断 A/B 归档，不开启游戏或训练。
 - [ ] P2-01 编写最小 Squirrel 状态采集模组（只读，不修改游戏逻辑）。
 - [ ] P2-02 验证 `GetOrigin`、`GetVelocity`、`GetAngles`、`EyePosition`、`GetViewVector`。
 - [ ] P2-03 验证 `IsOnGround`、`IsCrouched`、`IsCrouching`、`IsWallRunning` 的 VM 上下文与返回值。
