@@ -2,7 +2,7 @@
   "request": "R-004-76",
   "received": 90,
   "state": "active",
-  "checkpoint": 0,
+  "checkpoint": 1,
   "holds": [
     "R-004-40",
     "R-004-60"
