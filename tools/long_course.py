@@ -6,6 +6,7 @@ from math import dist
 from random import Random
 
 from tools.parkour import Parkour, guide
+from tools.ravine import PacedParkour
 from tools.pilot_sim import Course
 from tools.urban_arena import Trial
 
@@ -61,27 +62,27 @@ def build(level, seed):
                  frozenset(k for k, _ in targets))
 
 
-def start(trial, yaw, speed):
-    sim = Parkour(trial=trial)
+def start(trial, yaw, speed, *, paced=False):
+    sim = (PacedParkour if paced else Parkour)(trial=trial)
     sim.reset(yaw)
     sim.env.state = replace(sim.env.state, vel=(speed, 0., 0.))
     return sim
 
 
-def attempt(trial, policy, yaw, speed):
-    sim = start(trial, yaw, speed)
+def attempt(trial, policy, yaw, speed, *, paced=False):
+    sim = start(trial, yaw, speed, paced=paced)
     obs = sim.observe()
     while True:
         obs, _, done, info = sim.step(policy(obs))
         if done:
             break
     s = sim.env.state
-    return dict(end=s.end, ticks=s.tick, gates=len(s.entries),
+    return dict(end=s.end, ticks=s.tick, gates=len(s.entries), errors=info.get("errors"),
                 next_gate=None if s.end == "finish" else trial.targets[len(s.entries)][0],
                 last_pos=tuple(round(v, 2) for v in s.pos))
 
 
-def benchmark(split, policy):
+def benchmark(split, policy, *, paced=False):
     for level in (("switchback",) if split in ("test", "blind") else ("terrace", "viaduct")):
         for seed in SPLITS[split]:
             trial = build(level, seed)
@@ -89,17 +90,18 @@ def benchmark(split, policy):
                 [trial.course.spawn] + [p for _, p in trial.targets], trial.targets))
             for yaw, speed in STARTS:
                 yield dict(level=level, seed=seed, yaw=yaw, speed=speed,
-                           length=round(length), **attempt(trial, policy, yaw, speed))
+                           length=round(length), **attempt(trial, policy, yaw, speed, paced=paced))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("split", choices=SPLITS)
     parser.add_argument("--checkpoint")
+    parser.add_argument("--paced", action="store_true")
     args = parser.parse_args()
     fn = guide
     if args.checkpoint:
         from tools.parkour_bc import load_policy
         fn = load_policy(args.checkpoint)
-    for record in benchmark(args.split, fn):
+    for record in benchmark(args.split, fn, paced=args.paced):
         print(json.dumps(record))

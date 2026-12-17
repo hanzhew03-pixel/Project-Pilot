@@ -275,7 +275,10 @@ class Arena(Lane):
     def result(self):
         order = [k for k, _ in self.trial.targets]
         end = {"fall": "death", "": "reset"}.get(self.state.end, "timeout")
-        return evaluate(order, self.state.entries, limit_s=LIMIT / HZ, end=end, extended=True)
+        score = evaluate(order, self.state.entries, limit_s=LIMIT / HZ, end=end, extended=True)
+        if self.state.end in ("slow", "drops", "skipped_wall"):
+            return replace(score, outcome=self.state.end, charged_s=LIMIT / HZ)
+        return score
 
 
 class ArenaBatch(Batch):
