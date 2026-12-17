@@ -1,7 +1,7 @@
 """离线检查单段动作观测 v2。只输出汇总，不驱动输入或改写归档。"""
 from collections import Counter
 import json
-from math import fsum
+from math import fsum, hypot, isfinite
 import sys
 
 from tools.check_observations import FIELDS, number, parse, unique, validated_span
@@ -87,14 +87,63 @@ def _classify(a, b):
     return "candidate"
 
 
+# 报告 030 的平地参照，仅用于离线候选筛查。
+RUN_REFERENCE = 260.0
+MIN_HOLD_S = .080
+HINT_BREAKS = REQUIRED | {"slide_end"}
+
+
+class _SlideHints:
+    """只累计已采样的连续证据，不改写滑铲状态或生成起止事件。"""
+
+    def __init__(self):
+        self.mode = None
+        self.start = None
+        self.counted = False
+        self.observed = Counter()
+        self.runs = Counter()
+
+    def add(self, prev, row):
+        speed = hypot(*row["velocity"][:2])
+        if not isfinite(speed):
+            raise ValueError("水平速率溢出")
+        mode, held = None, False
+        if row["crouch_down"] is not None:
+            mode, held = "held", row["crouch_down"]
+        elif row["crouched"] is not None:
+            mode, held = "pose_only", row["crouched"]
+        if mode is not None:
+            self.observed[mode] += 1
+        if (mode is None or not held or row["grounded"] is not True
+                or row["wall_running"] is not False or speed <= RUN_REFERENCE
+                or row["sliding"] is False):
+            self.mode = None
+            return
+        if (mode != self.mode or prev is None or row["time_s"] - prev["time_s"] > .125
+                or any(e["kind"] in HINT_BREAKS for e in row["events"])):
+            self.mode = mode
+            self.start = row
+            self.counted = False
+        elif not self.counted and validated_span(self.start, row) >= MIN_HOLD_S - 1e-9:
+            self.runs[mode] += 1
+            self.counted = True
+
+    def summary(self):
+        return {mode: {"observed_samples": self.observed[mode],
+                       "runs": self.runs[mode] if self.observed[mode] else None}
+                for mode in ("held", "pose_only")}
+
+
 def check_motion(lines):
     prev = None
     samples = 0
     counts, pairs = Counter(), Counter()
     missing = Counter()
     turns = []
+    hints = _SlideHints()
     for row in iter_motion(lines):
         samples += 1
+        hints.add(prev, row)
         counts.update(e["kind"] for e in row["events"])
         missing.update(k for k in (*ANGLES, *STATES) if row[k] is None)
         if prev is not None:
@@ -108,6 +157,7 @@ def check_motion(lines):
         raise ValueError("至少需要两条样本")
     return {
         "samples": samples,
+        "slide_hints": hints.summary(),
         "missing": {k: missing[k] for k in sorted(STATES | ANGLES.keys())},
         "events": {k: counts[k] if k in prev["channels"] else None for k in sorted(CHANNELS)},
         "pairs": {k: pairs[k] for k in ("gap", "ground_wall_or_unknown", "slide", "event",

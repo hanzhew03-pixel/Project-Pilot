@@ -32,3 +32,12 @@ D-032。验证器为 `python -m tools.check_motion <本地 v2.jsonl>`，测试�
 - 段号是从 1 连续递增的整数。每段 session 在本批内唯一，段内样本和事件各自从 0 编号。每段至少两帧。只有 rollover 可开启下一段，必须有下一段，下一段无事件首帧与上一段末帧共用一个游戏时刻。按段分别分析，勿将同一边界算成两个时刻。
 - 末段与批次结束原因必须相同。stop、timeout、map_changed、player_changed、respawn 都终止本批。event_loss 和 event_overflow 永不视为完整。格式通过仍不能排除回调未触发或事件入队前丢失。
 - 2026-12-17 核对 [移动事件注册与移除](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.CustomServers/mod/scripts/vscripts/_codecallbacks_common.gnut#L767-L803) 和 [输入回调注册](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.CustomServers/mod/scripts/vscripts/_codecallbacks_player_input.gnut#L59-L76)。上游对重复注册有断言。尚未核实本机重生时是否沿用实体与回调表，草稿须避免重挂同一回调。
+
+## 高速按蹲线索
+
+用户提出用超过跑速且持续按蹲来识别滑铲。离线摘要 `slide_hints` 按证据分开统计。每类报告可观察采样数 `observed_samples` 和符合条件的连续片段数 `runs`。整段缺少该来源时片段数为 null。零只表示未检出。
+
+- `held` 需要连续采样均有 `crouch_down=true`。按键状态可读但为 false 时，不用蹲姿替代。
+- `pose_only` 只在 `crouch_down=null` 且可读取 `crouched` 时统计，连续蹲姿为弱线索。当前 043 草稿只能提供这一类。两类不能拼接或相加作为滑铲次数。
+- 每帧均须明确接地、未墙跑，水平速率严格大于报告 030 的暂定跑速参照 260，且无明确的 `sliding=false`。最短跨度暂取 80 ms，以过滤单帧峰值。相邻间隔超过 125 ms、来源切换、跳跃、二段跳、落地、进出墙跑、滑铲结束会断开，允许从当前帧重新累计。连续满足只记一次。
+- 采样间仍可能松键，滑铲尾段也可能掉到跑速以下。短滑铲跳或切换蹲姿可能漏检。该统计不能确定起止帧，不回填角色状态或回调，不用来自证保速收益。需用独立滑铲证据实测后再考虑训练用途。

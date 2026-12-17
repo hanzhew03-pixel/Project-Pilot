@@ -18,6 +18,52 @@ def event(i, kind, at):
     return dict(id=i, kind=kind, time_s=at)
 
 
+class SlideHintTests(unittest.TestCase):
+    @staticmethod
+    def hints(*patches):
+        rows = []
+        for i, patch in enumerate(patches):
+            fields = dict(grounded=True, velocity=[210, 180, 0], crouch_down=True)
+            rows.append(frame(i, **(fields | patch)))
+        return check_motion(rows)["slide_hints"]
+
+    def test_only_continuous_fast_ground_movement(self):
+        for patch in (dict(velocity=[260, 0, 999]), dict(velocity=[0, 100, 500]),
+                      dict(grounded=False), dict(grounded=None), dict(wall_running=True),
+                      dict(wall_running=None), dict(sliding=False),
+                      dict(crouch_down=False, crouched=True)):
+            with self.subTest(patch=patch):
+                self.assertEqual(self.hints({}, patch, {})["held"]["runs"], 0)
+
+    def test_minimum_duration_and_release(self):
+        self.assertEqual(self.hints({}, dict(time_s=.05))["held"]["runs"], 0)
+        self.assertEqual(self.hints({}, dict(time_s=.08))["held"]["runs"], 1)
+        self.assertEqual(self.hints({}, {}, {}, {}, dict(crouch_down=False),
+                                    {}, {}, {})["held"]["runs"], 2)
+
+    def test_event_or_gap_breaks_continuity(self):
+        self.assertEqual(self.hints({}, dict(time_s=.126))["held"]["runs"], 0)
+        for name in ("jump", "double_jump", "land", "wall_start", "wall_end", "slide_end"):
+            self.assertEqual(self.hints({}, dict(events=[event(0, name, .05)]))["held"]["runs"], 0)
+
+    def test_unknown_hold_separate_from_pose(self):
+        pose = dict(crouch_down=None, crouched=True)
+        summary = self.hints(pose, pose, pose)
+        self.assertEqual(summary["held"], dict(observed_samples=0, runs=None))
+        self.assertEqual(summary["pose_only"], dict(observed_samples=3, runs=1))
+        self.assertEqual(self.hints({}, pose, {})["held"]["runs"], 0)
+        missing = self.hints(dict(crouch_down=None), dict(crouch_down=None))
+        self.assertIsNone(missing["pose_only"]["runs"])
+
+    def test_does_not_generate_slide_events(self):
+        report = check_motion([frame(i, velocity=[270, 0, 0], grounded=True,
+                                     crouch_down=True, channels=[]) for i in range(3)])
+        self.assertEqual(report["slide_hints"]["held"]["runs"], 1)
+        self.assertEqual(report["missing"]["sliding"], 3)
+        self.assertIsNone(report["events"]["slide_start"])
+        self.assertIsNone(report["events"]["slide_end"])
+
+
 class MotionTests(unittest.TestCase):
     def test_same_tick_and_distinct_jump_signals(self):
         result = check_motion([
