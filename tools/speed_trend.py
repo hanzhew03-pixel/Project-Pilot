@@ -51,7 +51,13 @@ def logits(w,x):
     return [sum(a*b for a,b in zip(row,x)) for row in w]
 
 
-def fit(data, width):
+def fit(data, width, *, balanced=False):
+    weights = [1.] * 3
+    if balanced:
+        counts = [sum(y == k for _, y in data) for k in range(3)]
+        if not all(counts):
+            raise ValueError("missing_training_class")
+        weights = [len(data)/(3*n) for n in counts]
     w = [[0.]*width for _ in range(3)]
     for _ in range(40):
         grad = [[0.]*width for _ in w]
@@ -59,7 +65,7 @@ def fit(data, width):
             z = logits(w,x)
             ex = [math.exp(q-max(z)) for q in z]
             for k in range(3):
-                err = ex[k]/sum(ex)-(k==y)
+                err = weights[y]*(ex[k]/sum(ex)-(k==y))
                 for j in range(width):
                     grad[k][j] += err*x[j]
         for k in range(3):
@@ -76,7 +82,9 @@ def assess(data,w):
             raise ValueError("nonfinite")
         matrix[y][max(range(3),key=z.__getitem__)] += 1
     recalls = [row[k]/sum(row) if sum(row) else None for k,row in enumerate(matrix)]
-    return dict(matrix=matrix, recall=recalls,
+    totals = [sum(col) for col in zip(*matrix)]
+    precision = [matrix[k][k]/n if n else None for k,n in enumerate(totals)]
+    return dict(matrix=matrix, recall=recalls, precision=precision,
                 balanced_accuracy=None if None in recalls else sum(recalls)/3)
 
 
@@ -87,8 +95,11 @@ def compare(train,test):
     if min(len(a),len(b)) < 20 or len({y for _,y in a}) != 3:
         raise ValueError("insufficient_coverage")
     models = {"constant_hold":[[0.],[1.],[0.]], "speed_only":fit(a,4),
-              "context":fit(a,len(a[0][0]))}
+              "context":fit(a,len(a[0][0])),
+              "balanced_speed":fit(a,4,balanced=True),
+              "balanced_context":fit(a,len(a[0][0]),balanced=True)}
     return dict(train_pairs=len(a),test_pairs=len(b),
+                training_scores={name:assess(a,w) for name,w in models.items()},
                 scores={name:assess(b,w) for name,w in models.items()})
 
 

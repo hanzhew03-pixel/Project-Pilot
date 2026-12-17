@@ -30,3 +30,27 @@ class TestTrend(unittest.TestCase):
         report=compare(rows(),rows("b",.1))
         self.assertEqual(report["scores"]["constant_hold"]["recall"],[0,1,0])
         self.assertEqual(report["test_pairs"],68)
+
+    def test_balance_and_precision(self):
+        from tools.speed_trend import fit, assess
+        data = [([1.,-1.],0), ([1.,0.],1), ([1.,1.],2)]
+        skew = data + [data[1]] * 20
+        w = fit(skew,2,balanced=True)
+        for left,right in zip(w,fit(data,2)):
+            for x,y in zip(left,right):
+                self.assertAlmostEqual(x,y)
+        self.assertEqual(assess(data,w)["recall"], [1.,1.,1.])
+        self.assertEqual(assess(data,[[0.],[1.],[0.]])["precision"],
+                         [None,1/3,None])
+        with self.assertRaises(ValueError):
+            fit(data[:2],2,balanced=True)
+
+    def test_training_metrics_independent_of_test(self):
+        a = rows()
+        b = rows("b")
+        before = compare(a,b)
+        for row in b:
+            row["velocity"][1] = 200
+        after = compare(a,b)
+        self.assertEqual(before["training_scores"],after["training_scores"])
+        self.assertIsNone(after["scores"]["balanced_context"]["balanced_accuracy"])
