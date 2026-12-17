@@ -46,3 +46,14 @@ states = batch.step([Action(1), Action(1, jump=True), Action(1, yaw_deg=30)], ti
 ## Windows 离线复核清单（R-004-67 指令 80）
 
 普通权限、现有 Python，不改游戏、系统或训练配置。运行前述测试和两组脚本，最多两个工作进程，每条命令限 60 秒。最后一条仅对报告 035 已核对的 A、B 分别执行一次，确认相邻对数与记录数减一一致，列出覆盖率、排除原因及各项误差。无合格区间明确报未知。测试失败、轨迹不一致、输入校验失败、异常或超时立即停下对应复测并记录。只提交脱敏摘要，原始轨迹留在本机。不启动游戏、专服、采集、控制或训练，不改变现有暂停项。
+
+## 同起点的腾空误差对照（R-004-68 指令 81）
+
+运行 `python -m tools.flight_compare <本机单个 v1 归档>`。与 041 共用逐对筛选，遇到采样缺口、接地、墙跑、跳跃或相应标记未知时断开。每个窗口只用起点位置和速度，按实际时间差预测，不用中间观测修正。只输出聚合值。
+
+- one 汇总全部合格相邻对，用于复现 041。three 要求连续三对合格。matched_one 只保留 three 同一起点的第一对。比较长度时用 matched_one 和 three，报告时间跨度范围，不能把三对当成精确 300 ms。windows 可重叠，segments 统计能提供相应窗口的连续段，均不代表独立场次。
+- 竖直假设为恒速、脚本候选 750、模拟器 800。报告高度和竖直速度的平均绝对误差、竖直速度绝对误差中位数和偏差均值（预测减实测）。不做参数搜索，不按终点误差剔除样本。A/B 不能作独立验证。
+- 水平按起点速度向量直线外推。xy、vxy 分别是水平位置和速度向量误差的平均欧氏长度，speed 是水平速率平均绝对误差。即使速率一致，转向仍会造成向量误差。有意操作、漏报动作和接触都可能造成偏差。
+- high_entry 仅按起点速率 ≥260 分组，报告窗口数、终点仍 ≥260 的数量、每窗终点/起点速率比的均值。首尾都快不能证明全程保速。无样本时报零计数和 null 指标。这项诊断不测试落地、墙跑或滑铲。
+
+2026-12-17 核对 [NorthstarMods 落点辅助函数](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut#L1552-L1578)、[私服空中加速度选项](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.Custom/mod/scripts/vscripts/sh_custom_air_accel.gnut#L6-L30) 和 [默认时间步](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.CustomServers/mod/cfg/autoexec_ns_server.cfg#L19-L22)。公开快照可佐证报告 041 中的脚本含义，不证明本机运行时取值。

@@ -62,6 +62,17 @@ def benchmark(repeats, workers):
                 profiles=examples)
 
 
+def flight_exclusion(a, row):
+    """返回相邻样本首个排除原因。jump_pressed 表示上次采样之后的事件。"""
+    if row["time_s"] - a["time_s"] > 0.125:
+        return "gap"
+    if any(r[k] is not False for r in (a, row) for k in ("grounded", "wall_running")):
+        return "ground_wall_unknown"
+    if row["jump_pressed"] is not False:
+        return "jump_or_unknown"
+    return None
+
+
 def flight_errors(lines):
     """相邻采样间的局部预测。保留可能的漏报跳跃和外力影响。"""
     previous = None
@@ -72,16 +83,11 @@ def flight_errors(lines):
         a, previous = previous, row
         if a is None:
             continue
+        reason = flight_exclusion(a, row)
+        if reason:
+            skips[reason] += 1
+            continue
         dt = row["time_s"] - a["time_s"]
-        if dt > 0.125:
-            skips["gap"] += 1
-            continue
-        if any(r[k] is not False for r in (a, row) for k in ("grounded", "wall_running")):
-            skips["ground_wall_unknown"] += 1
-            continue
-        if row["jump_pressed"] is not False:
-            skips["jump_or_unknown"] += 1
-            continue
         z0, z1 = a["position"][2], row["position"][2]
         u, v = a["velocity"], row["velocity"]
         z, vz = free_flight(z0, u[2], dt)

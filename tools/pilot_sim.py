@@ -101,9 +101,9 @@ class State:
         return hypot(*self.vel[:2])
 
 
-def free_flight(z, vz, dt):
+def free_flight(z, vz, dt, *, gravity=GRAVITY):
     """无接触、无输入时的竖直运动，供单步模拟和归档诊断共用。"""
-    return z + (vz - GRAVITY * dt / 2) * dt, vz - GRAVITY * dt
+    return z + (vz - gravity * dt / 2) * dt, vz - gravity * dt
 
 
 def _expanded(boxes, height):
