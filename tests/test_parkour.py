@@ -1,7 +1,7 @@
 from dataclasses import replace
 import unittest
 
-from tools.parkour import Keys, Parkour, guide, rooftops, run
+from tools.parkour import Keys, Parkour, _ray, guide, rooftops, run
 from tools.urban_arena import Arena, LEGACY, PUBLIC
 from tools.pilot_sim import Action
 
@@ -76,6 +76,35 @@ class ParkourTests(unittest.TestCase):
         for _ in range(6):
             sim.step(action, 1)
         self.assertEqual(ref, sim.env.state)
+
+    def test_ray_inside_and_on_face(self):
+        boxes = (((0, 0, 0), (10, 10, 10)),)
+        self.assertEqual(_ray((5, 5, 5), (1, 0, 0), boxes), 0)
+        self.assertEqual(_ray((0, 5, 5), (1, 0, 0), boxes), 0)
+        self.assertEqual(_ray((0, 5, 5), (-1, 0, 0), boxes), 256)
+        self.assertEqual(_ray((-5, 5, 5), (1, 0, 0), boxes), 5)
+
+    def test_duck_through_entire_canopy(self):
+        sim = Parkour()
+        obs = sim.reset()
+        regions = set()
+        while not sim.env.state.end:
+            x = sim.env.state.pos[0]
+            if 698 < x < 812:
+                self.assertFalse(obs["can_stand"])
+                self.assertTrue(guide(obs).duck)
+                if 710 < x < 800:
+                    regions.add("inside")
+                    self.assertEqual(obs["high"], 0)
+                elif x > 800:
+                    regions.add("overhang")
+                    self.assertGreater(obs["high"], 55)
+            elif 813 < x < 850:
+                regions.add("clear")
+                self.assertTrue(obs["can_stand"])
+                self.assertFalse(guide(obs).duck)
+            obs, _, _, _ = sim.step(guide(obs))
+        self.assertEqual(regions, {"inside", "overhang", "clear"})
 
     def test_bad_action(self):
         for kw in (dict(yaw=2), dict(pitch=float("nan")), dict(w=1)):

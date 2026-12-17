@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import json
 from math import atan2, cos, degrees, hypot, isfinite, radians, sin
 
-from tools.pilot_sim import Action, Course, HZ, _hit
+from tools.pilot_sim import Action, Course, HZ, _blocked, _hit
 from tools.urban_arena import Arena, LIMIT, PUBLIC, Trial
 
 
@@ -51,6 +51,9 @@ class Keys:
 
 
 def _ray(origin, direction, boxes, length=256.):
+    # 扫掠碰撞只查进入时刻。蹲行时头部探针可能已在低棚内部。
+    if _blocked(origin, boxes):
+        return 0.
     delta = tuple(length * v for v in direction)
     return min((length * hit[0] for lo, hi in boxes
                 if (hit := _hit(origin, delta, lo, hi)) is not None), default=length)
@@ -91,6 +94,7 @@ class Parkour:
         low, high = (_ray((x, y, z + h), (c, d, 0), boxes) for h in (16, 58))
         floor = _ray((x + 54*c, y + 54*d, z + 8), (0, 0, -1), boxes)
         return dict(goal=local(delta), velocity=local(s.vel), speed=s.speed,
+                    can_stand=not _blocked(s.pos, self.env.hulls[0]),
                     grounded=s.grounded, crouched=s.crouched, sliding=s.sliding,
                     wall=s.wall is not None, air_jump=s.air_jump, grace=s.grace,
                     pitch=self.pitch, depth=tuple(depth), low=low, high=high, floor=floor)
@@ -124,7 +128,7 @@ def guide(obs):
     angle = degrees(atan2(r, f))
     tilt = degrees(atan2(z, max(1., hypot(f, r))))
     aligned = abs(angle) < 30
-    duck = obs["high"] < 55 and obs["low"] > 55
+    duck = not obs["can_stand"] or (obs["high"] < 55 and obs["low"] > 55)
     jump = aligned and obs["grounded"] and not duck and (
         obs["floor"] > 18 or obs["low"] < 75)
     return Keys(w=aligned, a=angle < -55, d=angle > 55, jump=jump, duck=duck,
