@@ -25,7 +25,7 @@
 - A 段：28.933335 s、skipped 0.0、`mean_speed=193.058905`、`fast_pct=30.943687%`；进墙 valid3/losses3/recovered2/未恢复1/median_min_pct=42.276231%/恢复中位0.158333 s；出墙 valid1/losses0/median_min_pct=137.693441%；跳跃 valid9/losses3/recovered1/未恢复2/median_min_pct=97.228430%/恢复0.650002 s；落地 valid9/losses7/recovered3/未恢复4/median_min_pct=91.809511%/恢复0.099999 s；incomplete 均0。
 - B 段：15.5 s、skipped 0.0、`mean_speed=65.392287`、`fast_pct=18.712005%`；进/出墙 valid0 → 未知（无有效事件，不等于100%）；跳跃 valid1/losses0/median_min_pct=100.005987%；落地 valid1/losses1/recovered0/未恢复1/median_min_pct=0.0%/恢复时间未知（未恢复）；incomplete 均0。
 - 解释边界：A、B 含静止/主动停车，B 为静止基线加 7.66 s 主动输入，仅描述不排名、不直接归因身法差、事件可重叠不推断因果；未恢复与未知分开；保留负面结果。滑铲实际状态/起止时间/二段跳独立事件留后续。R-004-61 原 74 复盘仍未完成；`holds=["R-004-40","R-004-60"]` 保留。
-- 状态：R-004-63 checkpoint 1、state done，received 76；报告 036 已提交/即将推送，notification attempt 文件待登记并在推送核实后向唯一 Codex 会话发送一次 ASCII 完成提醒。此前用户离开时的客户端/专服与临时观测模组部署仍未被本轮触碰。
+- 状态：R-004-63 checkpoint 1、state done，received 76；报告 036 已推送 `73de8ae`。已向唯一 Codex 会话尝试一次 ASCII 完成提醒，但输入框存在用户草稿（`composer_not_empty`），按规则未写入、未发送、未清空草稿；本机登记 `not_sent_composer_not_empty`，本批不重试，结果下批说明。此前用户离开时的客户端/专服与临时观测模组部署仍未被本轮触碰。
 
 ## 最新交接（2026-12-17，新会话先读：R-004-62 指令 75 离线速度评估完成）
 
