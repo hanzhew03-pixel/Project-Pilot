@@ -21,6 +21,14 @@
 - **本地项目根目录**：当前工作目录（Project Pilot）
 - **同步状态**：已同步远端基线 `4f7c32b`（R-004-61 指令 74 派发）并追加本次移交文档提交；当前 HEAD/远端 HEAD 见 `git log -1` 与 `git ls-remote origin refs/heads/main`。GitHub 偶发连接重置，失败时重试。
 
+## 最新交接（2026-12-17，新会话先读：R-004-70 指令 83 完成）
+
+- R-004-70 指令 83 已完成（报告 044）：仅仓库草稿文本/测试/文档；普通权限 Python 单进程离线；未编译加载、未部署、未触碰游戏/现有模组/进程/安装/系统，未启动游戏/专服/采集/控制/宏/训练，未重放 A/B；保留 `tools/check_motion.py`（含上游 10727f0 slide_hints）与 Codex 修复的 `tools/extract_motion.py` 规则原样；两项 holds 保留。
+- 新鲜度：草稿 `northstar/drafts/motion_v2_0.1.0/pp_motion_v2.gnut.txt` 改一次性 token 占位符 `__PP_MV2_BATCH_TOKEN_PLACEHOLDER__`，`batch=m2b_<token>`/`run_id=m2r_<token>`，`PP_MV2_TokenIsValid` 32 位小写十六进制、`file.used` 单副本仅一次启动；新增 `tools/build_motion_v2_draft.py`（CSPRNG token、固定忽略暂存根 `logs/motion_v2_draft_staging/<token>/` 生成 `pp_motion_v2.gnut.txt`+独立 `expected.json`，不生成 mod.json/可加载目录；`.issued` 拒复用、已存在不覆盖、非法/占位符/路径转义写盘前拒绝；预期批次不取自待测日志）。
+- 回调/边界：跟踪 `callbackOwner` + 6 个 `*Hooked`；`PP_MV2_EventAllowed` 安全失效；`PP_MV2_DetachCallbacks` 逐项 `RemovePlayerMovementEventCallback`/`RemoveButtonPressedPlayerInputCallback` 仅成功清布尔，失败返回 false，`EndRun` 失败降为 `event_loss`，启动前清理失败拒绝启动不重挂；`StopCommand`/timeout 精确 stopTime/acceptingEvents=false，仅 stopAt>lastSampleTime 且玩家有效存活有未结事件才当刻唯一末帧，无未结不补零事件帧；respawn/map_changed/player_changed（死亡/失效）/event_overflow 不补帧，有未结记 `event_loss`；rollover 共用边界时刻、事件只旧段计一次、新段首帧空；队列上限 32 溢出 `event_overflow`；`yaw_deg`/`pitch_deg` 固定 null（无 EyeAngles/while 归一化，保留独立校准）；jump_down/jump_press 仅输入命令非物理键；crouch_down/sliding null，不声明滑铲/蹲键事件；`crouched` 仅提供离线 `slide_hints.pose_only` 弱线索。
+- 真实 Python 测试：`test_motion.py` 11/11、`test_motion_v2_extract.py` 12/12、新增 `test_motion_v2_draft.py` 10/10（覆盖生成器/占位符/复用/不覆盖/两次模拟冷启动旧批拒收/停止与事件同帧无补帧/rollover 共时刻事件一次/失效玩家与失败原因/未验证角度+pose_only/长行截断脱敏）、合并 33/33，均 exit0（0.084s 测试耗时/进程 0.285s）；`build_motion_v2_draft.py` py_compile 通过。静态检查仅文本/结构断言，草稿未编译/加载，无真实运行证据；运行时回调/清理断言、同实体重生、IsAlive、时序、日志截断上限、视角方向、输入命令物理映射均未实测。
+- 状态：R-004-70 checkpoint 1、state done、received 83，报告 044 待提交/推送；推送核实后按 D-022 一次完成提醒，并按用户要求每 2 分钟轮询信箱持续 30 分钟（自动化已排）。R-004-61 原 74 复盘未完成；R-004-40/R-004-60 保留。
+
 ## 最新交接（2026-12-17，新会话先读：R-004-69 指令 82 完成）
 
 - R-004-69 指令 82 已完成（报告 043）：仅仓库内开发与普通权限 Python 单进程离线合成验证；未部署、未触碰游戏进程/安装/现有模组/系统，未启动游戏/专服/控制/宏/实际采集/训练，未重放 A/B；保留 v1 与 `tools/check_motion.py` 原样；两项 holds 保留。

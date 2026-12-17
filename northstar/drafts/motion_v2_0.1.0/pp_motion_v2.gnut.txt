@@ -4,10 +4,18 @@
 // commands. No input generation, no velocity-derived events, no file writes.
 //
 // Independent prefix: PP_MOTION_V2
+// One-time batch token: an offline generator replaces the placeholder below
+// with 32 lowercase hex characters into a temporary text copy. The token
+// binds batch m2b_<token> and run_id m2r_<token>. A loaded copy accepts one
+// run only; placeholder/invalid tokens and repeated starts are refused.
 // Independent ids: batch m2b_*, run_id m2r_*, session <run_id>_seg<N>.
 // Every segment has start/end records with sample count and last seq.
+// View yaw/pitch stay null until a separate direction calibration; no angle
+// normalization loop is performed here. jump_down and jump_press are game
+// input-command signals, not verified physical keyboard/gamepad edges.
 // Unsupported fields stay null and unsupported channels are not declared.
-// See docs/MOTION_V2.md for the output contract.
+// Callback registration is tracked per channel and removed on stop, respawn,
+// player change or destroy; handlers also fail closed while inactive.
 
 global function PP_MV2_Init
 global function PP_MV2_Destroy
@@ -22,43 +30,59 @@ global function PP_MV2_OnEndWallrun
 global function PP_MV2_OnJumpPressed
 
 const string PP_MV2_RAW_PREFIX = "PP_MOTION_V2"
+const string PP_MV2_BATCH_TOKEN = "__PP_MV2_BATCH_TOKEN_PLACEHOLDER__"
 const float PP_MV2_INTERVAL = 0.05
 const float PP_MV2_SEGMENT_SECONDS = 28.5
 const float PP_MV2_MAX_TOTAL_SECONDS = 660.0
-const int PP_MV2_MAX_PENDING_EVENTS = 64
+const int PP_MV2_MAX_PENDING_EVENTS = 32
 
 struct
 {
     bool active = false
+    bool used = false
+    bool acceptingEvents = false
     bool stopRequested = false
     bool eventOverflow = false
     string stopReason = "stop"
-    int generation = 0
-    int startCount = 0
     int segment = 0
     int seq = 0
     int nextEventId = 0
     float totalStart = 0.0
     float segmentStart = 0.0
     float lastSampleTime = 0.0
+    float stopTime = 0.0
     string batch = ""
     string runId = ""
     string session = ""
     entity hookPlayer = null
+    entity callbackOwner = null
+    bool jumpHooked = false
+    bool doubleJumpHooked = false
+    bool landHooked = false
+    bool wallStartHooked = false
+    bool wallEndHooked = false
+    bool jumpPressHooked = false
     array<string> channels = []
     array<string> pendingKinds = []
     array<float> pendingTimes = []
-    bool jumpOk = false
-    bool doubleJumpOk = false
-    bool landOk = false
-    bool wallStartOk = false
-    bool wallEndOk = false
-    bool jumpPressOk = false
 } file
 
 string function PP_MV2_Bool( bool value )
 {
     return value ? "true" : "false"
+}
+
+bool function PP_MV2_TokenIsValid()
+{
+    if ( PP_MV2_BATCH_TOKEN.len() != 32 )
+        return false
+    for ( int i = 0; i < 32; i++ )
+    {
+        string ch = PP_MV2_BATCH_TOKEN.slice( i, i + 1 )
+        if ( "0123456789abcdef".find( ch ) == null )
+            return false
+    }
+    return true
 }
 
 void function PP_MV2_EmitLine( string body )
@@ -69,42 +93,47 @@ void function PP_MV2_EmitLine( string body )
 void function PP_MV2_Init()
 {
     // No sampling, no threads and no auto-start. Only watch respawns to
-    // terminate an already active run cleanly; explicit command starts a run.
+    // close an already active run cleanly; an explicit command starts a run.
     AddCallback_OnPlayerRespawned( PP_MV2_OnRespawn )
 }
 
 void function PP_MV2_Destroy()
 {
     file.active = false
+    file.acceptingEvents = false
     file.stopRequested = false
+    PP_MV2_DetachCallbacks()
     file.hookPlayer = null
 }
 
 void function PP_MV2_OnRespawn( entity player )
 {
-    file.generation += 1
     if ( file.active )
     {
-        file.stopRequested = true
-        file.stopReason = "respawn"
+        PP_MV2_StopAccepting( "respawn", Time() )
+        // Fail callbacks closed immediately; the loop emits the end records.
+        file.hookPlayer = null
     }
-    file.hookPlayer = null
+    else if ( file.callbackOwner != null )
+    {
+        PP_MV2_DetachCallbacks()
+    }
 }
 
 array<string> function PP_MV2_BuildChannels()
 {
     array<string> result = []
-    if ( file.jumpOk )
+    if ( file.jumpHooked )
         result.append( "jump" )
-    if ( file.doubleJumpOk )
+    if ( file.doubleJumpHooked )
         result.append( "double_jump" )
-    if ( file.landOk )
+    if ( file.landHooked )
         result.append( "land" )
-    if ( file.wallStartOk )
+    if ( file.wallStartHooked )
         result.append( "wall_start" )
-    if ( file.wallEndOk )
+    if ( file.wallEndHooked )
         result.append( "wall_end" )
-    if ( file.jumpPressOk )
+    if ( file.jumpPressHooked )
         result.append( "jump_press" )
     return result
 }
@@ -121,14 +150,24 @@ string function PP_MV2_ChannelsText()
     return text
 }
 
+bool function PP_MV2_EventAllowed( entity player )
+{
+    return file.active && file.acceptingEvents && !file.stopRequested
+        && !file.eventOverflow && player == file.hookPlayer
+}
+
 void function PP_MV2_QueueEvent( string kind )
 {
-    if ( !file.active || file.stopRequested || file.eventOverflow )
+    if ( !file.active || !file.acceptingEvents || file.stopRequested || file.eventOverflow )
         return
     if ( file.pendingKinds.len() >= PP_MV2_MAX_PENDING_EVENTS )
     {
-        // Never accumulate silently: end the segment with an overflow reason.
+        // Never accumulate silently: close with an overflow reason, no sample.
         file.eventOverflow = true
+        file.acceptingEvents = false
+        file.stopRequested = true
+        file.stopReason = "event_overflow"
+        file.stopTime = Time()
         return
     }
     file.pendingKinds.append( kind )
@@ -137,109 +176,195 @@ void function PP_MV2_QueueEvent( string kind )
 
 void function PP_MV2_OnJump( entity player )
 {
-    if ( player != file.hookPlayer )
+    if ( !PP_MV2_EventAllowed( player ) )
         return
     PP_MV2_QueueEvent( "jump" )
 }
 
 void function PP_MV2_OnDoubleJump( entity player )
 {
-    if ( player != file.hookPlayer )
+    if ( !PP_MV2_EventAllowed( player ) )
         return
     PP_MV2_QueueEvent( "double_jump" )
 }
 
 void function PP_MV2_OnTouchGround( entity player )
 {
-    if ( player != file.hookPlayer )
+    if ( !PP_MV2_EventAllowed( player ) )
         return
     PP_MV2_QueueEvent( "land" )
 }
 
 void function PP_MV2_OnBeginWallrun( entity player )
 {
-    if ( player != file.hookPlayer )
+    if ( !PP_MV2_EventAllowed( player ) )
         return
     PP_MV2_QueueEvent( "wall_start" )
 }
 
 void function PP_MV2_OnEndWallrun( entity player )
 {
-    if ( player != file.hookPlayer )
+    if ( !PP_MV2_EventAllowed( player ) )
         return
     PP_MV2_QueueEvent( "wall_end" )
 }
 
 void function PP_MV2_OnJumpPressed( entity player )
 {
-    if ( player != file.hookPlayer )
+    if ( !PP_MV2_EventAllowed( player ) )
         return
     PP_MV2_QueueEvent( "jump_press" )
 }
 
-void function PP_MV2_RegisterCallbacks( entity player )
+void function PP_MV2_AttachCallbacks( entity player )
 {
-    file.jumpOk = false
-    file.doubleJumpOk = false
-    file.landOk = false
-    file.wallStartOk = false
-    file.wallEndOk = false
-    file.jumpPressOk = false
+    file.callbackOwner = player
+    file.jumpHooked = false
+    file.doubleJumpHooked = false
+    file.landHooked = false
+    file.wallStartHooked = false
+    file.wallEndHooked = false
+    file.jumpPressHooked = false
 
     try
     {
         AddPlayerMovementEventCallback( player, ePlayerMovementEvents.JUMP, PP_MV2_OnJump )
-        file.jumpOk = true
+        file.jumpHooked = true
     }
     catch ( ex )
     {
-        file.jumpOk = false
+        file.jumpHooked = false
     }
     try
     {
         AddPlayerMovementEventCallback( player, ePlayerMovementEvents.DOUBLE_JUMP, PP_MV2_OnDoubleJump )
-        file.doubleJumpOk = true
+        file.doubleJumpHooked = true
     }
     catch ( ex )
     {
-        file.doubleJumpOk = false
+        file.doubleJumpHooked = false
     }
     try
     {
         AddPlayerMovementEventCallback( player, ePlayerMovementEvents.TOUCH_GROUND, PP_MV2_OnTouchGround )
-        file.landOk = true
+        file.landHooked = true
     }
     catch ( ex )
     {
-        file.landOk = false
+        file.landHooked = false
     }
     try
     {
         AddPlayerMovementEventCallback( player, ePlayerMovementEvents.BEGIN_WALLRUN, PP_MV2_OnBeginWallrun )
-        file.wallStartOk = true
+        file.wallStartHooked = true
     }
     catch ( ex )
     {
-        file.wallStartOk = false
+        file.wallStartHooked = false
     }
     try
     {
         AddPlayerMovementEventCallback( player, ePlayerMovementEvents.END_WALLRUN, PP_MV2_OnEndWallrun )
-        file.wallEndOk = true
+        file.wallEndHooked = true
     }
     catch ( ex )
     {
-        file.wallEndOk = false
+        file.wallEndHooked = false
     }
     try
     {
         AddButtonPressedPlayerInputCallback( player, IN_JUMP, PP_MV2_OnJumpPressed )
-        file.jumpPressOk = true
+        file.jumpPressHooked = true
     }
     catch ( ex )
     {
-        file.jumpPressOk = false
+        file.jumpPressHooked = false
     }
+}
+
+bool function PP_MV2_DetachCallbacks()
+{
+    bool allReleased = true
+    entity owner = file.callbackOwner
+    if ( owner == null )
+        return !( file.jumpHooked || file.doubleJumpHooked || file.landHooked
+            || file.wallStartHooked || file.wallEndHooked || file.jumpPressHooked )
+
+    if ( file.jumpHooked )
+    {
+        try
+        {
+            RemovePlayerMovementEventCallback( owner, ePlayerMovementEvents.JUMP, PP_MV2_OnJump )
+            file.jumpHooked = false
+        }
+        catch ( ex )
+        {
+            allReleased = false
+        }
+    }
+    if ( file.doubleJumpHooked )
+    {
+        try
+        {
+            RemovePlayerMovementEventCallback( owner, ePlayerMovementEvents.DOUBLE_JUMP, PP_MV2_OnDoubleJump )
+            file.doubleJumpHooked = false
+        }
+        catch ( ex )
+        {
+            allReleased = false
+        }
+    }
+    if ( file.landHooked )
+    {
+        try
+        {
+            RemovePlayerMovementEventCallback( owner, ePlayerMovementEvents.TOUCH_GROUND, PP_MV2_OnTouchGround )
+            file.landHooked = false
+        }
+        catch ( ex )
+        {
+            allReleased = false
+        }
+    }
+    if ( file.wallStartHooked )
+    {
+        try
+        {
+            RemovePlayerMovementEventCallback( owner, ePlayerMovementEvents.BEGIN_WALLRUN, PP_MV2_OnBeginWallrun )
+            file.wallStartHooked = false
+        }
+        catch ( ex )
+        {
+            allReleased = false
+        }
+    }
+    if ( file.wallEndHooked )
+    {
+        try
+        {
+            RemovePlayerMovementEventCallback( owner, ePlayerMovementEvents.END_WALLRUN, PP_MV2_OnEndWallrun )
+            file.wallEndHooked = false
+        }
+        catch ( ex )
+        {
+            allReleased = false
+        }
+    }
+    if ( file.jumpPressHooked )
+    {
+        try
+        {
+            RemoveButtonPressedPlayerInputCallback( owner, IN_JUMP, PP_MV2_OnJumpPressed )
+            file.jumpPressHooked = false
+        }
+        catch ( ex )
+        {
+            allReleased = false
+        }
+    }
+    if ( allReleased )
+        file.callbackOwner = null
+    return allReleased
 }
 
 string function PP_MV2_BuildEvents()
@@ -273,29 +398,17 @@ void function PP_MV2_EmitFrame( float now )
     float right = player.GetInputAxisRight()
     bool jumpDown = player.IsInputCommandHeld( IN_JUMP )
     bool crouched = player.IsCrouched()
-    vector eyeAngles = player.EyeAngles()
-
-    float yaw = eyeAngles.y
-    while ( yaw > 180.0 )
-        yaw -= 360.0
-    while ( yaw < -180.0 )
-        yaw += 360.0
-
-    string yawText = format( "%.4f", yaw )
-    string pitchText = "null"
-    if ( eyeAngles.x >= -90.0 && eyeAngles.x <= 90.0 )
-        pitchText = format( "%.4f", eyeAngles.x )
 
     string eventsText = PP_MV2_BuildEvents()
     string channelsText = PP_MV2_ChannelsText()
 
-    string row = format( "{\"version\":2,\"run_id\":\"%s\",\"session\":\"%s\",\"source\":\"server\",\"map\":\"mp_angel_city\",\"seq\":%d,\"time_s\":%.6f,\"position\":[%.4f,%.4f,%.4f],\"velocity\":[%.4f,%.4f,%.4f],\"grounded\":%s,\"wall_running\":%s,\"forward\":%.6f,\"right\":%.6f,\"yaw_deg\":%s,\"pitch_deg\":%s,\"jump_down\":%s,\"crouch_down\":null,\"crouched\":%s,\"sliding\":null,\"channels\":[%s],\"events\":[%s]}",
+    // yaw_deg and pitch_deg remain null until direction/axis calibration.
+    string row = format( "{\"version\":2,\"run_id\":\"%s\",\"session\":\"%s\",\"source\":\"server\",\"map\":\"mp_angel_city\",\"seq\":%d,\"time_s\":%.6f,\"position\":[%.4f,%.4f,%.4f],\"velocity\":[%.4f,%.4f,%.4f],\"grounded\":%s,\"wall_running\":%s,\"forward\":%.6f,\"right\":%.6f,\"yaw_deg\":null,\"pitch_deg\":null,\"jump_down\":%s,\"crouch_down\":null,\"crouched\":%s,\"sliding\":null,\"channels\":[%s],\"events\":[%s]}",
         file.runId, file.session, file.seq, now,
         pos.x, pos.y, pos.z,
         vel.x, vel.y, vel.z,
         PP_MV2_Bool( grounded ), PP_MV2_Bool( wallRunning ),
         forward, right,
-        yawText, pitchText,
         PP_MV2_Bool( jumpDown ), PP_MV2_Bool( crouched ),
         channelsText, eventsText )
 
@@ -346,30 +459,62 @@ void function PP_MV2_EndSegment( string reason )
     PP_MV2_EmitLine( body )
 }
 
-void function PP_MV2_Finish( float now, string reason )
+void function PP_MV2_StopAccepting( string reason, float atTime )
 {
-    if ( !file.active )
+    if ( file.stopRequested )
         return
-    if ( file.eventOverflow )
-    {
-        PP_MV2_EndSegment( "event_overflow" )
-        PP_MV2_EmitBatchEnd( "event_overflow" )
-        file.active = false
-        file.stopRequested = false
-        return
-    }
-    bool sampled = false
-    if ( file.hookPlayer != null && IsValid( file.hookPlayer ) && now > file.lastSampleTime )
-    {
-        PP_MV2_EmitFrame( now )
-        sampled = true
-    }
-    if ( !sampled && file.pendingKinds.len() > 0 )
+    file.acceptingEvents = false
+    file.stopRequested = true
+    file.stopReason = reason
+    file.stopTime = atTime
+}
+
+void function PP_MV2_EndRun( string reason )
+{
+    bool released = PP_MV2_DetachCallbacks()
+    if ( !released && reason != "event_overflow" && reason != "event_loss" )
         reason = "event_loss"
     PP_MV2_EndSegment( reason )
     PP_MV2_EmitBatchEnd( reason )
     file.active = false
+    file.acceptingEvents = false
     file.stopRequested = false
+    file.hookPlayer = null
+}
+
+void function PP_MV2_FinalizeStopAt( float stopAt )
+{
+    if ( !file.active )
+        return
+    string reason = file.stopReason
+    if ( file.eventOverflow )
+    {
+        PP_MV2_EndRun( "event_overflow" )
+        return
+    }
+    // Flush pending events only at the exact stop/boundary time, never in a
+    // later catch-up frame after event collection was closed.
+    if ( file.pendingKinds.len() > 0 )
+    {
+        bool canFlush = ( reason == "stop" || reason == "timeout" )
+            && stopAt > file.lastSampleTime
+            && file.hookPlayer != null && IsValid( file.hookPlayer ) && IsAlive( file.hookPlayer )
+        if ( canFlush )
+            PP_MV2_EmitFrame( stopAt )
+        else
+            reason = "event_loss"
+    }
+    PP_MV2_EndRun( reason )
+}
+
+void function PP_MV2_FinalizeStopped()
+{
+    if ( !file.active )
+        return
+    string reason = file.eventOverflow ? "event_overflow" : file.stopReason
+    if ( reason != "event_overflow" && file.pendingKinds.len() > 0 )
+        reason = "event_loss"
+    PP_MV2_EndRun( reason )
 }
 
 void function PP_MV2_Loop()
@@ -378,45 +523,55 @@ void function PP_MV2_Loop()
     while ( file.active )
     {
         WaitFrame()
+        if ( !file.active )
+            return
         float now = Time()
 
         if ( file.eventOverflow )
         {
-            PP_MV2_Finish( now, file.stopReason )
+            PP_MV2_FinalizeStopped()
             return
         }
         if ( file.stopRequested )
         {
-            PP_MV2_Finish( now, file.stopReason )
+            PP_MV2_FinalizeStopped()
             return
         }
         if ( now - file.totalStart >= PP_MV2_MAX_TOTAL_SECONDS )
         {
-            PP_MV2_Finish( now, "timeout" )
+            PP_MV2_StopAccepting( "timeout", now )
+            PP_MV2_FinalizeStopAt( file.stopTime )
             return
         }
         if ( GetMapName() != "mp_angel_city" )
         {
-            PP_MV2_Finish( now, "map_changed" )
+            PP_MV2_StopAccepting( "map_changed", now )
+            PP_MV2_FinalizeStopped()
             return
         }
 
         array<entity> players = GetPlayerArray()
-        if ( players.len() != 1 || players[0] != file.hookPlayer || file.hookPlayer == null || !IsValid( file.hookPlayer ) )
+        if ( players.len() != 1 || file.hookPlayer == null
+            || players[0] != file.hookPlayer || !IsValid( file.hookPlayer )
+            || !IsAlive( file.hookPlayer ) )
         {
-            PP_MV2_Finish( now, "player_changed" )
+            PP_MV2_StopAccepting( "player_changed", now )
+            PP_MV2_FinalizeStopped()
             return
         }
 
         if ( now - file.segmentStart >= PP_MV2_SEGMENT_SECONDS )
         {
+            // Normal rollover shares one boundary time and counts events once:
+            // pending events go into the old segment's boundary frame; the new
+            // segment's first frame at the same now is empty.
             if ( now > file.lastSampleTime )
+            {
                 PP_MV2_EmitFrame( now )
+            }
             else if ( file.pendingKinds.len() > 0 )
             {
-                PP_MV2_EndSegment( "event_loss" )
-                PP_MV2_EmitBatchEnd( "event_loss" )
-                file.active = false
+                PP_MV2_EndRun( "event_loss" )
                 return
             }
             PP_MV2_EndSegment( "rollover" )
@@ -435,37 +590,41 @@ void function PP_MV2_Loop()
 
 void function PP_MV2_StartCommand()
 {
-    if ( file.active )
+    if ( file.active || file.used )
+        return
+    if ( !PP_MV2_TokenIsValid() )
         return
     if ( GetMapName() != "mp_angel_city" )
         return
 
     array<entity> players = GetPlayerArray()
-    if ( players.len() != 1 || !IsValid( players[0] ) )
+    if ( players.len() != 1 || !IsValid( players[0] ) || !IsAlive( players[0] ) )
         return
     entity player = players[0]
 
-    if ( file.hookPlayer != player )
-    {
-        file.hookPlayer = player
-        PP_MV2_RegisterCallbacks( player )
-    }
+    if ( file.callbackOwner != null && !PP_MV2_DetachCallbacks() )
+        return
 
-    file.startCount += 1
-    file.batch = format( "m2b_%d_%d", file.generation, file.startCount )
-    file.runId = format( "m2r_%d_%d", file.generation, file.startCount )
+    file.used = true
+    file.batch = "m2b_" + PP_MV2_BATCH_TOKEN
+    file.runId = "m2r_" + PP_MV2_BATCH_TOKEN
     file.segment = 0
     file.seq = 0
     file.nextEventId = 0
     file.eventOverflow = false
     file.stopRequested = false
     file.stopReason = "stop"
+    file.hookPlayer = player
+    PP_MV2_AttachCallbacks( player )
+
     float now = Time()
     file.totalStart = now
+    file.acceptingEvents = false
     file.active = true
 
     PP_MV2_EmitBatchStart()
     PP_MV2_StartSegment( now )
+    file.acceptingEvents = true
     thread PP_MV2_Loop()
 }
 
@@ -473,6 +632,6 @@ void function PP_MV2_StopCommand()
 {
     if ( !file.active )
         return
-    file.stopRequested = true
-    file.stopReason = "stop"
+    PP_MV2_StopAccepting( "stop", Time() )
+    PP_MV2_FinalizeStopAt( file.stopTime )
 }

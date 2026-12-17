@@ -384,18 +384,27 @@ class MotionExtractTests(unittest.TestCase):
         text = script_path.read_text(encoding="utf-8")
         for token in (
             '"PP_MOTION_V2"', "AddPlayerMovementEventCallback",
+            "RemovePlayerMovementEventCallback",
+            "RemoveButtonPressedPlayerInputCallback",
             "ePlayerMovementEvents.JUMP", "ePlayerMovementEvents.DOUBLE_JUMP",
             "ePlayerMovementEvents.TOUCH_GROUND",
             "ePlayerMovementEvents.BEGIN_WALLRUN",
             "ePlayerMovementEvents.END_WALLRUN",
             "AddButtonPressedPlayerInputCallback", "IN_JUMP",
-            "player.EyeAngles()", "player.IsCrouched()",
+            "player.IsCrouched()",
             "player.IsInputCommandHeld( IN_JUMP )",
             "player.IsWallRunning()", "player.IsOnGround()",
+            "\\\"yaw_deg\\\":null", "\\\"pitch_deg\\\":null",
             "\\\"crouch_down\\\":null", "\\\"sliding\\\":null",
+            "__PP_MV2_BATCH_TOKEN_PLACEHOLDER__", "PP_MV2_TokenIsValid",
+            "PP_MV2_DetachCallbacks", "PP_MV2_EventAllowed", "IsAlive",
         ):
             self.assertIn(token, text)
         self.assertNotIn("PP_LIVE_V1", text)
+        self.assertNotIn("EyeAngles", text)
+        self.assertNotIn("while ( yaw", text)
+        self.assertNotIn("file.generation", text)
+        self.assertNotIn("startCount", text)
         self.assertNotIn("IsSliding", text)
         self.assertNotIn("ePlayerMovementEvents.SLIDE", text)
         self.assertNotIn("slide_start", text)
