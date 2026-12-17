@@ -88,7 +88,25 @@ def circuits(seed, count=None):
 
 
 @dataclass(frozen=True)
+class Physics:
+    gravity: float = GRAVITY
+    air_accel: float = AIR_ACCEL
+    grace_ticks: int = 0
+
+    def __post_init__(self):
+        if not (0 < self.gravity <= 5000 and 0 <= self.air_accel <= 5000
+                and type(self.grace_ticks) is int and 0 <= self.grace_ticks <= HZ):
+            raise ValueError("运动参数超出范围")
+
+
+LEGACY = Physics()
+# 公开值候选，含映射假设。仅新场地显式选用，见 HEADLESS_SIM。
+PUBLIC = Physics(750., 500., round(.2 * HZ))
+
+
+@dataclass(frozen=True)
 class Motion(State):
+    grace: int = 0
     sliding: bool = False
     air_jump: bool = True
     wall: Face | None = None
@@ -124,12 +142,13 @@ def _contact(pos, boxes):
     return None
 
 
-def _motion(s, a, crouch, boxes):
+def _motion(s, a, crouch, boxes, physics):
     """根据本帧开始时的接触决定冲量，碰撞后的接触由下一帧消费。"""
     vx, vy, vz = s.vel
     wx, wy = wish = _wish(a)
     jump = a.jump and not s.jump_held
-    gravity = GRAVITY
+    gravity = physics.gravity
+    grace = max(0, s.grace - 1)
     events = []
     air_jump = s.air_jump
     wall, used, ticks = None, s.used_wall, 0
@@ -154,6 +173,7 @@ def _motion(s, a, crouch, boxes):
             vt = s.vel[tangent]
             if (abs(vt) >= WALL_MIN and wish[tangent] * vt > 0
                     and wish[axis] * sign <= 1e-9 and s.wall_ticks < WALL_TICKS):
+                grace = 0
                 on_wall = True
                 wall = used = face
                 ticks = s.wall_ticks + 1
@@ -176,10 +196,13 @@ def _motion(s, a, crouch, boxes):
             strength = hypot(wx, wy)
             if strength:
                 ux, uy = wx / strength, wy / strength
-                gain = min(AIR_ACCEL * DT * strength,
+                gain = min(physics.air_accel * DT * strength,
                            max(0., AIR_PROJECTION * strength - vx * ux - vy * uy))
                 vx, vy = vx + gain * ux, vy + gain * uy
-            if jump and air_jump:
+            if jump and s.grace:
+                grace, vz = 0, TAKEOFF
+                events.append("jump")
+            elif jump and air_jump:
                 vz, air_jump = TAKEOFF, False
                 events.append("air_jump")
     vx, vy = _limit(vx, vy, MAX_SPEED)
@@ -189,7 +212,10 @@ def _motion(s, a, crouch, boxes):
     if grounded:
         if not s.grounded:
             events.append("land")
+        grace = 0
         air_jump, used = True, None
+    elif s.grounded and not jump:
+        grace = physics.grace_ticks
     if wall and (grounded or _contact(p, boxes) != wall):
         wall, ticks = None, 0
     # 初次接触可能在同一步越过墙端、着地或立即蹬离。
@@ -199,12 +225,13 @@ def _motion(s, a, crouch, boxes):
     if sliding and not s.sliding:
         events.append("slide_start")
     return Motion(pos=p, vel=v, grounded=grounded, crouched=crouch, jump_held=a.jump,
-                  tick=s.tick + 1, sliding=sliding, air_jump=air_jump, wall=wall,
+                  tick=s.tick + 1, grace=grace, sliding=sliding, air_jump=air_jump, wall=wall,
                   used_wall=used, wall_ticks=ticks, events=tuple(events))
 
 
 class Arena(Lane):
-    def __init__(self, trial):
+    def __init__(self, trial, *, physics=LEGACY):
+        self.physics = physics
         self.trial = trial
         super().__init__(trial.course)
 
@@ -224,7 +251,7 @@ class Arena(Lane):
         if s.end:
             raise RuntimeError("本回合已结束，需 reset")
         crouch = action.crouch or (s.crouched and _blocked(s.pos, self.hulls[0]))
-        m = _motion(s, action, crouch, self.hulls[crouch])
+        m = _motion(s, action, crouch, self.hulls[crouch], self.physics)
         entries = s.entries
         name, target = self.trial.targets[len(entries)]
 

@@ -109,3 +109,30 @@ states = batch.step([Action(1)] * 5, ticks=6)
 | 墙跑与蹬离 | 贴墙条件、持续时间、沿墙速度、离墙方向和下一落点 |
 
 先根据实机重复试验波动、采样分辨率及技能允许的时机和落点误差确定验收范围，再查看留出集。报告样本量、偏差方向、中位绝对误差与尾部误差。证据不足时保持未验证，不能用同一条路线的成功率替代。只将已验证动作及适用条件纳入后续课程，训练仍按既有授权执行。
+
+## D-036 屋顶折线跑酷
+
+运行 `python -B -m tools.parkour`。两条镜像路线共用原创几何，依次经过助跑台、跨楼、低棚、直角转弯、跳栏、第二次跨楼。五个有序目标均要求着地，坠落终止。只使用城市屋顶与狭道的通用特征，不依赖客户端、原地图或渲染。
+
+### 公开参数与假设（2026-12-18 查阅）
+
+- [Northstar 服务器配置](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.CustomServers/mod/cfg/autoexec_ns_server.cfg#L19-L22) 指定 60 Hz 步进。20 Hz 网络更新和本例每三步一次的控制频率彼此独立。
+- [Northstar 公开脚本](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.Custom/mod/scripts/vscripts/sh_custom_air_accel.gnut#L6-L25) 的私人比赛设置默认 500，运行时可由模式或玩家配置改变。PUBLIC 将 500 映射为沿输入方向的空中加速度，公式和投影上限仍为模拟假设。
+- [社区变量记录](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L18575-L18578) 的世界重力为 750，[落地辅助脚本](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut#L1565-L1578) 也使用 750。PUBLIC 暂按角色重力倍率 1 积分。[离台跳跃宽限](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L9384-L9387) 0.2 秒映射为走出边缘后 12 步，期间首次起跳保留空中追加跳。社区记录未核实本机版本。未将世界摩擦直接套用到铁驭。
+- LEGACY 保留 800、400、无宽限，原有 Arena 默认不变。跑速、起跳、碰撞尺寸、墙跑、滑行仍用简化规则。048 缺少与输入同钟的独立实测，不作策略训练或实机一致性声明。
+
+### 策略接口
+
+```python
+from tools.parkour import Parkour, guide
+sim = Parkour(side=-1)
+obs = sim.reset(yaw=45)
+while True:
+    obs, reward, done, info = sim.step(guide(obs), ticks=3)
+    if done:
+        break
+```
+
+可将 guide 替换为返回 Keys 的策略。输入含局部前、右、上目标差与速度、水平速度、接触状态、剩余宽限步数、俯仰、三条视线深度、两条水平净空及前方探地距离。射线最远 256。目标方向是导航提示，可穿过遮挡。无图像识别。输出为 WASD、跳跃、下蹲布尔量及 [-1,1] 的水平和俯仰速率，每秒最多 360° 和 240°，右转和抬头为正。按键随水平视角转动。时间扣分按 45 秒上限归一化，每新到一点加 1，失败按全额时间并额外扣 1。info 返回实际步数和本次全部事件。
+
+guide 是无权重反馈对照，只依赖观测，按目标方位转向并侧移，通过探地和净空判断跳蹲。已知场景中的脚本成绩不能外推到模型。Linux 两侧各 −45°、0°、45° 全过，487 至 490 步。右转路线 0° 对照禁跳、禁蹲、锁水平视角分别只过 1、2、3 点。
