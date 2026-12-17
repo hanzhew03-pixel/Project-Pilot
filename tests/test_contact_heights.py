@@ -32,11 +32,11 @@ def height_case(delta):
     for _ in range(13):
         lane.step(Action(1))
     launch = lane.state
-    launch_z = launch.pos[2]
+    launch_z = lane.course.spawn[2]
     launch_x = launch.pos[0]
     vx = launch.vel[0]
     if (launch.tick != 13 or abs(vx - RUN_SPEED) > 1e-9
-            or launch.pos[2] != launch_z):
+            or not launch.grounded or launch.vel[2] != 0 or launch.pos[2] != launch_z):
         return dict(delta=delta, first_mismatch_tick=launch.tick,
                     reason="launch prep mismatch", launch=launch)
     _, t_cross = crossing_times(delta)
@@ -50,7 +50,7 @@ def height_case(delta):
             break
     first_ground = len(states) if state and state.grounded else None
     if first_ground != predicted_step:
-        return dict(delta=delta, first_mismatch_tick=predicted_step,
+        return dict(delta=delta, first_mismatch_tick=launch.tick + min(first_ground or predicted_step, predicted_step),
                     reason="first grounded step mismatch",
                     expected=predicted_step, actual=first_ground)
     for step, st in enumerate(states[:-1], 1):
@@ -121,6 +121,27 @@ def height_case(delta):
 
 
 class ContactHeightTests(unittest.TestCase):
+    def test_arena_land_matches_integer_trajectory(self):
+        from tools.urban_arena import Arena, Trial
+
+        # 固定 60 Hz、340、800 的独立基线。9*z(n) = n*(51-n)，只取下降段。
+        for height in range(-48, 49):
+            with self.subTest(height=height):
+                targets = tuple((str(x), (x, 0, height)) for x in (200, 400, 600, 800))
+                env = Arena(Trial(platform_course(height), targets))
+                for _ in range(13):
+                    env.step(Action(1))
+                x0 = env.state.pos[0]
+                self.assertTrue(env.state.grounded)
+                n = next(i for i in range(26, 80) if i * (51 - i) <= 9 * height)
+                for i in range(1, n + 1):
+                    state = env.step(Action(1, jump=i == 1))
+                    self.assertEqual(state.grounded, i == n)
+                    self.assertEqual("land" in state.events, i == n)
+                self.assertAlmostEqual(state.pos[0], x0 + 260 * n / 60)
+                self.assertEqual((state.pos[2], state.vel[2]), (height, 0))
+                self.assertNotIn("land", env.step(Action(1)).events)
+
     def test_flat_and_high_low_platform_height_differences(self):
         for delta in (0, 8, -8, 24, -24, 48, -48):
             with self.subTest(delta=delta):
