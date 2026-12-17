@@ -28,7 +28,7 @@
 - 信号覆盖（公开 Northstar v1.31.16）：服务器 `EyeAngles()` yaw=`.y`（±180 归一）pitch=`.x`（±90 否则 null，符号/方向待实测）；`IsCrouched()` 写 `crouched`；`IsInputCommandHeld(IN_JUMP)` 写 `jump_down`；JUMP/DOUBLE_JUMP/TOUCH_GROUND/BEGIN_WALLRUN/END_WALLRUN 各自独立 `AddPlayerMovementEventCallback` 回调写 jump/double_jump/land/wall_start/wall_end；`AddButtonPressedPlayerInputCallback(player, IN_JUMP, ...)` 写独立 `jump_press`；无 `IsSliding`/滑铲 API 依据，不声明 slide_start/end；无 IN_DUCK 保持语义依据，`crouch_down=null`；注册失败不声明通道、溢出 event_overflow、重生终止运行不自动重启；草稿仅 `printl` 无文件落盘。
 - 测试：`test_motion.py` 6/6、`test_motion_v2_extract.py` 8/8、合并 `test_motion*.py` 14/14 通过（0.015s 测试耗时，进程 0.169s）；覆盖同帧多事件、未知/未声明通道、跨段 id 重置与不串事件、缺尾/截断/丢号/计数或末序号不符/混批混段混 run、错误原因、输出脱敏、BOM/CRLF CLI、草稿静态只读/无自动启动/null 字段。仅静态与合成通过，草稿未编译/未加载，无真实运行证据。
 - 缺口/下一步建议：需另行授权后用独立暂存副本做最小服务器加载检查 + 一次短输入序列，离线提取核对；重点验证视角符号/方向、IsCrouched、IsInputCommandHeld、TOUCH_GROUND/墙跑回调语义、jump_press 边沿、真实日志落盘/前缀；无证据前保持 null/不声明，不部署现有目录、不改默认物理、不进入训练/控制。
-- 状态：R-004-69 checkpoint 1、state done、received 82，报告 043 待提交/推送；推送核实后按 D-022 发送一次完成提醒。R-004-61 原 74 复盘未完成；R-004-40/R-004-60 保留。
+- 状态：R-004-69 checkpoint 1、state done、received 82，报告 043 已推送 `5c3c471`；已向唯一 Codex 会话发送一次 ASCII 完成提醒并登记 delivered（2026-12-17 15:00:06 本地）。R-004-61 原 74 复盘未完成；R-004-40/R-004-60 保留。
 
 ## 最新交接（2026-12-17，新会话先读：R-004-68 指令 81 完成）
 
