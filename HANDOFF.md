@@ -1,11 +1,12 @@
 # Project Pilot 交接
 
-更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。已审至 066。R-004-88 第 105 条修复开场等待，继续[控制台静止短测](tasks/004_cadence_series.md)，核对回执避免重复。
+更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。已审至 066。R-004-88 指令 105 已取得首轮合格六窗（报告 [067](reports/067_stationary_result.md)，samples=6），并已按首轮即停；清理过程出现异常（自动 console quit 未使客户端退出，后台超时终止进程，退出码未取得），已手动完整还原并核对哈希、0 残留，异常待审。
 
 ## 目前能确认的结果
 
 - [051](reports/051_baseline_close.md) 复现了 BC1 屋顶、BC2 长路线、BC3 断崖的离线表现。三个模型独立，权重仅存本机。BC1 保存失败后有一次重跑，跨平台文件哈希不完全相同。
 - [055](reports/055_low_rate_jump_batch.md) 一局 8 跳，前六跳可作低频诊断。第 7–8 跳仍封存，同局不计独立留出。尾段反馈超时，高频验收未通过。
+- [067](reports/067_stationary_result.md) R-004-88 指令 105 控制台 0.1.3 实测：GO 后 47 s DONE、前 55 s 内完成六窗（A B C C B A，各 3 s），每窗 28 wakes/generated/distinct、最大间隔 116.669 ms，分组约 9.155/9.180/9.155 次/游戏时间单位；终态 617 字节与日志 window=3 校验一致。清理异常：自动 console quit 未退出客户端，后因后台工具 600 s 超时终止客户端/专服（退出码未知），已手动还原哈希全部一致、0 残留；无新蓝屏/应用崩溃。保留全部暂停与阻塞。
 - [物理表](docs/PHYSICS.md) 区分现用配置和候选。下一步先解决采样与同步，再按 D-044 做独立验证。五分钟真人展示仅为讨论方案。
 - [057](reports/057_jump_cadence_and_refresh_audit.md) 全段平均 9.22 Hz。[059](reports/059_feedback_timing_recheck.md) 验证了合成时序工具。[060](reports/060_feedback_order.md) 提示序号 223 与 224、225 所在两批的 360 ms 是批末记录间隔，不能确定反馈是否被接受。候选源码无启动时哈希。
 - [061](reports/061_feedback_guard.md) 仓库适配器 1f46076 的反馈保护通过七组离线验证。默认 250 ms 不变。先释放再判终态，首次失败不能被清理成功覆盖。历史运行器未修复、未部署，禁止直接复用。实机前仍需接入返回值检查、终态复核和同钟记录。见[审核](communication/REVIEW.md)。
