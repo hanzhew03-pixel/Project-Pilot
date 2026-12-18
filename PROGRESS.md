@@ -2,6 +2,12 @@
 
 [截至报告 056 的原始进展](history/2026-12-18/PROGRESS.md) · [全部历史卷](history/README.md)。按日期在末尾追加，详细数据仅在报告保存一份。
 
+## 2026-12-18 · R-004-82 指令 97：055 最终运行器反馈顺序静态审查（报告 060）
+
+仅静态查看项目内自有运行器源码、`tools/live_input_adapter.py` 与已脱敏报告；未启动/导入/执行运行器，未读原始流/日志/游戏目录/凭据，未改配置/探针/适配器/250ms保护。最终低频 runner 存在（两低频目录脚本同哈希30173字节 `78e8fee4...2e84fb`、mtime10:34:55；最终目录创建10:35:15晚于首败10:32:56，含 `base_start` nonlocal修复与055叙述一致）；无内嵌版本/提交/启动时哈希清单（版本依据为本地推断，不重建）。
+
+源码顺序：`parse_stream`175–196读整文件/校验行JSON、`valid_row`199–222、`process_file_items`430–521去重（旧seq跳过不刷新、gap/非法抛错），接受写raw/rows/next_seq后515调用`adapter.note_feedback()`但忽略返回值、517–520 flush+accepted事件（mono在整批后）；adapter `note_feedback`132–139在aborted时返回False不更新`_last_feedback`，RLock98、watchdog260–276每~0.05s检查>0.25s并`_abort_locked`245–250；主循环599–602顶部查aborted、`check_trigger`569–570发送前查但525–526槽满先返回、612–616 `t_rel>=END_REL`可stop_ok break、成功路径619–655不复查aborted。流time_s与monotonic不同钟；主线程读/rows/events不在adapter锁内，监控可并发置aborted。源码允许超时后到达仍写入/记录批次但反馈不刷新；之后有槽则check_trigger抛aborted不发键，槽满+END_REL存在成功漏检可能路径（055实际abort_reason=feedback_timeout，未证走该路径）。057/059事项：accepted.mono是批后时间；无watchdog触发时刻/每行反馈真假时刻，不能排出223→224/225同批与保护触发真实先后，057“是否刷新保护计时未知”成立，不能归因磁盘延迟。最少补：每行读起止/内容/解析/接受单调时间、note_feedback前后时刻/返回值/_last_feedback、watchdog触发时刻/差值/held、主循环/触发/apply时刻、运行器源码哈希版本。报告060；调查行为与推送后通知安排分列（推送核实后按用户要求Ego提醒一次并每2分钟轮询30分钟）。
+
 ## 2026-12-18 · R-004-81 指令 96：v1.1.0 Windows 离线复测（报告 059）
 
 复核 `communication/REVIEW.md` 末段；核实 `tools/feedback_timing.py` v1.1.0（提交 09e92ce）；仅离线合成，无实机/改代码或250ms保护。`tests.test_feedback_timing` **10/10**（3.601s）；`tools.feedback_timing` 一次运行退出0，**33.438s**<2min。八组合计 **703/703**，缺失0、重复接受0、读取错误0、`unexpected=[]`；`prod_alt_six` 6次超时属预期（首例seq0→1），其余基准0次；四注入各仅seq12→13一次超时（producer_pause 364.574ms、write_interrupted 369.280ms拒绝46、reader_pause 370.069ms、batch_merge 370.163ms）。内容≤解析≤接受顺序成立：producer 364.557/364.572/364.574；interrupted首次部分内容99.874被拒46次未刷新，完整写360.497–360.758后解析/接受369.279/369.280；reader_pause停调0.014→360.475，恢复合并3条seq13–15；batch_merge生成偏移92.312/209.386/309.505ms、相邻间隔117.074/100.119ms、完整写360.043–360.323ms、合并3条。写返回非物理落盘，仅合成结果不外推实机；057/055的360ms仍未定位。报告059；058原文保留。

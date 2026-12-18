@@ -1,6 +1,6 @@
 # Project Pilot 交接
 
-更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。R-004-79 指令 94、R-004-80 指令 95（报告 058）已审；R-004-81 指令 96 已完成 v1.1.0 Windows 复测 [059](reports/059_feedback_timing_recheck.md)，已审。指令 97 待领，仅离线核对运行器源码。勿恢复实机。
+更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。R-004-79 指令 94、R-004-80 指令 95、R-004-81 指令 96（报告 059）已审；R-004-82 指令 97 已完成运行器源码静态审查 [060](reports/060_feedback_order.md)，无待执行指令。勿恢复实机。
 
 ## 目前能确认的结果
 
@@ -8,7 +8,7 @@
 - [055](reports/055_low_rate_jump_batch.md) 一局 8 跳，前六跳可作低频诊断。第 7–8 跳仍封存，同局不计独立留出。尾段反馈超时，高频验收未通过。
 - [物理表](docs/PHYSICS.md) 区分现用配置和候选。下一步先解决采样与同步，再按 D-044 做独立验证。五分钟真人展示仅为讨论方案。
 - [057](reports/057_jump_cadence_and_refresh_audit.md) 全段平均 9.22 Hz。接收端出现 360 ms 无新反馈，超过 250 ms 保护阈值。尚不能定位到写入、读取或调度环节。实机归因仍缺同钟分段证据。
-- [058](reports/058_feedback_timing.md) 的计时修订已通过 [059](reports/059_feedback_timing_recheck.md) Windows 合成复测。按 057，序号 223 后 360 ms 收到 224、225 同一批。记录到达和保护计时刷新的先后仍需核查。见[审核记录](communication/REVIEW.md)。
+- [058](reports/058_feedback_timing.md) 的计时修订已通过 [059](reports/059_feedback_timing_recheck.md) Windows 合成复测。按 057，序号 223 后 360 ms 收到 224、225 同一批。[060](reports/060_feedback_order.md) 静态审查 055 最终运行器：最终脚本存在但无内嵌版本/哈希（两目录脚本同哈希 78e8fee4…，归属依据目录时间与 055 修复叙述）；源顺序表明部分数据/旧行不刷新反馈，但 `note_feedback()` 返回值被忽略、超时后到达仍可写入 rows/accepted 批次且不刷新反馈；`check_trigger` 槽位满即返回、成功路径不复查 adapter.aborted（可能路径，055 实际为 feedback_timeout）；现有字段无 watchdog 触发时刻与每行反馈结果，无法排出 223→224/225 同批与保护触发真实先后；需补每行读/解析/反馈接受返回与监控触发同钟时间戳。
 
 ## 不可自动恢复
 
