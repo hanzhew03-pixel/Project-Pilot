@@ -50,3 +50,20 @@
 ## 接口证据
 
 2026-12-14 核对 Northstar v1.31.16 [官方脚本](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.Custom/mod/scripts/vscripts/rodeo/_rodeo_titan.gnut)。第 426–427 行调用 GetInputAxisRight 和 GetInputAxisForward，第 619、1414 行使用 GetOrigin 和 GetVelocity，第 2294 行在条件中使用 Time、IsOnGround 和 IsWallRunning。仅确认这些调用在该脚本中出现。普通铁驭在客户端与服务器的实际可用性、时间精度、跳跃事件和输入语义均待验证。当前工具不启动游戏，不验证连接安全，不改变游戏行为。
+
+## 逐样本运动记录（2026-12-18）
+
+本机只读单段 v1 或 v2，生成新的本地 JSONL，不覆盖原始文件。仅在已授权的数据范围内运行。原始坐标和增强记录均留在本机。普通 v1 示例为 `python -B -m tools.record_motion logs/run.jsonl logs/run_motion.jsonl`，v2 加 `--version 2`。第 93 条批次必须加 `--jump-batch`，只导出首样本起 19.5 秒前的数据，保护第 7、8 次。此工具不触发实机或训练。
+
+每行 schema 为 pilot.motion.1。observed 保留原坐标、速度、轴、状态、时间和已有回调，derived 根据当前与历史样本计算。未做平滑或未来帧插值。
+
+- dt_s、interval_ok、displacement_xyz 为实际时间差、区间可用标记和三轴位移。首帧、普通间隔超过 125 ms 或单跳批次间隔超出 12–21 ms 时，差分置空并重置计时。普通模式只能计算相邻观测平均变化，不保证逐引擎帧。
+- speed_xy、speed_xyz 为水平和三维速率。acceleration_xyz 为速度向量差除以秒数，含撞墙、落地等冲量。delta_speed_xy、speed_rate_xy 为水平速率变化量和变化率，负值表示减速。along_accel、lateral_accel 为水平加速度在上次运动方向及其逆时针垂线上的投影，转弯时前者与速率变化率可能不同。速度用引擎单位/秒，加速度用引擎单位/秒²。
+- heading_deg 为世界 XY 运动方向，水平速率 ≤1 时未知。heading_rate_deg_s、yaw_rate_deg_s 和 pitch_rate_deg_s 分别为运动方向、视角偏航和俯仰的角速度，单位度/秒。前两项按最短圆弧差。只有已提供标准视角的 v2 才计算视角变化。
+- sampled_changes 记录相邻采样的接地、墙跑、姿态、输入变化，observed_state_s 记录连续观察到当前值的秒数。采样边沿和时长不等同精确事件。z_from_last_ground 是相对上次接地样本的高度变化，不能用于判断脚下净空。
+
+### 额外服务端通道（仅暂存，尚未实机验证）
+
+`python -B -m tools.stage_extra_probe` 生成独立暂存目录，不部署。第 93 条原探针保持不变，不替换当次采集。依据 [043](../reports/043_motion_v2_draft_and_extract.md) 与 [044](../reports/044_motion_v2_freshness_and_boundaries.md)，新增服务器日志前缀 PP_EXTRA_1，写 EyeAngles 原三分量 eye_raw、游戏跳跃命令保持 jump_down 和蹲姿 crouched。未经方向校准不映射为标准视角，不把蹲姿当作滑铲，不把命令当物理按键。
+
+仅取同次启动、同段服务端日志的该前缀 JSON 内容，一条一行。以 `--extra logs/extra.jsonl` 合并进 v1 的 observed，逐行严格核对 session、seq、time_s，拒绝缺失或错位。不同启动的 session 可能重名，不能跨批次拼接。尚无可靠的墙距、滑铲冷却、剩余跳跃次数或技能状态来源。
