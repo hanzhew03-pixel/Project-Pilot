@@ -59,3 +59,10 @@
   - 最小未来无输入对照设计（仅设计未实施）：单人静止无输入、固定窗口/同控制流、内存计数仅窗口末汇总额：C0基线仅wake_count/gen_count/窗口Time()差及推导wake_rate/gen_rate/gen_per_wake，先区分恢复vs生成；C0-W仅换wait 0对比等待原语；C1+C状态查询、C2+格式化、C3+逐行printl（列数对照gen_count）、C4a/C4b+每条/每6条环形写逐项隔离；每阶段列测量量/单位/对照差异/可支持排除/待核实API（WaitFrame/wait0调度、Time单位语义、FrameTime等、逐tick回调/帧计数是否存在、printl缓冲、NSSaveFile阻塞/可见性、状态API耗时）；仅支持/排除循环内因素，不外推输入采集/物理步长/高频验收。报告062；按NOTIFICATIONS同一批最多提醒一次，结果不明不补发；完成后停止。
 
 - R-004-85 已收到指令 100，来源 e2f5fdfa24f942775f0dd5578dd096a932d8dd01，尚未执行。
+
+- R-004-85 checkpoint 1（报告 063，state blocked，保留两项 holds 与 R-004-61/R-004-78 原阻塞，单次机会未完成）：
+  - 离线核验：HEAD `b3898cd`，STOP 不存在、无既有进程/新系统异常；`python -B -m unittest tests.test_cadence_probe tests.test_live_input_adapter` 19/19（0.512s/0.731s，数字单列）；`tools.cadence_probe --stage` 一次生成本轮副本（批号仅本机不提交），脚本 SHA-256 前缀 12c0977e...、mod.json 前缀 bfe479fd...；静态核查仅 SERVER && MP、无指令/动作控制/NSSaveFile/逐条打印、仅本轮前缀、printl 5 处。
+  - 备份与部署：原自有模组 b98a3f53.../7ed14399...、enabledmods c1c4703f...、旧 save 83e24203.../5fe852f2... 均备份并记录存在；仅临时替换自有 ProjectPilot.LiveObservation 为暂存 0.1.1 并把启用项指向 0.1.1，旧副本移出；部署哈希与暂存一致。
+  - 实际尝试：专服启动1次、客户端0次、连接0次；专服启动后40s轮询期间新日志0字节（缓冲），进程当时仍存活；随后检查进程已不存在，未重试。退出后日志50148字节显示 PP_Live_Init 1次、PostEntityInit、loading took 9.3309583s，无SCRIPT/COMPILE ERROR、无PP_CAD1行；推断启动Shell结束时子进程未保持，非游戏崩溃；无应用崩溃1000/1001或新增系统严重错误，未取得退出码。未发送任何模拟键鼠/连接命令/输入。
+  - 采样与校验：连接未发起，采样墙钟0s（上限55s开始收尾/60s硬上限），有效窗口0/6，无A/B/C/C/B/A计数/跨度/分布/READY→DONE；本轮新服务器日志经stdin交 `tools.cadence_probe --check` 退出2 missing completion；未完成客户端连接与任何节拍对照，唯一机会已耗尽，保持阻塞不自动重试。
+  - 还原：0进程残留；恢复原自有模组 b98a3f53.../7ed14399...、enabledmods c1c4703f...字节一致、旧save 83e24203.../5fe852f2...；备份与新日志仅留本机，报告仅脱敏汇总不含原始日志/批号/路径/配置；系统/应用无新增异常。报告063（kind blocked, issue other, samples 0, independent false, tests 19/19）。按 NOTIFICATIONS 至多提醒一次；完成后停止。
