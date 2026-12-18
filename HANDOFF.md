@@ -1,6 +1,6 @@
 # Project Pilot 交接
 
-更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。已审至 [067](reports/067_stationary_result.md)。R-004-88 已停。采样诊断通过，控制台正常退出未通过。优先离线排查，见[审核](communication/REVIEW.md)。
+更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。已审至 [067](reports/067_stationary_result.md)。R-004-88 已停。采样诊断通过，控制台正常退出未通过。按 D-050 暂缓退出排查。R-004-89 第 106 条优先离线验证约 20 Hz 有效观测的可行性，见[信箱](communication/STATUS.json)。
 
 ## 目前能确认的结果
 
