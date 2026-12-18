@@ -11,7 +11,7 @@
 
 ## 首要任务
 
-- [ ] R-004-92 指令 109，仅离线验证经典模式开场阶段切换和离舰条件，报告 071。见[审核依据](communication/REVIEW.md)。不部署、不启动游戏。
+- [x] R-004-92 指令 109，报告 [071](reports/071_client_intro_state_gate.md)：离线复测 45 项并复核 070 原始跨度反例/修正；核对 Northstar v1.31.16 经典降落舱开场 Prematch→15s→Playing、客户端 GetGameState/GetParent/IsDropship 与经典模式限制；新增不可加载 V3 文本草案 `northstar/drafts/client_probe_0.1.2`（本轮看到 Prematch→有效运输舰父实体→Playing→脱离才计32，V3 前缀与 V2 互拒，正式段离开 Playing/重登舰/父无效/运动/回退/持续零停滞立即失败）及 `tools/client_probe_state_summary.py`；新13测试，共58/58，samples=0；4096唤醒不能保证高帧率覆盖15s开场/准备（≤273fps才够开场），外部单调钟/250ms仍必需，状态切换非运动更新标记。
 
 - [x] R-004-91 指令 108，报告 [070](reports/070_client_probe_bounds.md)：保留 0.1.0；新增不可加载文本草案 0.1.1（等待/正式分离、天使城/本地同一存活普通铁驭/连续32次接地静止门控、等待4096/正式512独立唤醒上限、正式段任一失效/身份/运动/回退/持续零停滞立即停止且不可拼接、唯一带本轮标记与终止原因的脱敏汇总；Time仅原始值，保留外部单调钟与250ms要求）与离线解析器 `tools/client_probe_summary.py`（拒绝旧轮次/截断/重复/字段冲突/伪成功；201读=200间隔、零间隔单列、不换算Hz/不填source_update）。相关测试 42/42（含要求33项与新增9项），samples=0，未部署/未实机。
 
