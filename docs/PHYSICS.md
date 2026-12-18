@@ -6,7 +6,7 @@
 
 | 项目 | 当前模拟器 | 证据与结论 |
 |---|---|---|
-| 时间步与观测 | 模拟 60 Hz | [054](../reports/054_jump_batch.md) 脚本采样约 8.6–10 Hz，不能推断物理步长。高频采集受阻 |
+| 时间步与观测 | 模拟 60 Hz | [057](../reports/057_jump_cadence_and_refresh_audit.md) 全段 9.22 Hz，中位间隔折算 8.57 Hz。不能推断物理步长，高频采集受阻 |
 | 平跑、松键制动 | 260，约 0.217 秒 | [052](../reports/052_physics_screen_and_short_test_audit.md) 三轮平地摘要相符，另一次含离台下落。冲刺差异未知 |
 | 有效重力、起跳速度 | PUBLIC 750 / 340，LEGACY 800 / 340 | [053](../reports/053_jump_audit.md) 提出 600 / 298 等效候选。仅无技能原地单跳 |
 | 单跳峰高 | PUBLIC 离散峰值 77.0625 | [055](../reports/055_low_rate_jump_batch.md) 前六跳采样峰值 73.137–73.924，受采样相位影响 |

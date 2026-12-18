@@ -16,7 +16,9 @@
 
 ## 阶段报告
 
-### 033–056 · 观测、模拟与校准
+### 033–057 · 观测、模拟与校准
+
+- [057 · 低频单跳采样、落盘与读取延迟离线核对](../reports/057_jump_cadence_and_refresh_audit.md)
 
 - [056 · 单跳候选参数离线对照（R-004-79 指令 94）](../reports/056_jump_compare.md)
 - [055 · 用户授权的低频修订实机重测（8 次原地单跳，约 8.6 Hz）](../reports/055_low_rate_jump_batch.md)
