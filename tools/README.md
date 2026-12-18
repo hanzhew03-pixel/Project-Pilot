@@ -8,7 +8,7 @@ D-049 规定实机只用控制台。旧启动入口仅保留停用提示，维�
 |---|---|
 | motion | [pilot_sim](pilot_sim.py) 提供时间步、碰撞和自由飞行。[urban_arena](urban_arena.py) 依赖它与 [route_course](route_course.py)。[单跳对照](jump_compare.py)、[加速诊断](boost_screen.py)、[置信下限](physics_confidence.py) 独立输出诊断 |
 | courses | [parkour](parkour.py) 封装 Arena。[ravine](ravine.py) 扩展速度判定，[long_course](long_course.py) 复用它。模型入口为 [BC1](parkour_bc.py)、[BC2](parkour_bc2.py)、[BC3](ravine_bc.py)，依赖 NumPy |
-| observations | [v1](check_observations.py)、[v2](check_motion.py) 校验后由 [record_motion](record_motion.py) 生成派生量。[jump_batch](jump_batch.py) 只适用原高频计划。[反馈时序合成核对](feedback_timing.py) 仅用临时目录与合成环形文件，不读真实归档。[扩展探针](stage_extra_probe.py) 仅用于暂存 |
+| observations | [v1](check_observations.py)、[v2](check_motion.py) 校验后由 [record_motion](record_motion.py) 生成派生量。[jump_batch](jump_batch.py) 只适用原高频计划。[反馈时序合成核对](feedback_timing.py) 仅用临时目录与合成环形文件，不读真实归档。[扩展探针](stage_extra_probe.py) 仅用于暂存。[观测频率判读](observation_rate.py) 只核对去重后的源观测时间戳，不访问游戏 |
 | maintenance | [信箱](mailbox.py) 测试只使用临时仓库。[维护测试](../tests/test_maintenance.py) 校验归档、入口链接、分组与信箱序号 |
 
 [连接前证据原型](cadence_preflight.py) 只接受调用方提供的快照，不访问端口或启动进程。候选文本仅在内存生成，不接入旧的暂存命令。
