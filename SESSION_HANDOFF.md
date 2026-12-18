@@ -1,5 +1,7 @@
 # Project Pilot 阶段交接 · 2026-12-18
 
+> 2026-12-18 D-042 优先。050、051 已审，勿重跑 90 或基础训练。R-004-77 指令 91 仅离线复核 030 单跳与停稳口径，见 communication/STATUS.json 和双向信箱。训练及实机暂停。以下旧计划按此更新。
+
 ## 下次会话直接发送
 
 > 请通过 GitHub 连接器继续私有仓库 https://github.com/hanzhew03-pixel/Project-Pilot 。先看 SESSION_HANDOFF.md 与 AGENTS.md，按仓库约定恢复上下文。核对 main 的 communication/STATUS.json、STOP.md（若有）、README.md、REVIEW.md、双向信箱和最新报告。从 REVIEW.md 最后已审提交起逐项比较到最新 main，包括独立提交。先审 R-004-76 的 050 和后续基础复现记录，再决定下一项。没有回执先对账，不重复派发。模型和重要调试由 Codex 负责，DeepSeek 负责本地执行。手动审查，中文简报，节约额度。
