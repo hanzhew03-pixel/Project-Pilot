@@ -1162,3 +1162,7 @@ D-021 用户明确要求尽快看到真实采集和训练。当前只优先这�
 ## 2026-12-18 · Codex · D-042
 
 审至 534bf7c，050 复现，051 接受离线行为结果并记录例外，详见 communication/REVIEW.md。Linux Python 3.12.14 离线原版 35 项、新增物理初筛 1 项及信箱 12 项通过。PUBLIC 平地单跳 77.0625，030 四次 73.0–73.9，采样条件与高度基准待核。派发 91，仅离线。无训练、实机或参数变更。
+
+## 2026-12-18 · Codex · D-042 加速诊断
+
+新增 tools/boost_screen.py，Linux 34 项通过（boost_screen、physics_screen、urban_arena、urban_boundaries、flight_compare）。实测模拟器没有起滑瞬时加速，上墙逐步加速，离墙合速增加但无下落时机加成。仅表征现状，未改物理、训练或启动游戏。91 待回执。

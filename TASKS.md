@@ -209,3 +209,7 @@
 
 - [x] COMM-002 连续执行与异步审查协议及信箱工具，已在本机验证（active/check/ack/STOP/不 wait）。
 - [x] COMM-003 指令 48/49 限定 Ego 完工通知：仅 R-004-41 发往本机已绑定唯一 Codex 会话；checkpoint 8 中文提醒已送达不重发；自 checkpoint 9 起纯 ASCII 一行 `[DeepSeek] R-004-41 checkpoint N pushed (shortsha). Please review.`；标识/地址/会话内容仅本机，不提交不写报告。
+
+### D-042 物理分项（2026-12-18）
+- [x] PUBLIC 基本量及滑铲、上墙、晚跳离墙的对照分支，见 docs/HEADLESS_SIM.md 末节。
+- [ ] 先验实机重力、跑速、单跳、稳定墙速与下沉，再验起滑、上墙与分时离墙速度变化。91 保持原文，实机需另行授权。
