@@ -32,9 +32,9 @@ def render(batch):
             Path("mod.json"): json.dumps(manifest, indent=2).encode("utf-8")}
 
 
-def stage():
+def stage(*, renderer=render):
     batch = secrets.token_hex(16)
-    files = render(batch)
+    files = renderer(batch)
     folder = ROOT / "logs"
     folder.mkdir(exist_ok=True)
     dest = Path(tempfile.mkdtemp(prefix="cadence_", dir=folder)) / SOURCE.name
@@ -47,7 +47,7 @@ def stage():
     return dict(batch=batch, folder=str(dest.relative_to(ROOT)), sha256=hashes)
 
 
-def summarize(lines, batch):
+def summarize(lines, batch, *, window=6):
     """Read one fresh server stream. Ignore unrelated lines without echoing them."""
     if not re.fullmatch("[0-9a-f]{32}", batch):
         raise ValueError("bad batch")
@@ -78,7 +78,7 @@ def summarize(lines, batch):
         span, longest = float(span), float(longest)
         wakes, generated, distinct, fast, band = map(int, (wakes, generated, distinct, fast, band))
         slow = distinct - fast - band
-        if not (i == len(windows) and 6 <= span <= 6.25 and 0 < longest <= 0.25
+        if not (i == len(windows) and window <= span <= window + 0.25 and 0 < longest <= 0.25
                 and 0 < distinct <= generated == wakes <= 2048 and slow >= 0
                 and distinct * (longest + 0.000001) >= span
                 and 0.012 * band + 0.021 * slow <= span + 0.000001
