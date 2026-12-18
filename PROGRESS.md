@@ -2,6 +2,10 @@
 
 [截至报告 056 的原始进展](history/2026-12-18/PROGRESS.md) · [全部历史卷](history/README.md)。按日期在末尾追加，详细数据仅在报告保存一份。
 
+## 2026-12-18 · R-004-83 指令 98：适配器反馈保护与模拟收尾核对（报告 061）
+
+修订提交 `1f46076`。`python -B -m unittest tests.test_live_input_adapter tests.test_feedback_timing` 一次运行 **23/23**（4.099s）。临时目录独立模拟调用方使用仓库 `LiveInputAdapter`、可控时钟、内存假后端、`watchdog=False`，7 个合成场景各先取得一条有效反馈：正常收尾成功；恰好 250 ms 成功（严格 >250 ms 才超时）；260 ms 后才到 feedback/action 均拒绝且 aborted `feedback_timeout` 不恢复；动作不能续期；末批两条间超时；达到结束条件但 release 时已过期仍失败（release=true 不能代替成功）；释放失败残留 `{W}` 且 `release_failed`，清理再 release 清空但 aborted 保留仍失败。建议运行器逐行检查 note_feedback/apply 返回值、捕获异常并记录曾 aborted；停止先 release 再复核 release_ok、held_keys 空、aborted false、abort_reason None；任一拒绝/动作失败/异常/曾中止/释放失败/残留键均失败，达到结束条件不豁免，停止后仅清理。仅验证仓库适配器确定性行为与调用方判据，不证明 055 本地运行器已修复或实机竞态；未读原始流/日志/游戏目录，未改适配器或 250 ms 保护，未创建真实后端/输入/启动游戏。报告 061；调查行为与推送后 Ego 提醒一次 + 每 2 分钟轮询 30 分钟分列。
+
 ## 2026-12-18 · R-004-82 指令 97：055 最终运行器反馈顺序静态审查（报告 060）
 
 仅静态查看项目内自有运行器源码、`tools/live_input_adapter.py` 与已脱敏报告；未启动/导入/执行运行器，未读原始流/日志/游戏目录/凭据，未改配置/探针/适配器/250ms保护。最终低频 runner 存在（两低频目录脚本同哈希30173字节 `78e8fee4...2e84fb`、mtime10:34:55；最终目录创建10:35:15晚于首败10:32:56，含 `base_start` nonlocal修复与055叙述一致）；无内嵌版本/提交/启动时哈希清单（版本依据为本地推断，不重建）。
