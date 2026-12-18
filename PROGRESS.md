@@ -2,6 +2,10 @@
 
 [截至报告 056 的原始进展](history/2026-12-18/PROGRESS.md) · [全部历史卷](history/README.md)。按日期在末尾追加，详细数据仅在报告保存一份。
 
+## 2026-12-18 · R-004-81 指令 96：v1.1.0 Windows 离线复测（报告 059）
+
+复核 `communication/REVIEW.md` 末段；核实 `tools/feedback_timing.py` v1.1.0（提交 09e92ce）；仅离线合成，无实机/改代码或250ms保护。`tests.test_feedback_timing` **10/10**（3.601s）；`tools.feedback_timing` 一次运行退出0，**33.438s**<2min。八组合计 **703/703**，缺失0、重复接受0、读取错误0、`unexpected=[]`；`prod_alt_six` 6次超时属预期（首例seq0→1），其余基准0次；四注入各仅seq12→13一次超时（producer_pause 364.574ms、write_interrupted 369.280ms拒绝46、reader_pause 370.069ms、batch_merge 370.163ms）。内容≤解析≤接受顺序成立：producer 364.557/364.572/364.574；interrupted首次部分内容99.874被拒46次未刷新，完整写360.497–360.758后解析/接受369.279/369.280；reader_pause停调0.014→360.475，恢复合并3条seq13–15；batch_merge生成偏移92.312/209.386/309.505ms、相邻间隔117.074/100.119ms、完整写360.043–360.323ms、合并3条。写返回非物理落盘，仅合成结果不外推实机；057/055的360ms仍未定位。报告059；058原文保留。
+
 ## 2026-12-18 · R-004-80 指令 95：合成环形文件反馈时序核对（报告 058）
 
 新增独立合成工具 `tools/feedback_timing.py` v1.0.0 与测试 `tests/test_feedback_timing.py`（4/4，约1.24s），全批约34.04s。仅临时目录/合成记录、`perf_counter_ns` 单写单读、32条环形、5ms轮询；未实机/改核心/探针/适配器/250ms保护。

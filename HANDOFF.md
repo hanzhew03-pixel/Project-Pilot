@@ -1,6 +1,6 @@
 # Project Pilot 交接
 
-更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。R-004-79 指令 94 已完成，056 和追加调查 057 已审；R-004-80 指令 95 已完成合成时序报告 [058](reports/058_feedback_timing.md)，已审，指令 96 待领，仅 Windows 离线复核。勿恢复实机。
+更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。R-004-79 指令 94、R-004-80 指令 95（报告 058）已审；R-004-81 指令 96 已完成 v1.1.0 Windows 复测 [059](reports/059_feedback_timing_recheck.md)，无待执行指令。勿恢复实机。
 
 ## 目前能确认的结果
 
@@ -8,7 +8,7 @@
 - [055](reports/055_low_rate_jump_batch.md) 一局 8 跳，前六跳可作低频诊断。第 7–8 跳仍封存，同局不计独立留出。尾段反馈超时，高频验收未通过。
 - [物理表](docs/PHYSICS.md) 区分现用配置和候选。下一步先解决采样与同步，再按 D-044 做独立验证。五分钟真人展示仅为讨论方案。
 - [057](reports/057_jump_cadence_and_refresh_audit.md) 全段平均 9.22 Hz。接收端出现 360 ms 无新反馈，超过 250 ms 保护阈值。尚不能定位到写入、读取或调度环节。实机归因仍缺同钟分段证据。
-- [058](reports/058_feedback_timing.md) 的 Windows 合成结果保留。原解析时刻取早、批量组三条生成挤在一起，限制见[审核](communication/REVIEW.md)。v1.1.0 已在 Linux 复测，待 R-004-81 校验 Windows。合成结果只验证诊断工具。
+- [058](reports/058_feedback_timing.md) 的 Windows 合成结果保留；[059](reports/059_feedback_timing_recheck.md) v1.1.0（提交 09e92ce）Windows 离线复测：测试 10/10、工具 33.438 s、八组 703/703 无缺失/重复接受/读取错误/unexpected；低频每六条 6 次预期超时、其余基准 0 次；四注入仅 seq12→13 各 1 次超时（364.574/369.280/370.069/370.163 ms），中断组拒绝 46 次不刷新反馈，批量组生成偏移 92.312/209.386/309.505 ms、相邻 117.074/100.119 ms、写 360.043–360.323 ms 并合并 3 条；内容≤解析≤接受顺序成立，250 ms 保护不变；合成结果只验证诊断工具，不外推实机。
 
 ## 不可自动恢复
 
