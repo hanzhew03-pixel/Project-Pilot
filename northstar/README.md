@@ -7,6 +7,7 @@
 - `northstar/drafts/clock_probe_0.0.3/`：空服时钟探针候选文本；可用 `python tools/build_clock_probe.py --batch <32位小写十六进制>` 在固定的已忽略暂存根 `logs/clock_probe_staging/<batch>` 下离线生成暂存副本（不接受任意路径，不部署、不覆盖）。
 - `northstar/drafts/motion_v2_0.1.0/`：动作观测 v2 服务器只读采集草稿文本（`.txt`），不部署、不自动加载、不自动启动；手动命令启动前须用 `python -m tools.build_motion_v2_draft` 生成一次性 token 的临时文本副本（固定忽略暂存根、不生成可加载目录，预期 batch/run_id 单独保存在 `expected.json`）；原始 `PP_MOTION_V2` 记录由 `tools/extract_motion.py` 按独立预期批次离线校验提取。
 - `northstar/drafts/client_probe_0.1.0/`：客户端只读调用节拍与字段可用性探针草案（`.txt`，未部署、无可加载目录）。仅在客户端 VM 使用已核实的读取 API；无独立更新标记，不声称 20 Hz 新状态，只输出一条原始 `Time()` 汇总行。
+- `northstar/drafts/client_probe_0.1.1/`：离线修订的客户端探针草案（`.txt`，未部署、无可加载目录）。区分有限等待与单段连续正式采样：等待天使城、本地同一存活普通铁驭、连续接地静止达到阈值；正式段 201 次读取受独立唤醒上限保护，实体失效/身份改变/运动/时钟回退/持续停滞立即停止且不续接。前缀 `__ROUND__` 为一次性本轮标记占位；汇总由 `tools/client_probe_summary.py` 离线校验，只含原始本地 `Time()` 与计数，不推断源更新或 20 Hz。
 - `northstar/configs/`：本地服务器配置模板。
 - `northstar/notes/`：版本、启动参数、日志位置等笔记。
 
