@@ -8,7 +8,10 @@ from tools.cadence_probe import render, stage, summarize
 from tools.cadence_preflight import candidate_text, init_record
 from tools.stage_jump_probe import SCRIPT
 
-WINDOW = 4  # leave room for the private lobby countdown and spawn within 60 s
+# Report 066: connection ~11 s, dropship ~15 s. Reserve room for six
+# windows before the independent host begins shutdown at 55 s.
+READY_TIMEOUT = 22
+WINDOW = 3
 RESULT_NAME = "pp_cadence_result.txt"
 
 
@@ -21,6 +24,17 @@ def trial_files(batch):
     if source.count(respawn) != 1:
         raise ValueError("unexpected respawn callback")
     source = source.replace(respawn, respawn + '\n    if ( GetMapName() != "mp_angel_city" )\n        return')
+    # Only the pre-measurement timeout changes. Still require a live sole
+    # player throughout and the same continuous 1.2 s of stable ground.
+    old = "if ( !PP_Cadence_Allowed( player ) || Time() - entered > 12.0 )"
+    if source.count(old) != 1:
+        raise ValueError("unexpected readiness guard")
+    source = source.replace(old, """if ( !PP_Cadence_Allowed( player ) )
+        {
+            PP_Cadence_Stop( "initial_context" )
+            return
+        }
+        if ( Time() - entered > %d.0 )""" % READY_TIMEOUT)
     window = "while ( prev - start < 6.0 )"
     if source.count(window) != 1:
         raise ValueError("unexpected measurement window")
@@ -68,7 +82,7 @@ def trial_files(batch):
     files[SCRIPT] = source.encode("utf-8")
     path = Path("mod.json")
     manifest = json.loads(files[path])
-    manifest["Version"] = "0.1.2"
+    manifest["Version"] = "0.1.3"
     files[path] = json.dumps(manifest, indent=2).encode("utf-8")
     return files
 
