@@ -72,6 +72,67 @@ class ClientProbeTrialTests(unittest.TestCase):
             process = FakeProcess()
         return trial.TrialSupervisor(round_id, process, clock), process
 
+    def test_quit_spanning_deadline(self):
+        clock = FakeClock()
+        sup, proc = self.make(clock)
+        sup.offer_output(SUCCESS_LINE)
+        clock.advance_s(59)
+        def quit_slowly():
+            clock.advance_s(1)
+            proc.confirmed = True
+        proc.request_console_quit = quit_slowly
+        result = sup.finish()
+        self.assertEqual(result["outcome"], "deadline_exceeded")
+        self.assertEqual(result["elapsed_ns"], 60 * SECOND)
+        self.assertTrue(result["exit_confirmed"])
+
+    def test_clock_failure_after_quit_is_final(self):
+        clock = FakeClock()
+        sup, proc = self.make(clock)
+        sup.offer_output(SUCCESS_LINE)
+        with patch.object(proc, "request_console_quit", side_effect=lambda: clock.advance_ns(-1)) as quit_mock:
+            result = sup.finish()
+            self.assertEqual(sup.finish(), result)
+            quit_mock.assert_called_once()
+            self.assertIn("clock_error", result["issues"])
+            self.assertTrue(result["manual_required"])
+            self.assertIsNone(result["elapsed_ns"])
+
+    def test_failed_exit_poll_never_reissues_quit(self):
+        for first in (True, False):
+            sup, proc = self.make(FakeClock(), FakeProcess(exit_on_quit=False))
+            with patch.object(proc, "poll_exit", side_effect=(
+                    [OSError()] if first else [(False, None), OSError()])):
+                result = sup.finish()
+                self.assertEqual(sup.finish(), result)
+                self.assertTrue(result["probe_stop_unconfirmed"])
+                self.assertIn("exit_poll_error", result["issues"])
+                self.assertEqual(proc.calls, 0 if first else 1)
+
+    def test_partial_restore_reports_actual_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = trial.FixtureRehearsal(tmp, ROUND)
+            fx.prepare()
+            unlink = Path.unlink
+            def stop_after_one(path):
+                if len(list(Path(tmp).rglob("*.gnut"))) == 1:
+                    raise PermissionError()
+                unlink(path)
+            with patch.object(Path, "unlink", stop_after_one):
+                result = fx.restore(exit_confirmed=True, exit_code=0)
+            self.assertEqual(result["reason"], "restore_error")
+            self.assertEqual(result["files_deleted"], 1)
+            self.assertEqual(result["dirs_removed"], 0)
+
+    def test_external_hardlink_prevents_restore(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as other:
+            fx = trial.FixtureRehearsal(tmp, ROUND)
+            fx.prepare()
+            os.link(fx.target / "mod.json", Path(other) / "alias")
+            result = fx.restore(exit_confirmed=True, exit_code=0)
+            self.assertEqual(result["reason"], "link_or_reparse")
+            self.assertEqual(result["files_deleted"], 0)
+
     def test_success_flow_and_single_60s_deadline(self):
         clock = FakeClock()
         sup, proc = self.make(clock)

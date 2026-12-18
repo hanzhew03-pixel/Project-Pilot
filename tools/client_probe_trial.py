@@ -204,8 +204,12 @@ class TrialSupervisor:
                 self._summary = parsed
                 self._summary_state = "complete" if parsed["complete"] else "probe_failed"
 
-        confirmed, code = self._poll_exit()
-        if confirmed:
+        try:
+            confirmed, code = self._poll_exit()
+        except Exception:
+            self._add_issue("exit_poll_error")
+            confirmed, code = False, None
+        if confirmed or "exit_poll_error" in self._issues:
             self._cleanup_requests = 0
         else:
             self._cleanup_requests = 1
@@ -213,7 +217,20 @@ class TrialSupervisor:
                 self._process.request_console_quit()
             except Exception:
                 self._add_issue("console_quit_error")
-            confirmed, code = self._poll_exit()
+            try:
+                confirmed, code = self._poll_exit()
+            except Exception:
+                self._add_issue("exit_poll_error")
+                confirmed, code = False, None
+        # Parsing and shutdown consume the same budget as preparation.
+        try:
+            now = self._now()
+        except Exception:
+            # Never issue a second quit if the clock fails after the first.
+            now = None
+            self._add_issue("clock_error")
+        if now is not None:
+            self._expire_if_due(now)
         if self.expired:
             self._add_issue("deadline_expired")
 
@@ -230,6 +247,9 @@ class TrialSupervisor:
         elif exit_code != 0:
             self._add_issue("exit_nonzero")
             outcome = "manual_nonzero_exit"
+            manual = True
+        elif now is None:
+            outcome = "clock_error"
             manual = True
         elif self.expired or self.late_rejected_chunks:
             outcome = "deadline_exceeded"
@@ -261,7 +281,7 @@ class TrialSupervisor:
             "probe_stop_unconfirmed": not exit_confirmed,
             "expired": self.expired,
             "deadline_relative_ns": DURATION_NS,
-            "elapsed_ns": now - self._start_ns,
+            "elapsed_ns": None if now is None else now - self._start_ns,
             "stage_offsets_ns": dict(self._stages),
             "feedback_250ms_guard_applied": False,
         }
@@ -395,15 +415,15 @@ class FixtureRehearsal:
                 "staged_files": len(rendered), "target_files": len(rendered)}
 
     @staticmethod
-    def _manual(reason, probe_unconfirmed=False):
+    def _manual(reason, probe_unconfirmed=False, *, deleted=0, removed=0):
         risks = ["probe_stop_unconfirmed"] if probe_unconfirmed else []
         return {
             "status": "manual_preserve",
             "reason": reason,
             "manual_required": True,
             "residual": True,
-            "files_deleted": 0,
-            "dirs_removed": 0,
+            "files_deleted": deleted,
+            "dirs_removed": removed,
             "probe_stop_unconfirmed": probe_unconfirmed,
             "risks": risks,
         }
@@ -456,6 +476,8 @@ class FixtureRehearsal:
             return self._manual("unexpected_content")
         for path, expected in self._expected_files.items():
             try:
+                if path.lstat().st_nlink != 1:
+                    return self._manual("link_or_reparse")
                 actual = path.read_bytes()
             except OSError:
                 return self._manual("content_modified")
@@ -465,22 +487,19 @@ class FixtureRehearsal:
                 reason = "manifest_modified" if path == self.manifest_path else "content_modified"
                 return self._manual(reason)
         # Exact verified scene: remove only known files, then empty known dirs.
-        for path in sorted(self._expected_files, key=lambda p: len(p.parts), reverse=True):
-            try:
+        deleted = removed = 0
+        try:
+            for path in sorted(self._expected_files, key=lambda p: len(p.parts), reverse=True):
                 path.unlink()
-            except OSError:
-                return self._manual("restore_error")
-        removed = 0
-        for path in sorted(self._expected_dirs, key=lambda p: len(p.parts), reverse=True):
-            if path.exists():
-                try:
-                    path.rmdir()
-                except OSError:
-                    return self._manual("restore_error")
+                deleted += 1
+            for path in sorted(self._expected_dirs, key=lambda p: len(p.parts), reverse=True):
+                path.rmdir()
                 removed += 1
-        residual = any(self.root.iterdir())
+            residual = any(self.root.iterdir())
+        except OSError:
+            return self._manual("restore_error", deleted=deleted, removed=removed)
         if residual:
-            return self._manual("residual_content")
+            return self._manual("residual_content", deleted=deleted, removed=removed)
         return {
             "status": "restored_zero_residual",
             "reason": "verified_and_removed",

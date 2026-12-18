@@ -1,6 +1,6 @@
 # Project Pilot 交接
 
-更新于 2026-12-19。以 [远端状态](communication/STATUS.json) 为准。已审至 [072](reports/072_pre_short_test_check.md)，修正跨行失败漏检。R-004-94 指令 111 已完成离线 60 s 独立限时/模拟收尾与临时夹具还原演练 [073](reports/073_trial_supervisor_restore_rehearsal.md)；无新实机授权，未部署，20 Hz 未验证。
+更新于 2026-12-19。以 [远端状态](communication/STATUS.json) 为准。已审至 [073](reports/073_trial_supervisor_restore_rehearsal.md)，已修正限时和还原问题。112 仅离线核对停采路径。无新增实测，20 Hz 未验证。
 
 ## 目前能确认的结果
 
