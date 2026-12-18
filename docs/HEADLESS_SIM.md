@@ -251,3 +251,15 @@ python -B -m tools.ravine_bc bc3.npz
 **时机学习。** 首轮固定基础移动策略，在短路线同起点分支比较全程不用、起步用、出弯用和不同起跳时刻用。各分支继续闭环控制至终点。先学单次选择，再扩展到冷却跨越多个路段的长路线。训练时用分支结果构造时机示范，评测时仅使用当下观测。不给按键或瞬时峰速额外奖励。
 
 **验收。** 冻结模型，在天使城未练过的双向任务组合上，对照禁用、就绪即用和固定地点使用。相同初始冷却和路线条件下先比较完赛率、漏点和坠落，再报告成对完赛耗时差、尾部耗时、技能结束后的沿路线速度。失败单列，避免只看成功样本。稳定快于简单用法且可靠性不下降才采用。钩爪后续单独研究锚点选择、摆动和脱钩，不共用兴奋剂效果公式。
+
+### D-042 / D-043 网络参照（2026-12-18 查阅）
+
+以下只确认固定版本的公开记录内容。社区变量表没有证明本机版本实际启用这些值，Northstar 脚本没有公开底层完整运动公式。不得直接替换 PUBLIC 参数。
+
+| 依据 | 读到的内容 | 对照实验 |
+|---|---|---|
+| [世界重力](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L18575-L18578) | sv_gravity 750 | 另测角色自由飞行倍率 |
+| [滑铲](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L17189-L17240) | slide_boost_cooldown 2，冲刺滑铲方向余弦阈值 0.6，slide_whileInAir 0 | 固定地面入速和方向，比较首次和间隔 1.8、2.0、2.2 秒的重复起滑。区分空中预按与实际起滑 |
+| [上墙](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L21508-L21517)和[重力](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L21326-L21335) | upWallBoost 250 指竖直分量。重力由零在 1 秒内恢复到全量，曲线未知 | 分离竖直与沿墙速度，检查当前固定 150 的偏差 |
+| [下滑](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L21466-L21489)和[蹬离](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L21396-L21419) | 下滑开始时间 1.5 秒，离墙排斥时间参数 0.2、0.4 秒 | 当前墙跑最多 54/60 秒。先测自然下滑，再测早跳晚跳，追踪离墙后至少 0.5 秒。不能据此推断晚跳必有额外增速 |
+| [兴奋剂施加](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.Custom/mod/scripts/vscripts/weapons/sh_stim.gnut#L9-L52)及[清理](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.Custom/mod/scripts/vscripts/weapons/sh_stim.gnut#L113-L133) | 默认强度 0.4，调用可覆盖。计时效果传 duration + 0.5，线程结束主动停止效果 | 不解释为固定提速 40% 或额外持续半秒。核实实际调用、速度曲线及冷却 |
