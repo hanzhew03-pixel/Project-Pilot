@@ -1,0 +1,356 @@
+// Draft only. Read-only client probe for Angel City classic dropship mode.
+// Wait for this run to observe Prematch, a valid dropship parent, the normal
+// transition to Playing and confirmed detachment, then accumulate 32 stable
+// grounded reads. Only then start one continuous formal segment of 201 reads.
+// No commands, input, writes or state changes. No independent source-update
+// marker is known; never claims source freshness. Time() is raw local time
+// only; external supervisor must enforce monotonic wall-clock deadlines and
+// 250 ms protection. One summary carries the assigned round and stop reason.
+
+global function PP_ClientProbe_Init
+global function PP_ClientProbe_Destroy
+
+const string PP_CP_PREFIX = "PP_CLIENT_PROBE_V3 __ROUND__ "
+const int PP_CP_TARGET_READS = 201
+const int PP_CP_STABLE_READS = 32
+const int PP_CP_WAIT_WAKES_MAX = 4096
+const int PP_CP_FORMAL_WAKES_MAX = 512
+const int PP_CP_STALL_ZERO_LIMIT = 8
+const float PP_CP_MOVE_SPEED = 1.0
+const float PP_CP_MOVE_DIST = 0.2
+
+struct
+{
+    bool active = false
+    bool emitted = false
+    entity anchorPlayer = null
+    vector anchorPos = <0.0, 0.0, 0.0>
+    bool sawPrematch = false
+    bool sawDropship = false
+    bool sawPlaying = false
+    bool sawDetached = false
+    int waitWakes = 0
+    int waitResets = 0
+    int waitStable = 0
+    int formalWakes = 0
+    int formalReads = 0
+    int intervals = 0
+    int positiveIntervals = 0
+    int zeroIntervals = 0
+    int posReads = 0
+    int velReads = 0
+    int groundedReads = 0
+    int timeReads = 0
+    int groundedTrue = 0
+    int zeroRun = 0
+    int zeroRunMax = 0
+    float timeFirst = 0.0
+    float timeLast = 0.0
+    float dtMin = 0.0
+    float dtMax = 0.0
+} file
+
+void function PP_ClientProbe_Init()
+{
+    if ( file.active || file.emitted )
+        return
+    file.active = true
+    thread PP_ClientProbe_Run()
+}
+
+void function PP_ClientProbe_Destroy()
+{
+    PP_ClientProbe_Stop( "destroyed" )
+}
+
+void function PP_ClientProbe_Emit( string reason )
+{
+    printt( format( PP_CP_PREFIX + "source=client reason=%s saw_prematch=%d saw_dropship=%d saw_playing=%d saw_detached=%d wait_wakes=%d wait_resets=%d wait_stable=%d formal_wakes=%d formal_reads=%d intervals=%d positive_intervals=%d zero_intervals=%d pos_reads=%d vel_reads=%d grounded_reads=%d time_reads=%d grounded_true=%d zero_run_max=%d time_first=%.6f time_last=%.6f dt_min=%.6f dt_max=%.6f",
+        reason, ( file.sawPrematch ? 1 : 0 ), ( file.sawDropship ? 1 : 0 ),
+        ( file.sawPlaying ? 1 : 0 ), ( file.sawDetached ? 1 : 0 ),
+        file.waitWakes, file.waitResets, file.waitStable,
+        file.formalWakes, file.formalReads, file.intervals,
+        file.positiveIntervals, file.zeroIntervals,
+        file.posReads, file.velReads, file.groundedReads, file.timeReads,
+        file.groundedTrue, file.zeroRunMax, file.timeFirst, file.timeLast,
+        file.dtMin, file.dtMax ) )
+}
+
+void function PP_ClientProbe_Stop( string reason )
+{
+    if ( file.emitted )
+        return
+    file.emitted = true
+    file.active = false
+    PP_ClientProbe_Emit( reason )
+}
+
+bool function PP_ClientProbe_WaitReady()
+{
+    while ( file.active && !file.emitted )
+    {
+        WaitFrame()
+        if ( !file.active || file.emitted )
+            return false
+        file.waitWakes += 1
+        if ( file.waitWakes > PP_CP_WAIT_WAKES_MAX )
+        {
+            PP_ClientProbe_Stop( "wait_budget" )
+            return false
+        }
+        if ( GetMapName() != "mp_angel_city" )
+        {
+            PP_ClientProbe_Stop( "map_mismatch" )
+            return false
+        }
+        int state = GetGameState()
+        if ( state == eGameState.Prematch )
+        {
+            if ( file.sawPlaying )
+            {
+                PP_ClientProbe_Stop( "reentered_prematch" )
+                return false
+            }
+            file.sawPrematch = true
+        }
+        else if ( state == eGameState.Playing )
+        {
+            if ( !file.sawPlaying )
+            {
+                if ( !file.sawPrematch )
+                {
+                    PP_ClientProbe_Stop( "prematch_missing" )
+                    return false
+                }
+                if ( !file.sawDropship )
+                {
+                    PP_ClientProbe_Stop( "dropship_not_seen" )
+                    return false
+                }
+                file.sawPlaying = true
+            }
+        }
+        else if ( state == eGameState.WaitingForPlayers || state == eGameState.PickLoadout )
+        {
+            if ( file.sawPrematch || file.sawPlaying )
+            {
+                PP_ClientProbe_Stop( "state_regressed" )
+                return false
+            }
+        }
+        else
+        {
+            PP_ClientProbe_Stop( "unknown_state" )
+            return false
+        }
+        entity player = GetLocalClientPlayer()
+        if ( !IsValid( player ) || !player.IsPlayer() || player.IsTitan() || player.GetPlayerClass() != "pilot" || !IsAlive( player ) || player != GetLocalViewPlayer() )
+        {
+            if ( file.waitStable > 0 || file.anchorPlayer != null )
+                file.waitResets += 1
+            file.waitStable = 0
+            file.anchorPlayer = null
+            continue
+        }
+        if ( state == eGameState.Prematch )
+        {
+            entity prematchParent = player.GetParent()
+            if ( prematchParent != null )
+            {
+                if ( !IsValid( prematchParent ) )
+                {
+                    PP_ClientProbe_Stop( "parent_invalid" )
+                    return false
+                }
+                if ( IsDropship( prematchParent ) )
+                    file.sawDropship = true
+            }
+            if ( file.waitStable > 0 || file.anchorPlayer != null )
+                file.waitResets += 1
+            file.waitStable = 0
+            file.anchorPlayer = null
+            continue
+        }
+        entity playingParent = player.GetParent()
+        if ( playingParent != null )
+        {
+            if ( !IsValid( playingParent ) )
+            {
+                PP_ClientProbe_Stop( "parent_invalid" )
+                return false
+            }
+            if ( IsDropship( playingParent ) )
+            {
+                if ( file.sawDetached )
+                {
+                    PP_ClientProbe_Stop( "reboarded" )
+                    return false
+                }
+                if ( file.waitStable > 0 || file.anchorPlayer != null )
+                    file.waitResets += 1
+                file.waitStable = 0
+                file.anchorPlayer = null
+                continue
+            }
+        }
+        if ( !file.sawDetached )
+            file.sawDetached = true
+        if ( file.anchorPlayer != player )
+        {
+            if ( file.waitStable > 0 || file.anchorPlayer != null )
+                file.waitResets += 1
+            file.anchorPlayer = player
+            file.anchorPos = player.GetOrigin()
+            file.waitStable = 0
+        }
+        vector pos = player.GetOrigin()
+        vector vel = player.GetVelocity()
+        bool grounded = player.IsOnGround()
+        if ( !grounded || Length( vel ) >= PP_CP_MOVE_SPEED || Length( pos - file.anchorPos ) > PP_CP_MOVE_DIST )
+        {
+            if ( file.waitStable > 0 )
+                file.waitResets += 1
+            file.waitStable = 0
+            file.anchorPos = pos
+            continue
+        }
+        file.waitStable += 1
+        if ( file.waitStable >= PP_CP_STABLE_READS )
+            return true
+    }
+    return false
+}
+
+void function PP_ClientProbe_Formal()
+{
+    while ( file.active && !file.emitted )
+    {
+        WaitFrame()
+        if ( !file.active || file.emitted )
+            return
+        file.formalWakes += 1
+        if ( file.formalWakes > PP_CP_FORMAL_WAKES_MAX )
+        {
+            PP_ClientProbe_Stop( "formal_budget" )
+            return
+        }
+        if ( GetMapName() != "mp_angel_city" )
+        {
+            PP_ClientProbe_Stop( "map_changed" )
+            return
+        }
+        int state = GetGameState()
+        if ( state != eGameState.Playing )
+        {
+            if ( state == eGameState.Prematch )
+                PP_ClientProbe_Stop( "reentered_prematch" )
+            else
+                PP_ClientProbe_Stop( "left_playing" )
+            return
+        }
+        entity player = GetLocalClientPlayer()
+        if ( !IsValid( player ) )
+        {
+            PP_ClientProbe_Stop( "entity_invalid" )
+            return
+        }
+        if ( player != file.anchorPlayer )
+        {
+            PP_ClientProbe_Stop( "identity_changed" )
+            return
+        }
+        if ( !player.IsPlayer() || player.IsTitan() || player.GetPlayerClass() != "pilot" || !IsAlive( player ) || player != GetLocalViewPlayer() )
+        {
+            PP_ClientProbe_Stop( "context_changed" )
+            return
+        }
+        entity formalParent = player.GetParent()
+        if ( formalParent != null )
+        {
+            if ( !IsValid( formalParent ) )
+            {
+                PP_ClientProbe_Stop( "parent_invalid" )
+                return
+            }
+            if ( IsDropship( formalParent ) )
+            {
+                PP_ClientProbe_Stop( "reboarded" )
+                return
+            }
+        }
+        vector pos = player.GetOrigin()
+        vector vel = player.GetVelocity()
+        bool grounded = player.IsOnGround()
+        if ( !grounded || Length( vel ) >= PP_CP_MOVE_SPEED || Length( pos - file.anchorPos ) > PP_CP_MOVE_DIST )
+        {
+            PP_ClientProbe_Stop( "movement" )
+            return
+        }
+        float now = Time()
+        if ( file.formalReads > 0 && now < file.timeLast )
+        {
+            PP_ClientProbe_Stop( "clock_rollback" )
+            return
+        }
+        file.formalReads += 1
+        file.posReads += 1
+        file.velReads += 1
+        file.groundedReads += 1
+        file.timeReads += 1
+        file.groundedTrue += 1
+        if ( file.formalReads == 1 )
+        {
+            file.timeFirst = now
+            file.timeLast = now
+        }
+        else
+        {
+            float dt = now - file.timeLast
+            file.intervals += 1
+            if ( dt == 0.0 )
+            {
+                file.zeroIntervals += 1
+                file.zeroRun += 1
+                if ( file.zeroRun > file.zeroRunMax )
+                    file.zeroRunMax = file.zeroRun
+            }
+            else
+            {
+                file.positiveIntervals += 1
+                file.zeroRun = 0
+            }
+            if ( file.intervals == 1 )
+            {
+                file.dtMin = dt
+                file.dtMax = dt
+            }
+            else
+            {
+                if ( dt < file.dtMin )
+                    file.dtMin = dt
+                if ( dt > file.dtMax )
+                    file.dtMax = dt
+            }
+            file.timeLast = now
+            if ( file.zeroRun >= PP_CP_STALL_ZERO_LIMIT )
+            {
+                PP_ClientProbe_Stop( "clock_stalled" )
+                return
+            }
+        }
+        if ( file.formalReads >= PP_CP_TARGET_READS )
+        {
+            PP_ClientProbe_Stop( "complete" )
+            return
+        }
+    }
+}
+
+void function PP_ClientProbe_Run()
+{
+    if ( !PP_ClientProbe_WaitReady() )
+        return
+    if ( !file.active || file.emitted )
+        return
+    PP_ClientProbe_Formal()
+}
