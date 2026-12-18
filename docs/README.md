@@ -16,8 +16,9 @@
 
 ## 阶段报告
 
-### 033–057 · 观测、模拟与校准
+### 033–058 · 观测、模拟与校准
 
+- [058 · 合成环形文件反馈时序](../reports/058_feedback_timing.md) · [计时与合并修正](../communication/REVIEW.md)
 - [057 · 低频单跳采样、落盘与读取延迟离线核对](../reports/057_jump_cadence_and_refresh_audit.md)
 
 - [056 · 单跳候选参数离线对照（R-004-79 指令 94）](../reports/056_jump_compare.md)

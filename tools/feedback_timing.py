@@ -5,6 +5,7 @@ monotonic timestamps (time.perf_counter_ns) and synthetic records. Never reads
 game logs, sends input, or changes the 250 ms safety threshold.
 """
 import argparse
+from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 import json
 import math
 from statistics import median
@@ -12,7 +13,7 @@ import tempfile
 import threading
 import time
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 RING_LINES = 32
 POLL_NS = 5_000_000
 TIMEOUT_NS = 250_000_000
@@ -86,10 +87,10 @@ class RingState:
         self.first_accept_ns = None
         self.events = []
 
-def _parse_and_apply(state, raw, poll_start_ns, read_end_ns, parse_ns, accept_clock=None):
-    accept_clock = accept_clock or state.clock
+
+def _parse_and_apply(state, raw, poll_start_ns, read_end_ns):
     result = {"accepted": 0, "rejected": False, "changed": False}
-    if raw is None:
+    if not raw:
         return result
     changed = raw != state.last_raw
     if changed:
@@ -98,17 +99,18 @@ def _parse_and_apply(state, raw, poll_start_ns, read_end_ns, parse_ns, accept_cl
             state.first_new_content_ns = read_end_ns
         state.events.append({"kind": "new_content", "ns": read_end_ns})
     result["changed"] = changed
-    if not raw:
-        return result
     try:
         rows = parse_ring(raw)
     except ValueError:
+        parse_ns = state.clock()
         state.reject_count += 1
         result["rejected"] = True
         state.events.append({"kind": "reject", "ns": parse_ns,
                              "poll_start": poll_start_ns, "poll_end": parse_ns})
         return result
+    parse_ns = state.clock()
     prev_feedback = state.last_feedback_ns
+    prev_seq = state.next_expected - 1
     accepted_seq = []
     for seq, gen_ns in rows:
         if seq < state.next_expected:
@@ -119,7 +121,7 @@ def _parse_and_apply(state, raw, poll_start_ns, read_end_ns, parse_ns, accept_cl
             state.events.append({"kind": "missing", "ns": parse_ns,
                                  "expected": state.next_expected, "seen": seq})
             state.next_expected = seq
-        accept_ns = accept_clock()
+        accept_ns = state.clock()
         state.accepted.append({"seq": seq, "gen_ns": gen_ns, "accept_ns": accept_ns})
         accepted_seq.append(seq)
         if state.first_accept_ns is None:
@@ -139,7 +141,7 @@ def _parse_and_apply(state, raw, poll_start_ns, read_end_ns, parse_ns, accept_cl
             gap = first_accept - prev_feedback
             state.gaps_ns.append(gap)
             if gap > TIMEOUT_NS:
-                state.timeout_gaps.append({"gap_ns": gap, "after_seq": accepted_seq[0] - 1,
+                state.timeout_gaps.append({"gap_ns": gap, "after_seq": prev_seq,
                                            "next_seq": accepted_seq[0],
                                            "start_ns": prev_feedback, "end_ns": first_accept})
                 state.events.append({"kind": "timeout_flag", "ns": first_accept,
@@ -201,22 +203,32 @@ def _write_file(path, data, trace, partial=False):
     return start, end
 
 
+def _check_timeouts(gaps, cadence, publish_every, samples, fault, inject_seq, window_ns):
+    """Match exact feedback boundaries so an unrelated stall cannot pass."""
+    expected = []
+    if fault and window_ns > TIMEOUT_NS:
+        expected = [(inject_seq - 1, inject_seq)]
+    elif not fault and cadence == "prod_alt" and publish_every == 6:
+        expected = [(i, i + 1) for i in range(0, samples - 1, 6)]
+    observed = [(g["after_seq"], g["next_seq"]) for g in gaps]
+    if observed != expected:
+        return [f"timeout boundaries expected {expected}, observed {observed}"]
+    return []
+
+
 def run_scenario(name, cadence="prod_alt", publish_every=1, samples=37, fault=None,
                  window_ns=WINDOW_NS, inject_after=INJECT_AFTER):
     """Run one synthetic writer/reader scenario in a fresh temp directory."""
     window_ns = int(window_ns)
     inject_seq = inject_after + 1
     trace = []
-    lock = threading.Lock()
-    shared = {"accepted_count": 0, "last_feedback_ns": None}
-    writer_done = threading.Event()
-    reader_stop = threading.Event()
+    anchor_ready = threading.Event()
+    anchor_ns = None
+    stop = threading.Event()
     state = RingState()
     actual_gen_intervals = []
-    write_durations = []
     poll_count = 0
-    poll_starts = []
-    poll_ends = []
+    read_errors = 0
 
     with tempfile.TemporaryDirectory(prefix="pp_feedback_") as tmp:
         ring_path = tmp + "/ring.txt"
@@ -225,82 +237,43 @@ def run_scenario(name, cadence="prod_alt", publish_every=1, samples=37, fault=No
         def writer():
             rows = []
             next_t = time.perf_counter_ns()
-            hold_rows = []
-            held = False
-            try:
-                for seq in range(samples):
-                    if fault == "producer_pause" and seq == inject_seq:
-                        # Wait until the reader has accepted inject_after, then pause window.
-                        while True:
-                            with lock:
-                                if shared["accepted_count"] >= inject_after + 1:
-                                    target = shared["last_feedback_ns"] + window_ns
-                                    break
-                            time.sleep(0.0005)
-                        trace.append({"kind": "producer_pause_start", "ns": time.perf_counter_ns(),
-                                      "seq": seq})
+            for seq in range(samples):
+                if stop.is_set():
+                    return
+                if fault and seq == inject_seq:
+                    # Confirm the preceding feedback before overwriting its snapshot.
+                    if not anchor_ready.wait(timeout=1):
+                        raise TimeoutError("missing injection anchor")
+                    target = anchor_ns + window_ns
+                    if fault == "producer_pause":
+                        trace.append({"kind": "producer_pause_start", "ns": time.perf_counter_ns()})
                         _sleep_until(target)
-                        trace.append({"kind": "producer_pause_end", "ns": time.perf_counter_ns(),
-                                      "seq": seq})
-                        next_t = time.perf_counter_ns()
-                    elif fault == "batch_merge" and seq == inject_seq:
-                        hold_rows = []
-                        held = True
-                    _sleep_until(next_t)
-                    gen_ns = time.perf_counter_ns()
-                    if rows:
-                        actual_gen_intervals.append(gen_ns - rows[-1][1])
-                    rows.append((seq, gen_ns))
-                    trace.append({"kind": "gen", "ns": gen_ns, "seq": seq})
-                    if fault == "write_interrupted" and seq == inject_seq:
-                        full = render_ring(rows)
-                        partial = full[:-3] if len(full) > 3 else full[:-1]
-                        if partial.endswith(b"\n"):
-                            partial = partial[:-1]
-                        start, end = _write_file(ring_path, partial, trace, partial=True)
-                        trace.append({"kind": "partial_written", "ns": end, "seq": seq})
-                        while True:
-                            with lock:
-                                if shared["accepted_count"] >= inject_after + 1:
-                                    target = shared["last_feedback_ns"] + window_ns
-                                    break
-                            time.sleep(0.0005)
-                        _sleep_until(target)
-                        _write_file(ring_path, render_ring(rows), trace)
-                        next_t = time.perf_counter_ns() + _interval_ns(cadence, seq + 1)
+                        trace.append({"kind": "producer_pause_end", "ns": time.perf_counter_ns()})
+                _sleep_until(next_t)
+                gen_ns = time.perf_counter_ns()
+                if rows:
+                    actual_gen_intervals.append(gen_ns - rows[-1][1])
+                rows.append((seq, gen_ns))
+                trace.append({"kind": "gen", "ns": gen_ns, "seq": seq})
+                # Holding a publication must not collapse the generation intervals.
+                next_t = gen_ns + _interval_ns(cadence, seq + 1)
+                if fault == "write_interrupted" and seq == inject_seq:
+                    _write_file(ring_path, render_ring(rows)[:-1], trace, partial=True)
+                    _sleep_until(target)
+                if fault == "batch_merge" and inject_seq <= seq <= inject_seq + 2:
+                    if seq < inject_seq + 2:
                         continue
-                    if held:
-                        hold_rows.append((seq, gen_ns))
-                        if seq == inject_seq + 2:
-                            with lock:
-                                while shared["accepted_count"] < inject_after + 1:
-                                    time.sleep(0.0005)
-                                target = shared["last_feedback_ns"] + window_ns
-                            _sleep_until(target)
-                            _write_file(ring_path, render_ring(rows), trace)
-                            held = False
-                            next_t = time.perf_counter_ns() + _interval_ns(cadence, seq + 1)
-                            continue
-                    else:
-                        publish = publish_every == 1 or seq % publish_every == 0
-                        if publish:
-                            start, end = _write_file(ring_path, render_ring(rows), trace)
-                            write_durations.append(end - start)
-                        next_t = gen_ns + _interval_ns(cadence, seq + 1)
-            finally:
-                # Flush held tail on normal end only.
-                if held and hold_rows:
+                    _sleep_until(target)
+                if seq % publish_every == 0 or seq == samples - 1:
                     _write_file(ring_path, render_ring(rows), trace)
-                writer_done.set()
+                if fault == "write_interrupted" and seq == inject_seq:
+                    # The single writer was blocked. Do not catch up missed samples.
+                    next_t = time.perf_counter_ns() + _interval_ns(cadence, seq + 1)
 
         def reader():
-            nonlocal poll_count
-            last_pause = False
+            nonlocal poll_count, anchor_ns, read_errors
             next_poll = time.perf_counter_ns()
-            while not reader_stop.is_set():
-                if writer_done.is_set() and state.next_expected >= samples:
-                    # One extra poll after writer completion is enough to settle.
-                    break
+            while not stop.is_set() and state.next_expected < samples:
                 _sleep_until(next_poll)
                 poll_start = time.perf_counter_ns()
                 raw = None
@@ -308,50 +281,44 @@ def run_scenario(name, cadence="prod_alt", publish_every=1, samples=37, fault=No
                     with open(ring_path, "rb") as stream:
                         raw = stream.read()
                 except OSError:
-                    raw = None
+                    read_errors += 1
                 read_end = time.perf_counter_ns()
-                parse_ns = time.perf_counter_ns()
                 event_before = len(state.events)
-                result = _parse_and_apply(state, raw, poll_start, read_end, parse_ns)
+                result = _parse_and_apply(state, raw, poll_start, read_end)
                 trace.extend(state.events[event_before:])
                 poll_end = time.perf_counter_ns()
                 poll_count += 1
-                poll_starts.append(poll_start)
-                poll_ends.append(poll_end)
                 trace.append({"kind": "poll", "start_ns": poll_start,
                               "end_ns": poll_end, "read_end_ns": read_end,
-                              "parse_ns": parse_ns, "changed": result["changed"],
+                              "changed": result["changed"],
                               "rejected": result["rejected"],
                               "accepted": result["accepted"]})
-                with lock:
-                    shared["accepted_count"] = len(state.accepted)
-                    shared["last_feedback_ns"] = state.last_feedback_ns
-                if (fault == "reader_pause" and not last_pause
-                        and state.next_expected == inject_seq):
-                    last_pause = True
-                    with lock:
-                        target = (shared["last_feedback_ns"] or poll_end) + window_ns
-                    trace.append({"kind": "reader_pause_start", "ns": time.perf_counter_ns()})
-                    _sleep_until(target)
-                    trace.append({"kind": "reader_pause_end", "ns": time.perf_counter_ns()})
+                if fault and anchor_ns is None and state.next_expected == inject_seq:
+                    anchor_ns = state.last_feedback_ns
+                    anchor_ready.set()
+                    if fault == "reader_pause":
+                        target = anchor_ns + window_ns
+                        trace.append({"kind": "reader_pause_start", "ns": time.perf_counter_ns()})
+                        _sleep_until(target)
+                        trace.append({"kind": "reader_pause_end", "ns": time.perf_counter_ns()})
                 next_poll = time.perf_counter_ns() + POLL_NS
-                if writer_done.is_set() and state.next_expected >= samples:
-                    # Final read to catch any last write already done.
-                    break
-            reader_stop.set()
 
-        w = threading.Thread(target=writer, name="feedback-writer", daemon=True)
-        r = threading.Thread(target=reader, name="feedback-reader", daemon=True)
-        w.start()
-        r.start()
-        w.join(timeout=max(5.0, samples * 0.002 + 5.0))
-        reader_stop.set()
-        r.join(timeout=2.0)
+        # Let the reader drain the final publication. Fail closed on either worker
+        # error or a stalled run, and join both before deleting the temp directory.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            workers = [pool.submit(writer), pool.submit(reader)]
+            done, pending = wait(workers, timeout=10, return_when=FIRST_EXCEPTION)
+            stop.set()
+            for worker in done:
+                worker.result()
+            if pending:
+                raise TimeoutError("incomplete synthetic scenario")
 
     # Final summary.
     generated = len([e for e in trace if e["kind"] == "gen"])
     accepted = len(state.accepted)
-    missing = max(0, generated - accepted) + state.missing
+    missing = max(0, samples - accepted)
+    write_durations = [e["return_ns"] - e["start_ns"] for e in trace if e["kind"] == "write"]
     merged_batches = sum(1 for b in state.batches if b["count"] > 1)
     duplicate_accepts = 0
     seen = set()
@@ -361,51 +328,44 @@ def run_scenario(name, cadence="prod_alt", publish_every=1, samples=37, fault=No
         seen.add(item["seq"])
     # Batch fail flags.
     expected_injections = []
-    unexpected = []
-    if fault in ("producer_pause", "write_interrupted", "reader_pause", "batch_merge"):
-        expected_injections.append(fault + " ~360 ms no-new-feedback window")
-        expected_timeouts = 1 if window_ns > TIMEOUT_NS else 0
-        if len(state.timeout_gaps) < expected_timeouts:
-            unexpected.append("missing expected timeout window")
-        elif len(state.timeout_gaps) > expected_timeouts:
-            unexpected.append("extra timeout windows")
-        if fault != "write_interrupted" and state.reject_count:
-            unexpected.append("unexpected partial parse rejection")
+    unexpected = _check_timeouts(state.timeout_gaps, cadence, publish_every, samples,
+                                 fault, inject_seq, window_ns)
+    if read_errors:
+        unexpected.append("read error")
+    if generated != samples:
+        unexpected.append("incomplete generation")
+    if fault:
+        expected_injections.append(f"{fault} ~{_ms(window_ns)} ms no-new-feedback window")
     elif publish_every == 6:
         if cadence == "control":
             expected_injections.append("six-row publication at control cadence (~100 ms gaps)")
         else:
             expected_injections.append("six-row publication cadence; timeout windows expected")
-    else:
-        if state.timeout_gaps:
-            unexpected.append("timeout above 250 ms in nominal group")
-        if state.reject_count:
-            unexpected.append("unexpected rejection in nominal group")
-    if missing:
+    if missing or state.missing:
         unexpected.append("missing sequences")
     if duplicate_accepts:
         unexpected.append("duplicate accepted sequences")
-    if fault != "write_interrupted" and state.reject_count and fault not in ("producer_pause", "reader_pause", "batch_merge"):
+    if fault != "write_interrupted" and state.reject_count:
         unexpected.append("unexpected rejection")
     if fault == "write_interrupted" and not state.reject_count:
         unexpected.append("partial write was not rejected")
 
     fault_window = None
-    if fault in ("producer_pause", "write_interrupted", "reader_pause", "batch_merge") and state.timeout_gaps:
-        gap = state.timeout_gaps[0]
+    gap = next((g for g in state.timeout_gaps if g["next_seq"] == inject_seq), None)
+    if fault and gap:
         start_ns = gap["start_ns"]
         end_ns = gap["end_ns"]
         ordered = sorted(trace, key=lambda e: e.get("ns", e.get("start_ns", 0)))
         polls = [e for e in ordered if e["kind"] == "poll"
-                 and start_ns <= e["start_ns"] <= end_ns + 20_000_000]
+                 and start_ns <= e["start_ns"] <= end_ns]
         changed_poll = next((e for e in polls if e["changed"]), None)
         parse_ok = next((e for e in ordered if e["kind"] == "parse_ok"
                          and e.get("accepted", 0) > 0
-                         and start_ns <= e["ns"] <= end_ns + 20_000_000), None)
+                         and start_ns <= e["ns"] <= end_ns), None)
         gen_next = next((e for e in ordered if e["kind"] == "gen"
                          and e["seq"] == gap["next_seq"]), None)
         writes = [e for e in ordered if e["kind"] == "write" and e["start_ns"] >= start_ns
-                  and e["start_ns"] <= end_ns + 20_000_000]
+                  and e["start_ns"] <= end_ns]
         write_start = writes[0] if writes else None
         write_partial = next((e for e in writes if e["partial"]), None)
         write_complete = next((e for e in writes if not e["partial"]), None)
@@ -419,6 +379,12 @@ def run_scenario(name, cadence="prod_alt", publish_every=1, samples=37, fault=No
         def off(ns):
             return _ms(ns - start_ns) if ns is not None else None
 
+        merged = next(b["count"] for b in state.batches if b["first_seq"] == gap["next_seq"])
+        if fault == "batch_merge" and merged != 3:
+            unexpected.append("expected three held rows")
+        if fault == "write_interrupted" and any(
+                e["kind"] == "reject" and not start_ns <= e["ns"] <= end_ns for e in trace):
+            unexpected.append("rejection outside partial write window")
         fault_window = {
             "gap_ms": _ms(end_ns - start_ns),
             "gap_after_seq": gap["after_seq"],
@@ -437,8 +403,10 @@ def run_scenario(name, cadence="prod_alt", publish_every=1, samples=37, fault=No
             "next_accept_ms": off(end_ns),
             "pause_start_ms": off(pause_start["ns"] if pause_start else None),
             "pause_end_ms": off(pause_end["ns"] if pause_end else None),
-            "merged_batch_next": next((b["count"] for b in state.batches
-                                       if b["first_seq"] == gap["next_seq"]), None),
+            "merged_batch_next": merged,
+            "merged_generation_offsets_ms": [
+                off(row["gen_ns"]) for row in state.accepted
+                if inject_seq <= row["seq"] < inject_seq + merged],
         }
     # First anomaly across all gaps > timeout, else None.
     first_anomaly = None
@@ -454,7 +422,7 @@ def run_scenario(name, cadence="prod_alt", publish_every=1, samples=37, fault=No
         "fault": fault,
         "samples_generated": generated,
         "samples_accepted": accepted,
-        "missing": max(0, generated - accepted),
+        "missing": missing,
         "duplicate_accepts": duplicate_accepts,
         "duplicate_rows_ignored": state.duplicate_rows_ignored,
         "reject_count": state.reject_count,
@@ -470,6 +438,7 @@ def run_scenario(name, cadence="prod_alt", publish_every=1, samples=37, fault=No
         "fault_window": fault_window,
         "poll_target_ms": POLL_NS / 1_000_000,
         "poll_count": poll_count,
+        "read_errors": read_errors,
         "last_feedback_seq": state.next_expected - 1,
     }
 
@@ -491,11 +460,14 @@ def main():
     if args.scenario:
         name, cadence, publish_every, samples, fault = next(
             s for s in BASE_SCENARIOS if s[0] == args.scenario)
-        print(json.dumps(run_scenario(name, cadence, publish_every, samples, fault),
-                         ensure_ascii=False, indent=2, allow_nan=False))
+        result = run_scenario(name, cadence, publish_every, samples, fault)
+        scenarios = [result]
     else:
-        print(json.dumps(run_all(), ensure_ascii=False, indent=2, allow_nan=False))
+        result = run_all()
+        scenarios = result["scenarios"]
+    print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    return int(any(s["unexpected"] for s in scenarios))
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
