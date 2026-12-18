@@ -1,0 +1,16 @@
+{
+  "Name": "ProjectPilot.ClientObservation.Draft",
+  "Description": "Draft only: read-only client local-pilot cadence and field availability probe. Not deployed.",
+  "Version": "0.1.0",
+  "LoadPriority": 100,
+  "Scripts": [
+    {
+      "Path": "pp_client_probe.gnut",
+      "RunOn": "CLIENT && MP && !LOBBY",
+      "ClientCallback": {
+        "After": "PP_ClientProbe_Init",
+        "Destroy": "PP_ClientProbe_Destroy"
+      }
+    }
+  ]
+}

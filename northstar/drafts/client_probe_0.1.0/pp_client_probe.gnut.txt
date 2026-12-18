@@ -1,0 +1,104 @@
+// Draft only. Read-only client probe of local normal-pilot call cadence and
+// field availability. Not deployed. No commands, input, writes or state changes.
+// No independent update marker is known, so this draft does not claim source
+// update frequency or freshness. It prints one raw-Time summary line.
+
+global function PP_ClientProbe_Init
+global function PP_ClientProbe_Destroy
+
+const string PP_CP_PREFIX = "PP_CLIENT_PROBE_V1 "
+const int PP_CP_TARGET_READS = 201
+
+struct
+{
+    bool active = false
+    bool done = false
+    int calls = 0
+    int skips = 0
+    int posReads = 0
+    int velReads = 0
+    int groundedReads = 0
+    int timeReads = 0
+    int groundedTrue = 0
+    int zeroDt = 0
+    int backDt = 0
+    float firstTime = 0.0
+    float lastTime = 0.0
+    float minDt = 0.0
+    float maxDt = 0.0
+    bool haveDt = false
+} file
+
+void function PP_ClientProbe_Init()
+{
+    if ( file.active || file.done )
+        return
+    file.active = true
+    thread PP_ClientProbe_Run()
+}
+
+void function PP_ClientProbe_Destroy()
+{
+    file.active = false
+}
+
+void function PP_ClientProbe_Emit( string reason )
+{
+    printt( format( PP_CP_PREFIX + "source=client calls=%d skips=%d pos_reads=%d vel_reads=%d grounded_reads=%d time_reads=%d time_first=%.6f time_last=%.6f dt_min=%.6f dt_max=%.6f zero_dt=%d back_dt=%d grounded_true=%d reason=%s",
+        file.calls, file.skips, file.posReads, file.velReads, file.groundedReads,
+        file.timeReads, file.firstTime, file.lastTime, file.minDt, file.maxDt,
+        file.zeroDt, file.backDt, file.groundedTrue, reason ) )
+}
+
+void function PP_ClientProbe_Run()
+{
+    while ( file.active && !file.done )
+    {
+        WaitFrame()
+        if ( !file.active )
+            return
+        entity player = GetLocalClientPlayer()
+        if ( !IsValid( player ) || !player.IsPlayer() || player.IsTitan() || player.GetPlayerClass() != "pilot" || !IsAlive( player ) )
+        {
+            file.skips += 1
+            continue
+        }
+        vector pos = player.GetOrigin()
+        file.posReads += 1
+        vector vel = player.GetVelocity()
+        file.velReads += 1
+        bool grounded = player.IsOnGround()
+        file.groundedReads += 1
+        float now = Time()
+        file.timeReads += 1
+        file.calls += 1
+        if ( grounded )
+            file.groundedTrue += 1
+        if ( file.calls == 1 )
+        {
+            file.firstTime = now
+            file.lastTime = now
+        }
+        else
+        {
+            float dt = now - file.lastTime
+            if ( dt == 0.0 )
+                file.zeroDt += 1
+            else if ( dt < 0.0 )
+                file.backDt += 1
+            if ( !file.haveDt || dt < file.minDt )
+                file.minDt = dt
+            if ( !file.haveDt || dt > file.maxDt )
+                file.maxDt = dt
+            file.haveDt = true
+            file.lastTime = now
+        }
+        if ( file.calls >= PP_CP_TARGET_READS )
+        {
+            file.done = true
+            file.active = false
+            PP_ClientProbe_Emit( "complete" )
+            return
+        }
+    }
+}

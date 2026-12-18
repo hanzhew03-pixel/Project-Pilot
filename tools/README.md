@@ -8,7 +8,7 @@ D-049 规定实机只用控制台。旧启动入口仅保留停用提示，维�
 |---|---|
 | motion | [pilot_sim](pilot_sim.py) 提供时间步、碰撞和自由飞行。[urban_arena](urban_arena.py) 依赖它与 [route_course](route_course.py)。[单跳对照](jump_compare.py)、[加速诊断](boost_screen.py)、[置信下限](physics_confidence.py) 独立输出诊断 |
 | courses | [parkour](parkour.py) 封装 Arena。[ravine](ravine.py) 扩展速度判定，[long_course](long_course.py) 复用它。模型入口为 [BC1](parkour_bc.py)、[BC2](parkour_bc2.py)、[BC3](ravine_bc.py)，依赖 NumPy |
-| observations | [v1](check_observations.py)、[v2](check_motion.py) 校验后由 [record_motion](record_motion.py) 生成派生量。[jump_batch](jump_batch.py) 只适用原高频计划。[反馈时序合成核对](feedback_timing.py) 仅用临时目录与合成环形文件，不读真实归档。[扩展探针](stage_extra_probe.py) 仅用于暂存。[观测频率判读](observation_rate.py) 只测单段记录时间戳的节拍，不判定底层状态更新 |
+| observations | [v1](check_observations.py)、[v2](check_motion.py) 校验后由 [record_motion](record_motion.py) 生成派生量。[jump_batch](jump_batch.py) 只适用原高频计划。[反馈时序合成核对](feedback_timing.py) 仅用临时目录与合成环形文件，不读真实归档。[扩展探针](stage_extra_probe.py) 仅用于暂存。[观测频率判读](observation_rate.py) 只测单段记录时间戳的节拍，不判定底层状态更新。[本地读取与源更新对照](observation_freshness.py) 另需调用方提供独立源标记与来源类别，仅离线比较，不访问游戏 |
 | maintenance | [信箱](mailbox.py) 测试只使用临时仓库。[维护测试](../tests/test_maintenance.py) 校验归档、入口链接、分组与信箱序号 |
 
 [连接前证据原型](cadence_preflight.py) 只接受调用方提供的快照，不访问端口或启动进程。候选文本仅在内存生成，不接入旧的暂存命令。
@@ -22,3 +22,5 @@ D-049 规定实机只用控制台。旧启动入口仅保留停用提示，维�
 [协作检查](collaboration.py) 读取信箱与 Git 历史，调用 [报告校验](report_check.py) 生成摘要。格式及触发范围见 [协作 v2](../docs/COLLABORATION.md)。
 
 运行 `python -B -m tools.observation_rate [JSONL]`，省略路径时读标准输入。仅输入同次运行的单段记录。若带 session、run_id 或 map，全段须保持一致。同序号的时间、位置、速度和接地必须一致才算重复读取。工具不回显自定义来源名。未提供段标识时无法识别所有跨段拼接。记录频率不能单独证明实际状态刷新频率。
+
+运行 `python -B -m tools.observation_freshness [JSONL]`，省略路径时读标准输入。每条记录另带 `state_origin`（server_snapshot、local_prediction、interpolation、unknown）和 `source_update`（server_snapshot 必须为独立的非负整数源标记，其他来源可空或整数但不计入）。仅 server_snapshot 的独立标记变化计入 `server_source_updates`；本地重编号、重复读取、补帧/插值、预测和未知来源均不增加服务器新状态。相同源标记对应不同状态、同序号冲突、混合来源/会话均拒绝。`state_origin` 与 `source_update` 是离线调用方声明，不是已验证的游戏接口。
