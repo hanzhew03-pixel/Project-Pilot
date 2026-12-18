@@ -51,6 +51,10 @@
 - **本地项目根目录**：当前工作目录（Project Pilot）
 - **同步状态**：已同步远端基线 `4f7c32b`（R-004-61 指令 74 派发）并追加本次移交文档提交；当前 HEAD/远端 HEAD 见 `git log -1` 与 `git ls-remote origin refs/heads/main`。GitHub 偶发连接重置，失败时重试。
 
+## 最新交接（2026-12-18，R-004-78 指令 92 完成报告 053，checkpoint 1 active；新指令 93 待按前置核实后启动）
+
+- R-004-78 指令 92 完成（报告 053，来源 e8ae8a1，回执 ffe0cea，checkpoint1 active，received 92；holds保留；R-004-61原阻塞保留；无提醒/轮询/后台）。`test_jump_audit test_physics_screen test_flight_compare` **11/11**（0.015s/1.214s）。四轮 jump_audit 均退出0接受：sampled 73.7965/73.9051/73.0239/73.5501与052一致；g_velocity 597.10/597.54/598.69/600.90、g_position 596.60/609.55/598.10/594.38、g_rise 598.03/615.72/605.89/597.32、g_fall 593.50/582.33/600.71/601.84；两重力差0.503/12.010/0.597/6.522，升降差4.531/33.388/5.181/4.528；max_v_res 1.878/6.298/6.391/1.949，max_z_res 0.294/2.142/1.465/0.784，max_v_disagreement 1.815/10.445/8.436/3.896；estimated_apex 74.019/74.482/73.898/73.679，equiv_launch 297.185/301.334/297.316/295.950；roots_in_windows均true无越界；public_sample_floor约75.7906，conditional_gap1.994/1.885/2.767/2.240；callback_seq均29，工具无回调异常但真实时序未知；154431差异最大。拟合值仅诊断不得改引擎参数。报告053已生成；接下来核对新指令93（TO_DEEPSEEK为 #93 R-004-78，来源 fac2954，需 ack）并按 tasks/004_jump_batch.md 执行一次短批（用户授权必要时实机，R-004-60仅此例外，R-004-61不变），安全要求严格，无提醒/轮询。
+
 ## 最新交接（2026-12-18，新会话先读：R-004-77 指令 91 完成，报告 052，state done）
 
 - R-004-77 指令 91 完成（报告 052，来源 a5961e1，回执1f5f133，state done checkpoint1，received 91；两项 holds 与 R-004-61 原阻塞保留；无提醒、无轮询/后台）。
