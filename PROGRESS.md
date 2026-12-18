@@ -1166,3 +1166,7 @@ D-021 用户明确要求尽快看到真实采集和训练。当前只优先这�
 ## 2026-12-18 · Codex · D-042 加速诊断
 
 新增 tools/boost_screen.py，Linux 34 项通过（boost_screen、physics_screen、urban_arena、urban_boundaries、flight_compare）。实测模拟器没有起滑瞬时加速，上墙逐步加速，离墙合速增加但无下落时机加成。仅表征现状，未改物理、训练或启动游戏。91 待回执。
+
+## 2026-12-18 · Codex · D-043
+
+记录兴奋剂优先的主动技能设计，目标为提高固定地图全程成绩。仅规划，未修改运动内核、权重或信箱，91 继续。
