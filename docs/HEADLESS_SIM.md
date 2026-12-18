@@ -263,3 +263,12 @@ python -B -m tools.ravine_bc bc3.npz
 | [上墙](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L21508-L21517)和[重力](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L21326-L21335) | upWallBoost 250 指竖直分量。重力由零在 1 秒内恢复到全量，曲线未知 | 分离竖直与沿墙速度，检查当前固定 150 的偏差 |
 | [下滑](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L21466-L21489)和[蹬离](https://github.com/taskinoz/titanfall2-convars-list/blob/b6fa882ec8363aacd2a6e271768e0cf5579a9055/src/data/convars.json#L21396-L21419) | 下滑开始时间 1.5 秒，离墙排斥时间参数 0.2、0.4 秒 | 当前墙跑最多 54/60 秒。先测自然下滑，再测早跳晚跳，追踪离墙后至少 0.5 秒。不能据此推断晚跳必有额外增速 |
 | [兴奋剂施加](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.Custom/mod/scripts/vscripts/weapons/sh_stim.gnut#L9-L52)及[清理](https://github.com/R2Northstar/NorthstarMods/blob/426ce10ac4bcd25df9e52442dc77598ec035bce6/Northstar.Custom/mod/scripts/vscripts/weapons/sh_stim.gnut#L113-L133) | 默认强度 0.4，调用可覆盖。计时效果传 duration + 0.5，线程结束主动停止效果 | 不解释为固定提速 40% 或额外持续半秒。核实实际调用、速度曲线及冷却 |
+
+### D-044 · 核心机制与 95% 置信水平
+
+验收范围限定在已声明的地图区段、版本、装备、入速、角度与操作条件。允许省略对动作决策及结果无影响的细节。每项课程同时满足下列两条才可进入训练审批。
+
+1. **核心机制完整。** 对照实机建立正例、反例及临界时刻前后用例。覆盖起跑制动、重力与跳跃、空中转向、触地与二段跳重置、起滑加速和再触发、墙跑进入与下滑、蹬离及保速。使用兴奋剂的课程另验生效、结束、冷却及与身法叠加。已确认规则均须实现，边界用例全部通过。漏触发、多触发、接触面或顺序错误、可复现的最佳操作窗口错位均阻止相关课程。未确认机制标未知，不能凭社区描述添加晚跳奖励。通过范围只覆盖已测条件。
+2. **数值误差可接受。** 按 D-042 先用校准数据确定时机、进出速度、落点及累计漂移容差，并在独立留出前固定条件分布、样本量、最低合格率与无效记录规则。每个独立场次只计一次，预定动作及指标全部在容差内才算合格。失败尝试保留，缺关键信号不得判通过。禁止同场拆帧扩样、调参复用或边看边追加至通过。按机制分别报告合格数、总数和合格率的单侧 95% 精确置信下限。下限达到预设最低合格率才通过。总体结论要求所有预先指定的必测项都通过，不将不同场景简单合并。
+
+工具 `python -B -m tools.physics_confidence 59 59` 仅计算单项独立同分布二项试验的 Clopper–Pearson 下限。例：若另选最低合格率 95%，59 次全部合格的下限约 95.05%。仅为算例，无采集指令。95% 置信水平本身没有规定最低合格率，也不代表允许所有物理量偏差 5%。052 的历史四轮用于诊断，不能充当新留出。

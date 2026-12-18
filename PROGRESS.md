@@ -1181,3 +1181,7 @@ D-021 用户明确要求尽快看到真实采集和训练。当前只优先这�
 ## 2026-12-18 · 公开身法参数
 
 核对社区变量表与 Northstar 兴奋剂脚本，记录于 docs/HEADLESS_SIM.md。只增加对照依据，未改物理或训练。
+
+## 2026-12-18 · Codex · D-044
+
+审核 052，补充分项验收和单侧 95% 置信下限工具。Linux physics_confidence、physics_screen、boost_screen 共 8 项通过。未采集、调参或训练。
