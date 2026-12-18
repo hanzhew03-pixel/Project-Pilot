@@ -1185,3 +1185,7 @@ D-021 用户明确要求尽快看到真实采集和训练。当前只优先这�
 ## 2026-12-18 · Codex · D-044
 
 审核 052，补充分项验收和单侧 95% 置信下限工具。Linux physics_confidence、physics_screen、boost_screen 共 8 项通过。未采集、调参或训练。
+
+## 2026-12-18 · Codex · 单跳诊断
+
+新增 jump_audit，Linux jump_audit、physics_screen、flight_compare、boost_screen、physics_confidence 共 18 项通过。按 052 峰邻间隔，PUBLIC 连续轨迹条件下界 75.7906。指令 92 请求本地复核，尚未取得真实拟合值。未改内核、启动实机或训练。
