@@ -24,3 +24,5 @@ python -B -m tools.regression
 可在命令末尾加 `motion`、`courses`、`observations` 或 `maintenance` 单独检查，`-v` 列出每项。默认只运行已选的离线测试，无需安装、启动游戏、加载真实数据或训练。NumPy 缺失时部分模型测试跳过，以输出为准。Windows 专用和防火墙测试不在此范围。
 
 不要提交原始记录、权重、私有路径或凭据。运行目录及权限边界见 [AGENTS.md](AGENTS.md)。
+
+[GitHub Actions](.github/workflows/offline.yml) 在 main 的工具、测试、Northstar、历史卷或工作流变更时，以及面向 main 的拉取请求中运行标准库回归。可手动触发。仅信箱与普通文档推送不消耗自动检查次数。需要覆盖 NumPy 时另运行上面的本地命令。
