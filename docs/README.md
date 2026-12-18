@@ -16,8 +16,9 @@
 
 ## 阶段报告
 
-### 033–062 · 观测、模拟与校准
+### 033–063 · 观测、模拟与校准
 
+- [063 · 单次静止采样未进入测量阶段](../reports/063_stationary_cadence.md) · [阻塞审核](../communication/REVIEW.md)
 - [062 · 服务端采样节拍静态核查](../reports/062_sampling_cadence.md) · [一次静止对照](../tasks/004_cadence.md)
 - [061 · 反馈保护和收尾判定离线验证](../reports/061_feedback_guard.md)
 - [060 · 低频运行器反馈顺序静态核对](../reports/060_feedback_order.md) · [审核与保护修订](../communication/REVIEW.md)
