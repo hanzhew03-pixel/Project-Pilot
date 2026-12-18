@@ -2,6 +2,14 @@
 
 [截至报告 056 的原始进展](history/2026-12-18/PROGRESS.md) · [全部历史卷](history/README.md)。按日期在末尾追加，详细数据仅在报告保存一份。
 
+## 2026-12-18 · R-004-89 指令 106：约 20 Hz 观测来源离线核查与判读原型（报告 068）
+
+按 D-050 仅离线核查项目/已有公开文档引用；未联网/启动游戏或专服/部署/改探针/改模拟器步长/输入/训练/系统修改；保留 D-049、250ms 与全部暂停/阻塞；067 退出异常暂缓。起点 067 服务端 0.1.3 三循环约 9.16 Hz（168/18.333328=9.16364 Hz、平均 109.127ms、全部 >21ms、门控已 0）；062 的 WaitFrame/wait0 无固定帧长、Time 未校准、逐 tick 回调无直接证据仍成立，配置 60Hz/20Hz 更新率非实测。
+
+- 证据核查：服务端脚本循环已约9.16Hz；事件回调(跳跃/二段跳/触地/墙跑/输入变化)仅离散非周期；客户端侧 Squirrel VM（RunOn支持 CLIENT && MP、ClientCallback；报告004记录 Northstar.Custom/_rodeo_titan.gnut:426-427,619,1414,2294 使用 GetOrigin/GetVelocity/IsOnGround/IsWallRunning/GetInputAxis/Time）只是源码示例，报告004:71 与 OBSERVATIONS:42 明确不证明普通铁驭客户端逐帧可用；客户端 VM 调度/唤醒频率、状态是否为预测/插值/权威值均未知且无标记 API；GetPlayerNet*仅未知项；插件接口存在但无公开 tick/状态 API 且需 C++/hook。**未找到已证实可直接读取位置/速度/接地/时间且稳定约 20 Hz 的新接口**。
+- 原型/测试：新增 `tools/observation_rate.py`（纯离线处理调用方记录，不访问游戏）与 `tests/test_observation_rate.py` 8例，加入 regression observations 组与 README；校验 source/seq/time_s/position/velocity/grounded，拒绝混合来源；重复仅按(source,seq)非状态值相等；回退(seq<=last或time减小)计数排除；频率=正间隔数/有效跨度，零时间戳单列zero_intervals，中位/P95(最近秩)/最大只统计正间隔ms，不插值/不补帧。`tests.test_observation_rate tests.test_maintenance` **12/12**（0.067s/0.246s；单模块8/8约0.001s）。合成：50ms静态同值21条→20.0Hz/50ms；109ms10条→9.1743Hz/109ms；重复读8条×3+前3→接受8重复11/20.0Hz；批量3+2重复第二→接受5重复2/20.0Hz；停顿0/50/100/600/650ms→中位50/P95 500/max500ms、6.1538Hz；回退旧seq3/80ms→接受4回退1/20.0Hz；同时间戳→正2零1/20.0Hz；非法/混合拒绝。仅合成判读方法验证，无真实样本(samples=0)。
+- 下一次最小建议（未实施需新授权）：同一局极短静止无输入只读客户端侧脚本探针＋现有服务端0.1.3参照，记录唤醒/生成计数、源seq/time与字段可读性，用原型计算频率并验证客户端普通铁驭 GetOrigin/GetVelocity/IsOnGround/Time 可用性；若可用再另行授权同钟运动对照判定预测/插值/权威值；不把配置/合成当20Hz实测。报告068（tests 12/12，independent=false）；按通知规范至多提醒一次。
+
 ## 2026-12-18 · R-004-88 指令 105：控制台 0.1.3 首轮合格六窗（报告 067）
 
 离线：`tests.test_cadence_probe tests.test_cadence_preflight tests.test_cadence_trial` **18/18**（0.075s/0.309s）；0.1.3 manifest `9efef4c8...`/脚本 `2ba32103...`，仅 SERVER&&MP、无指令/逐行写，22s开场上限、3s窗口、1.2s稳定、250ms不变；备份并还原核对原 `enabledmods` `c1c4703f...`/模组 `b98a3f53...`/`7ed14399...`/旧save `83e24203...`/`5fe852f2...`。

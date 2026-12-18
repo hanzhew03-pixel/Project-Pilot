@@ -1,12 +1,13 @@
 # Project Pilot 交接
 
-更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。已审至 [067](reports/067_stationary_result.md)。R-004-88 已停。采样诊断通过，控制台正常退出未通过。按 D-050 暂缓退出排查。R-004-89 第 106 条优先离线验证约 20 Hz 有效观测的可行性，见[信箱](communication/STATUS.json)。
+更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。已审至 [067](reports/067_stationary_result.md)。R-004-88 已停。采样诊断通过，控制台正常退出未通过；按 D-050 暂缓退出排查。R-004-89 指令 106 已完成约 20 Hz 来源离线核查与判读原型 [068](reports/068_20hz_source_review.md)（samples=0，仅合成），未证实可直接读取约 20 Hz 状态的新接口，等待审核。
 
 ## 目前能确认的结果
 
 - [051](reports/051_baseline_close.md) 复现了 BC1 屋顶、BC2 长路线、BC3 断崖的离线表现。三个模型独立，权重仅存本机。BC1 保存失败后有一次重跑，跨平台文件哈希不完全相同。
 - [055](reports/055_low_rate_jump_batch.md) 一局 8 跳，前六跳可作低频诊断。第 7–8 跳仍封存，同局不计独立留出。尾段反馈超时，高频验收未通过。
 - [067](reports/067_stationary_result.md) R-004-88 指令 105 控制台 0.1.3 实测：GO 后 47 s DONE、前 55 s 内完成六窗（A B C C B A，各 3 s），每窗 28 wakes/generated/distinct、最大间隔 116.669 ms，分组约 9.155/9.180/9.155 次/游戏时间单位；终态 617 字节与日志 window=3 校验一致。清理异常：自动 console quit 未退出客户端，后因后台工具 600 s 超时终止客户端/专服（退出码未知），已手动还原哈希全部一致、0 残留；无新蓝屏/应用崩溃。保留全部暂停与阻塞。
+- [068](reports/068_20hz_source_review.md) R-004-89 指令 106 离线核查：服务端脚本循环约 9.16 Hz、门控已 0；未证实可直接读位置/速度/接地/时间且稳定约 20 Hz 的新接口。客户端侧 Squirrel VM（CLIENT && MP/ClientCallback + 同实体 API）仅示例，逐帧可用性、调度与预测/插值/权威性未知；事件回调非周期、配置 20 Hz 更新率非实测。新增 `tools/observation_rate.py` 与 8 个合成判读测试（50ms→20Hz、109ms→9.174Hz、重复/批量/停顿/回退/零时间戳/非法拒绝均通过，12/12 含维护），仅验证判读方法，samples=0 非实测。下一步建议另行授权客户端侧只读脚本探针最小对照。
 - [物理表](docs/PHYSICS.md) 区分现用配置和候选。下一步先解决采样与同步，再按 D-044 做独立验证。五分钟真人展示仅为讨论方案。
 - [057](reports/057_jump_cadence_and_refresh_audit.md) 全段平均 9.22 Hz。[059](reports/059_feedback_timing_recheck.md) 验证了合成时序工具。[060](reports/060_feedback_order.md) 提示序号 223 与 224、225 所在两批的 360 ms 是批末记录间隔，不能确定反馈是否被接受。候选源码无启动时哈希。
 - [061](reports/061_feedback_guard.md) 仓库适配器 1f46076 的反馈保护通过七组离线验证。默认 250 ms 不变。先释放再判终态，首次失败不能被清理成功覆盖。历史运行器未修复、未部署，禁止直接复用。实机前仍需接入返回值检查、终态复核和同钟记录。见[审核](communication/REVIEW.md)。
