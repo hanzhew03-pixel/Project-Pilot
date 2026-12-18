@@ -51,7 +51,7 @@
 - [036 · 水平速度保持与恢复离线评估（R-004-63 指令 76）](../reports/036_speed_retention.md)
 - [035 · 离线速度预测跨场次评估与 B 短训练（R-004-62 指令 75）](../reports/035_speed_cross_session.md)
 - [034 · 方案 A 控制台连接、探测模组输入验证与当前进度（2026-12-17）](../reports/034_planA_probe_progress.md)
-- [033 · 天使城私人比赛界面操作流程与鼠标宏（2026-12-16）](../reports/033_live_ui_private_match_and_macro.md)
+- [033 · 已废弃的历史记录，禁止执行（2026-12-16）](../reports/033_live_ui_private_match_and_macro.md)
 
 ### 001–032 · 环境与早期验证
 

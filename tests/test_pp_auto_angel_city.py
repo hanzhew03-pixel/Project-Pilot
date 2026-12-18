@@ -1,47 +1,21 @@
-import subprocess
-import sys
-import unittest
+"""Check both retired entry points without executing a launcher, even on Windows."""
+import ast
 from pathlib import Path
+import unittest
 
-from tools import pp_auto_angel_city as mod
+ENTRY = Path(__file__).resolve().parents[1] / "tools" / "pp_auto_angel_city"
 
 
-class AutoAngelCityTests(unittest.TestCase):
-    def test_steps_target_private_match_flow(self):
-        names = [step[0] for step in mod.STEPS]
-        self.assertEqual(
-            names,
-            [
-                "select_multiplayer",
-                "launch_northstar",
-                "private_match",
-                "map_tab",
-                "angel_city",
-                "start_match",
-            ],
-        )
-        self.assertEqual(mod.STEPS[-1][3], None)
+class RetiredLauncherTests(unittest.TestCase):
+    def test_python_only_exits(self):
+        code = ast.parse(ENTRY.with_suffix(".py").read_text(encoding="utf-8"))
+        self.assertIsNotNone(ast.get_docstring(code))
+        expected = ast.parse('if __name__ == "__main__": raise SystemExit("D-049: retired. Private matches use the console only.")')
+        self.assertEqual(ast.dump(ast.Module(body=code.body[1:], type_ignores=[])), ast.dump(expected))
 
-    def test_source_has_no_console_connect_commands(self):
-        text = Path(mod.__file__).read_text(encoding="utf-8")
-        self.assertNotIn("net_usesocketsforloopback", text)
-        self.assertNotIn("connect 127.0.0.1", text)
-        self.assertNotIn("SendInput", text)
-
-    def test_dry_run_outputs_plan_without_launching(self):
-        root = Path(__file__).resolve().parents[1]
-        result = subprocess.run(
-            [sys.executable, str(root / "tools" / "pp_auto_angel_city.py"), "--dry-run"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=20,
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("angel_city", result.stdout)
-        self.assertIn("start_match", result.stdout)
-        self.assertIn("wait_log", result.stdout)
+    def test_shortcut_only_exits(self):
+        lines = ENTRY.with_suffix(".cmd").read_text(encoding="ascii").splitlines()
+        self.assertEqual(lines, ["@echo off", "echo D-049: retired. Private matches use the console only.", "exit /b 1"])
 
 
 if __name__ == "__main__":

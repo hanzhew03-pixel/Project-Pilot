@@ -2,6 +2,8 @@
 
 从仓库根目录运行 `python -B -m tools.regression`。Python 3.11+，信箱测试使用 Git 临时仓库。保留现有模块名和 Windows 启动路径。新增测试时把模块名加入 [回归分组](regression.py)，避免自动执行未审核的本机操作。
 
+D-049 规定实机只用控制台。旧启动入口仅保留停用提示，维护测试只读源码。
+
 | 回归组 | 模块与依赖方向 |
 |---|---|
 | motion | [pilot_sim](pilot_sim.py) 提供时间步、碰撞和自由飞行。[urban_arena](urban_arena.py) 依赖它与 [route_course](route_course.py)。[单跳对照](jump_compare.py)、[加速诊断](boost_screen.py)、[置信下限](physics_confidence.py) 独立输出诊断 |
@@ -11,7 +13,7 @@
 
 [连接前证据原型](cadence_preflight.py) 只接受调用方提供的快照，不访问端口或启动进程。候选文本仅在内存生成，不接入旧的暂存命令。
 
-[连续静止短测](cadence_trial.py) 独立生成 0.1.2 暂存副本并校验 4 秒窗口的终态汇总，见 [D-048](../tasks/004_cadence_series.md)。不部署或启动游戏。
+[连续静止短测](cadence_trial.py) 独立生成 0.1.2 暂存副本并校验 4 秒窗口的终态汇总，见 [D-049](../tasks/004_cadence_series.md)。不部署或启动游戏。
 
 [静止采样工具](cadence_probe.py) 只生成隔离副本或校验汇总，不启动游戏。范围见 [D-047](../tasks/004_cadence.md)。
 
