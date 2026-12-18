@@ -1,6 +1,6 @@
 # Project Pilot 交接
 
-更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。已审至 [067](reports/067_stationary_result.md)。R-004-88 已停。采样诊断通过，控制台正常退出未通过；按 D-050 暂缓退出排查。R-004-89 指令 106 已完成约 20 Hz 来源离线核查与判读原型 [068](reports/068_20hz_source_review.md)（samples=0，仅合成），未证实可直接读取约 20 Hz 状态的新接口，等待审核。
+更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。已审至 [068](reports/068_20hz_source_review.md)，判读工具已修正，实机约 20 Hz 未验证。R-004-90 指令 107 仅离线核对客户端观测与源更新。按 D-050 暂缓 067 退出排查。
 
 ## 目前能确认的结果
 

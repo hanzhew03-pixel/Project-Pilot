@@ -1,6 +1,9 @@
+import io
+import json
 import unittest
+from unittest.mock import patch
 
-from tools.observation_rate import summarize
+from tools.observation_rate import main, summarize
 
 
 def obs(seq, time_ms, source="synthetic_source", pos=None, vel=None, grounded=True):
@@ -76,6 +79,47 @@ class ObservationRateTests(unittest.TestCase):
         self.assertEqual(result["zero_intervals"], 1)
         self.assertEqual(result["frequency_hz"], 20.0)
         self.assertEqual(result["max_ms"], 50.0)
+
+    def test_segment_identity_must_be_stable_even_on_duplicate(self):
+        for field in ("session", "run_id", "map"):
+            first = dict(obs(0, 0), **{field: "a"})
+            for second in (dict(obs(1, 50), **{field: "b"}), dict(obs(0, 0), **{field: "b"}),
+                           obs(1, 50), dict(obs(1, 50), **{field: None})):
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    summarize([first, second])
+        with self.assertRaises(ValueError):
+            summarize([obs(0, 0), dict(obs(1, 50), session="s")])
+
+    def test_reused_seq_cannot_hide_conflicting_time_or_state(self):
+        for changed in (obs(1, 950), obs(1, 50, pos=[1, 0, 0]),
+                        obs(1, 50, vel=[0, 0, 2]), obs(1, 50, grounded=False)):
+            with self.assertRaises(ValueError):
+                summarize([obs(0, 0), obs(1, 50), changed])
+
+    def test_arrival_metadata_does_not_change_sample_identity(self):
+        rows = [dict(obs(i, i * 50), session="a", run_id="b") for i in range(2)]
+        data = summarize(rows + [dict(rows[1], arrival_ms=300)])
+        self.assertEqual((data["frequency_hz"], data["duplicates"]), (20, 1))
+        self.assertNotIn("session", data)
+        self.assertNotIn("run_id", data)
+
+    def test_unrepresentable_values_never_produce_infinite_json(self):
+        for t in (10**400, 2**53 + 1, 1e308, 5e-324):
+            with self.assertRaises(ValueError):
+                summarize([obs(0, 0), dict(obs(1, 0), time_s=t)])
+
+    def test_custom_source_is_not_echoed(self):
+        data = summarize([obs(0, 0, source="local-only")])
+        self.assertEqual(data["source"], "other")
+        self.assertIsNone(data["frequency_hz"])
+
+    def test_cli_duplicate_json_keys_are_rejected_without_echo(self):
+        raw = json.dumps(obs(1, 50))[:-1] + ', "seq": 2}\n'
+        with patch("sys.stdin", io.StringIO(raw)), patch("sys.stdout", io.StringIO()) as out:
+            with self.assertRaises(SystemExit) as status:
+                main([])
+            self.assertEqual(status.exception.code, 2)
+            self.assertEqual(out.getvalue(), "")
 
     def test_invalid_or_mixed_records_rejected(self):
         for bad in (dict(obs(0, 0), source=" "), dict(obs(0, 0), seq=-1),

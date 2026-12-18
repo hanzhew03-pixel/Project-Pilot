@@ -16,8 +16,9 @@
 
 ## 阶段报告
 
-### 033–067 · 观测、模拟与校准
+### 033–068 · 观测、模拟与校准
 
+- [068 · 20 Hz 来源离线核查与判读原型](../reports/068_20hz_source_review.md) · [审核修正](../communication/REVIEW.md)
 - [067 · 实测六窗约 9.16 Hz，退出异常](../reports/067_stationary_result.md)
 - [066 · 控制台入局与开场等待](../reports/066_stationary_series.md)
 - [065 · 连接前判据与正常退出障碍](../reports/065_preflight_review.md) · [连续静止短测](../tasks/004_cadence_series.md)
