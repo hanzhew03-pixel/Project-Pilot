@@ -1,5 +1,7 @@
 # docs/ — 项目文档索引
 
+[项目入口](../README.md) · [物理参数与证据](PHYSICS.md) · [代码与依赖](../tools/README.md) · [历史分卷](../history/README.md)
+
 本目录用于长期维护的说明文档、数据格式、接口约定和实验规范。阶段性的调查报告放在 `reports/`。
 
 ## 根文档
@@ -13,6 +15,35 @@
 - [`../TASKS.md`](../TASKS.md)：任务清单。
 
 ## 阶段报告
+
+### 033–056 · 观测、模拟与校准
+
+- [056 · 单跳候选参数离线对照（R-004-79 指令 94）](../reports/056_jump_compare.md)
+- [055 · 用户授权的低频修订实机重测（8 次原地单跳，约 8.6 Hz）](../reports/055_low_rate_jump_batch.md)
+- [054 · 天使城连续原地单跳单次短批（R-004-78 指令 93 / D-045）失败记录](../reports/054_jump_batch.md)
+- [053 · 旧单跳离线诊断（R-004-78 指令 92）](../reports/053_jump_audit.md)
+- [052 · 物理初筛核对与报告 030 §6 四次短测统计来源审计（R-004-77 指令 91）](../reports/052_physics_screen_and_short_test_audit.md)
+- [051 · 基础复现独立收尾（R-004-76，checkpoint 2）](../reports/051_baseline_close.md)
+- [050 · 低棚可站立复核与屋顶跑酷参数敏感性复测（R-004-76 指令 90）](../reports/050_parkour_canopy_and_sensitivity.md)
+- [049 · 屋顶跑酷 Windows 复测与独立合成边界检查（R-004-75 指令 89）](../reports/049_parkour_windows_replay_and_boundaries.md)
+- [048 · 触地高差复跑与真实实测证据核对（R-004-74 指令 88）](../reports/048_real_evidence_and_contact_rerun.md)
+- [047 · 步末触地修正后 Windows 复跑与不同高度解析接触验证（R-004-73 指令 87）](../reports/047_contact_heights_and_windows_rerun.md)
+- [046 · 无渲染街区 Windows 复跑与 hops 初态/相位对照（R-004-72 指令 86）](../reports/046_urban_hop_windows_and_offsets.md)
+- [045 · 滑铲跳信号证据核对、整链合成测试与停止补帧修正（R-004-71 指令 84）](../reports/045_slide_jump_evidence_and_stop_fix.md)
+- [044 · 动作观测 v2 批次新鲜度、回调边界与离线合成复核（R-004-70 指令 83）](../reports/044_motion_v2_freshness_and_boundaries.md)
+- [043 · 动作观测 v2 服务端只读采集草稿与离线提取合成验证（R-004-69 指令 82）](../reports/043_motion_v2_draft_and_extract.md)
+- [042 · 同起点连续腾空误差对照（R-004-68 指令 81）](../reports/042_flight_compare.md)
+- [041 · 无渲染试验场 Windows 复核与地图/运动参数元数据核对（R-004-67 指令 80）](../reports/041_headless_sim_windows_and_asset_params.md)
+- [040 · P2-SIM-01 无渲染运动试验场](../reports/040_headless_sim.md)
+- [039 · 速度分层误报定位与后续数据需求（R-004-66 指令 79）](../reports/039_speed_trend_by_speed.md)
+- [038 · 类别权重对照与速度趋势诊断（R-004-65 指令 78）](../reports/038_speed_trend_balanced.md)
+- [037 · 离线 300 ms 速度趋势三分类跨场次对照（R-004-64 指令 77）](../reports/037_speed_trend.md)
+- [036 · 水平速度保持与恢复离线评估（R-004-63 指令 76）](../reports/036_speed_retention.md)
+- [035 · 离线速度预测跨场次评估与 B 短训练（R-004-62 指令 75）](../reports/035_speed_cross_session.md)
+- [034 · 方案 A 控制台连接、探测模组输入验证与当前进度（2026-12-17）](../reports/034_planA_probe_progress.md)
+- [033 · 天使城私人比赛界面操作流程与鼠标宏（2026-12-16）](../reports/033_live_ui_private_match_and_macro.md)
+
+### 001–032 · 环境与早期验证
 
 - [`../reports/001_environment.md`](../reports/001_environment.md)：本机环境调查。
 - [`../reports/001_northstar_research.md`](../reports/001_northstar_research.md)：Northstar 官方资料与源码调研。

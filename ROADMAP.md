@@ -238,4 +238,4 @@ D-028 计划在同一局天使城中同时运行 2–3 名铁驭。优先核实 
 
 ## 当前下一步
 
-Phase 1 已通过 Codex Go（`9d43262`）；用户随后批准 Phase 2（远程 `cbc415b`）。任务 004 见 `tasks/004_observation.md` 与 `reports/004_observation.md`：离线工具与方案已完成；目录及防火墙支线因固定记录目录缺失按 R-004-40 保留阻塞，等待用户明确授权创建专用目录并限制权限。其他已授权 Phase 2 离线工作按 D-018（连续实施、Codex 异步审查）继续推进，详见 `HANDOFF.md` 与 `reports/005_handoff.md`。
+Phase 1 已通过。Phase 2 优先验证天使城的[运动物理](docs/PHYSICS.md)，按 D-044 分项验收。当前任务和暂停范围见 [TASKS](TASKS.md) 与 [HANDOFF](HANDOFF.md)。

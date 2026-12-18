@@ -1,0 +1,33 @@
+"""Run named offline suites from the repository root. No install or live input."""
+import argparse
+import sys
+import unittest
+
+GROUPS = {
+    "motion": """boost_screen contact_heights flight_compare jump_audit jump_batch
+        jump_compare physics_confidence physics_screen pilot_sim urban_arena
+        urban_boundaries urban_hop_robustness""",
+    "courses": """long_course parkour parkour_bc parkour_boundaries ravine
+        route_course speed_bonus""",
+    "observations": """motion motion_slide_jump motion_v2_draft motion_v2_extract
+        motion_v2_slide_jump_chain record_motion live_input_adapter movement_probe
+        observations observation_quality""",
+    "maintenance": "mailbox maintenance",
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("group", nargs="?", default="core", choices=["core", *GROUPS])
+    parser.add_argument("-v", "--verbose", action="store_true")
+    args = parser.parse_args()
+    groups = list(GROUPS) if args.group == "core" else [args.group]
+    names = ["tests.test_" + name for g in groups for name in GROUPS[g].split()]
+    suite = unittest.defaultTestLoader.loadTestsFromNames(names)
+    print(f"{args.group}: {len(names)} modules, Python {sys.version.split()[0]}", flush=True)
+    result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1, buffer=True).run(suite)
+    return int(not result.wasSuccessful() or result.testsRun == len(result.skipped))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,12 @@
+# 工具目录
+
+从仓库根目录运行 `python -B -m tools.regression`。Python 3.11+，信箱测试使用 Git 临时仓库。保留现有模块名和 Windows 启动路径。新增测试时把模块名加入 [回归分组](regression.py)，避免自动执行未审核的本机操作。
+
+| 回归组 | 模块与依赖方向 |
+|---|---|
+| motion | [pilot_sim](pilot_sim.py) 提供时间步、碰撞和自由飞行。[urban_arena](urban_arena.py) 依赖它与 [route_course](route_course.py)。[单跳对照](jump_compare.py)、[加速诊断](boost_screen.py)、[置信下限](physics_confidence.py) 独立输出诊断 |
+| courses | [parkour](parkour.py) 封装 Arena。[ravine](ravine.py) 扩展速度判定，[long_course](long_course.py) 复用它。模型入口为 [BC1](parkour_bc.py)、[BC2](parkour_bc2.py)、[BC3](ravine_bc.py)，依赖 NumPy |
+| observations | [v1](check_observations.py)、[v2](check_motion.py) 校验后由 [record_motion](record_motion.py) 生成派生量。[jump_batch](jump_batch.py) 只适用原高频计划。[扩展探针](stage_extra_probe.py) 仅用于暂存 |
+| maintenance | [信箱](mailbox.py) 测试只使用临时仓库。[维护测试](../tests/test_maintenance.py) 校验归档、入口链接、分组与信箱序号 |
+
+训练脚本、真实游戏启动与输入、平台专属集成、防火墙和系统工具不由回归入口启动。通过离线测试只证明已测代码行为。权限见 [协作规范](../AGENTS.md)。

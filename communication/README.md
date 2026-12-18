@@ -50,3 +50,7 @@ python tools/mailbox.py wait R-003-01
 ## 已批准的交接
 
 R-003-02 收尾标为 done 且 received 为 4 后，Codex 检查 tasks/004_observation.md 和最新用户授权。若无新阻塞或指令变更，按主动派发规则发出 P2-004-01（序号 5），仅执行第一轮只读核对。已派发则跳过。
+
+## 分卷与低开销交接
+
+当前 [回执](TO_CODEX.md) 保留最近一轮完整记录，新反馈继续追加。过往回执与审核按 [分卷索引](../history/README.md) 查询。只在需要追溯具体证据时读取历史卷。更新 HANDOFF.md 时保留单一当前摘要，详细数据放在报告中，PROGRESS.md 按日期追加。SESSION_HANDOFF.md 只维护恢复步骤。新卷只在请求结束且远端无并发变更时建立，先核对原文和清单再切换。状态与回执规则不变。
