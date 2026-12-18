@@ -68,3 +68,9 @@
   - 还原：0进程残留；恢复原自有模组 b98a3f53.../7ed14399...、enabledmods c1c4703f...字节一致、旧save 83e24203.../5fe852f2...；备份与新日志仅留本机，报告仅脱敏汇总不含原始日志/批号/路径/配置；系统/应用无新增异常。报告063（kind blocked, issue other, samples 0, independent false, tests 19/19）。按 NOTIFICATIONS 至多提醒一次；完成后停止。
 
 - R-004-86 已收到指令 101，来源 ea0922e33571148266eebcd242de54833ecac0a0，尚未执行。
+
+- R-004-86 checkpoint 1（报告 064，state done，保留两项 holds 与 R-004-61/R-004-78 原阻塞；R-004-85/D-047 保持耗尽不重试）：
+  - 范围：仅离线静态核查仓库自有源码/脱敏报告 + 全新临时目录 4 场景假子进程监督模拟（同解释器、单前台监督进程、time.monotonic、独立合成 READY 文件；全批 5.5s/进程5.657s<60s；无游戏/专服/启动器/模组/输入/网络/系统修改/历史脚本；未读游戏目录/原始日志/凭据/历史采样；未提交路径/原始输出/批号/本机源码）；未跑仓库单测(tests[0,0])，场景样本4，independent=false，issue=none。
+  - 063静态核对：仓库工具中 cadence_probe 仅暂存/校验不启动、stage_jump_probe 仅渲染、pp_auto_angel_city 为冻结鼠标宏未用；无063临时启动/轮询脚本提交源码。报告063只称40s轮询新日志文件0字节/未见就绪标记，未写具体标记（REVIEW确认），具体标记/判定条件未知（仅能归类等待新日志内容/可读性，非独立就绪）；启动/轮询是否同一宿主调用从仓库/报告未知（执行者记忆：同一临时PowerShell内Start-Process+轮询日志，后续检查为另一次调用，无提交脚本可审计）；报告明写未取得退出码、无保留句柄/结束时刻证据，Shell回收说仅推测，退出原因/码未知；draft行14-16/39-56/79 Init仅注册重生回调、START在重生后、READY在稳定门控后，未连接无PP_CAD1，START/READY不能作连接前就绪信号，PP_Live_Init仅模组脚本执行证据。
+  - 模拟4场景结果全部符合预期、首个异常无：缓冲日志退出0（未检测就绪、超时否、存活日志0/退出后41字节、exit0、order spawn→no_ready_before_exit→exit_code_captured→log_visible_after_exit、已回收0残留、不误判就绪判失败）；初始化后提前退出7（0/22字节、exit7、提前退出）；无就绪超时2.0s（超时是、0/0、terminate后exit1、spawn→timeout→cleaned_exit→exit_code_captured、回收0残留、不误判）；正常独立就绪（就绪早于退出、无超时、0/36字节、exit0、spawn→independent_ready_signal→process_exit→exit_code_captured→log_visible_after_exit、回收0残留、completed）。均为同解释器假子进程合成，不外推Northstar。
+  - 未来方案（仅设计未实施）：同一前台监督进程直接持有子进程句柄至退出，独立monotonic期限（启动/55s/60s），同时等句柄退出与独立就绪，不以日志/PID当就绪；提前退出取退出码并失败不重试，超时仅清理自有子进程、wait回收、核对0残留与恢复。证据分级：句柄存活/退出码仅证进程生命周期；Init原子记录（若未来授权新增并验证可见性）仅证初始化脚本执行；OS只读UDP端点查询仅证本机绑定；延迟日志(loading/PostEntityInit/PP_Live_Init)非实时，PP_CAD1 START/READY依赖出生不能连接前用；现有静态证据缺连接前证明专服已初始化、仍存活且可接受本机回环连接的独立信号，故连接前就绪无可证方案、保持阻塞，未来重测需另授权审查，不将模拟成功外推Northstar。报告064；按NOTIFICATIONS至多提醒一次，完成后停止。
