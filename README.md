@@ -21,7 +21,7 @@
 python -B -m tools.regression
 ```
 
-可在命令末尾加 `motion`、`courses`、`observations` 或 `maintenance` 单独检查，`-v` 列出每项。默认只运行已选的离线测试，无需安装、启动游戏、加载真实数据或训练。NumPy 缺失时部分模型测试跳过，以输出为准。Windows 专用和防火墙测试不在此范围。
+可在命令末尾加 `motion`、`courses`、`observations` 或 `maintenance` 单独检查，`-v` 列出每项。默认只运行已选的离线测试，无需安装、启动游戏、加载真实数据或训练。NumPy 缺失时部分模型测试跳过，以输出为准。部分 Windows 专项需在本机单独运行。
 
 不要提交原始记录、权重、私有路径或凭据。运行目录及权限边界见 [AGENTS.md](AGENTS.md)。
 
