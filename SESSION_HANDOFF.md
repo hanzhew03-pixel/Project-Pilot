@@ -6,6 +6,8 @@
 2. 按 [信箱协议](communication/README.md) 对照 [指令](communication/TO_DEEPSEEK.md)、[回执](communication/TO_CODEX.md) 和 [已审位置](communication/REVIEW.md)。比较到 main，覆盖合并与独立提交。优先处理阻塞和未领指令，勿重复执行。
 3. 只读本批涉及的报告和源码。历史依据按需查 [归档索引](history/README.md)。旧版授权和已结束实验均不自动恢复。
 
+实机对局启动、进入私人比赛与退出一律用控制台，禁止其他进出方式或回退。见 D-049。
+
 当前工作见 [任务清单](TASKS.md)。GitHub 信箱不会唤醒已关闭的本地会话。
 
 协作 v2 已启用。可用 [Actions 摘要](docs/COLLABORATION.md) 快速定位异常，须核对提交号。新报告从 057 起附结构化数据块。
