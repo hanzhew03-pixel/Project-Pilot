@@ -10,7 +10,9 @@ required on every record:
   null or an ignored integer for other origins.
 
 Only accepted records tagged server_snapshot with a monotonic independent
-source_update marker count toward server_source_updates. The marker must be
+source_update marker count toward server_source_updates (including the first
+snapshot). server_marker_advances excludes that baseline and counts observed
+increases, not the size of jumps or a server-clock rate. The marker must be
 supplied independently of local seq and local time. Local read counts are not
 server state updates; payload equality is never used to infer freshness.
 Predicted, interpolated and unknown-origin records are never counted as new
@@ -55,7 +57,7 @@ def _extra(record):
 
 
 def summarize_freshness(records):
-    """Compare local read cadence with validated independent source updates."""
+    """Compare local read cadence with caller-declared source markers."""
     rows = list(records)
     local = summarize(rows)
     seen = {}
@@ -82,6 +84,14 @@ def summarize_freshness(records):
                 raise ValueError("conflicting observation for sequence")
             continue
         seen[seq] = full
+        # Marker identity is a property of the entire input segment. Validate
+        # even out-of-order reads, but never use them to advance the counters.
+        if origin == "server_snapshot":
+            payload = state[1:]
+            previous = source_states.get(marker)
+            if previous is not None and previous != payload:
+                raise ValueError("conflicting state for source update")
+            source_states[marker] = payload
         if last_seq is not None and seq <= last_seq:
             continue
         if last_time is not None and state[0] < last_time:
@@ -90,11 +100,6 @@ def summarize_freshness(records):
         last_time = state[0]
         if origin == "server_snapshot":
             counts["server_snapshot_reads"] += 1
-            payload = state[1:]
-            previous = source_states.get(marker)
-            if previous is not None and previous != payload:
-                raise ValueError("conflicting state for source update")
-            source_states[marker] = payload
             if last_update is None or marker > last_update:
                 counts["server_source_updates"] += 1
                 last_update = marker
@@ -134,6 +139,7 @@ def summarize_freshness(records):
         "local_max_ms": local["max_ms"],
         "server_snapshot_reads": counts["server_snapshot_reads"],
         "server_source_updates": updates,
+        "server_marker_advances": max(0, updates - 1),
         "server_update_holds": counts["server_update_holds"],
         "source_update_rollbacks": counts["source_update_rollbacks"],
         "predicted_reads": counts["predicted_reads"],

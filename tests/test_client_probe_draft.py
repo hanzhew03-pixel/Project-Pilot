@@ -33,6 +33,7 @@ def compact(text):
 
 def validate_manifest(meta):
     assert isinstance(meta, dict)
+    assert set(meta) == {"Name", "Description", "Version", "LoadPriority", "Scripts"}
     assert meta.get("Name") == "ProjectPilot.ClientObservation.Draft"
     assert meta.get("Version") == "0.1.0"
     assert "ConCommands" not in meta and "ConVars" not in meta
@@ -40,6 +41,7 @@ def validate_manifest(meta):
     scripts = meta.get("Scripts")
     assert isinstance(scripts, list) and len(scripts) == 1
     script = scripts[0]
+    assert set(script) == {"Path", "RunOn", "ClientCallback"}
     assert script.get("Path") == "pp_client_probe.gnut"
     assert script.get("RunOn") == "CLIENT && MP && !LOBBY"
     callback = script.get("ClientCallback")
@@ -62,6 +64,15 @@ def validate_script(text):
         assert call in text, call
     methods = set(re.findall(r"\b[A-Za-z_][A-Za-z0-9_]*\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(", text))
     assert methods <= ALLOWED_METHODS, methods - ALLOWED_METHODS
+    # Static regression guard for direct calls only, not a Squirrel parser.
+    code = re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/', " ", text, flags=re.S)
+    direct = set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", code))
+    allowed = ALLOWED_METHODS | {
+        "if", "while", "IsValid", "IsAlive", "WaitFrame", "GetLocalClientPlayer",
+        "Time", "printt", "format", "PP_ClientProbe_Init", "PP_ClientProbe_Destroy",
+        "PP_ClientProbe_Run", "PP_ClientProbe_Emit",
+    }
+    assert direct <= allowed, direct - allowed
     assert text.count("printt(") == 1
     assert text.count("format(") == 1
     assert text.count("thread ") == 1
@@ -163,6 +174,17 @@ class ClientProbeDraftTests(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 validate_script(variant)
         self.assertEqual(self.load()[1], text)
+
+    def test_unlisted_callbacks_and_global_calls_are_rejected(self):
+        meta, text = self.load()
+        callback = {"After": "Unknown"}
+        bad_script = dict(meta["Scripts"][0], UICallback=callback)
+        for changed in (dict(meta, UICallback=callback), dict(meta, Scripts=[bad_script])):
+            with self.assertRaises(AssertionError):
+                validate_manifest(changed)
+        for extra in ("UnknownFunction()", "UnknownFunction  (  )"):
+            with self.assertRaises(AssertionError):
+                validate_script(text.replace("WaitFrame()", extra + "\n        WaitFrame()"))
 
     def test_summary_format_is_raw_and_parseable(self):
         _, text = self.load()

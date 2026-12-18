@@ -1,6 +1,6 @@
 # Project Pilot 交接
 
-更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。已审至 [068](reports/068_20hz_source_review.md)，判读工具已修正，实机约 20 Hz 未验证。R-004-90 指令 107 已完成离线客户端状态更新证据核查、合成对照与只读探针草案 [069](reports/069_client_update_evidence.md)，未部署、无实机，等待审核。按 D-050 暂缓 067 退出排查。
+更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。已审至 [069](reports/069_client_update_evidence.md)。客户端草案仅支持调用节拍诊断，20 Hz 实机有效观测未验证。R-004-91 指令 108 仅离线完善连续采样和汇总校验。按 D-050 暂缓 067 退出排查。
 
 ## 目前能确认的结果
 

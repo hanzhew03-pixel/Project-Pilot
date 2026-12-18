@@ -147,6 +147,24 @@ class ObservationFreshnessTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 summarize_freshness([bad])
 
+    def test_conflicts_are_rejected_before_discarding_local_rollbacks(self):
+        baseline = [obs(0, 0, update=5), obs(2, 100, update=6)]
+        for stale in (obs(1, 50, update=5, pos=[1, 0, 0]),
+                      obs(3, 50, update=6, grounded=False)):
+            with self.subTest(seq=stale["seq"]), self.assertRaises(ValueError):
+                summarize_freshness(baseline + [stale])
+        # A rejected local read must not advance the accepted marker.
+        result = summarize_freshness(baseline + [obs(1, 50, update=99), obs(3, 150, update=7)])
+        self.assertEqual((result["local_rollbacks"], result["server_source_updates"]), (1, 3))
+
+    def test_marker_advances_exclude_initial_record_and_do_not_fill_gaps(self):
+        for markers, advances in [([], 0), ([5], 0), ([5, 5, 5], 0), ([5, 20, 5, 21], 2),
+                                  ([i // 2 for i in range(21)], 10), (list(range(21)), 20)]:
+            with self.subTest(markers=markers):
+                result = summarize_freshness([obs(i, i * 50, update=x) for i, x in enumerate(markers)])
+                self.assertEqual(result["server_marker_advances"], advances)
+                self.assertEqual(result["server_source_updates"], advances + int(bool(markers)))
+
     def test_older_source_marker_is_counted_as_rollback_not_new_update(self):
         rows = [
             obs(0, 0, update=5, pos=[0.0, 0.0, 0.0]),

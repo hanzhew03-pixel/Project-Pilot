@@ -72,3 +72,10 @@
 - 【已复现并修正】原版只看 source 和 seq。两个 session 各一条相差 50 ms 的记录能拼出 20 Hz。同序号从 50 ms 变成 950 ms 的冲突被当作重读，仍可报告 20 Hz。工具现在核对随记录提供的 session、run_id 和 map，拒绝混段、同序号时间或核心状态冲突、重复 JSON 键及无法表示的数值，隐藏自定义来源名。调用方仍须保证单段和正确归属。修正后 python -B -m unittest tests.test_observation_rate tests.test_maintenance 18/18，直接脚本和模块入口合计 6/6，python -B -m tools.regression 293/293。
 - 【证据边界】frequency_hz 只描述输入时间戳的节拍。采集器对同一缓存反复生成新序号和本地时间也能得到 20 Hz。静止时相同位置不能反证状态陈旧。067 仅含聚合计数，不能倒填成逐条输入。历史脚本约 9.16 Hz，独立于其循环的 20 Hz 状态来源仍未知。
 - 【源码核查，2026-12-18】[Northstar v1.31.16 客户端脚本](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.Client/mod/scripts/vscripts/client/cl_player.gnut) 第 386–387 行读取本地玩家，966–969 行读取受击实体速度和位置，1818–1826 行为界面效果使用 Time 和 WaitFrame。上下文不同，不能据此证明普通铁驭客户端能读齐字段、频率或服务器权威性。107 先补这条证据链。
+
+已审至 58d11e00044ec2c8d0d550775f2bf0007701d126，含 f565c6e、3c525b5、cb57702、报告 069。通过第 107 条离线核查。未批准部署。Actions 50272277098 运行 305 项，跳过 1 项。Linux 原始专项 30/30，核心 305/305。
+
+- 【复测】合成 1 秒内每 50 ms 读取一次，含起点共 21 次。底层每 100 ms、50 ms 刷新分别见 11、21 个快照，扣除起点后各有 10、20 次标记前进。标记由调用方提供，工具无法鉴定其来源。缺少独立标记时仍不得声称服务器每秒更新 20 次。
+- 【修正】原版先丢弃序号或时间倒退的记录，同一源标记对应不同状态的冲突会漏报。现先检查全段同标记一致性，再按本地顺序计数。保留含首条的 server_source_updates，新增排除起点的 server_marker_advances，不补齐跳号。静态测试曾放过额外 UI 回调和未知全局调用，现收紧清单字段与直接调用检查。静态检查不能替代编译或实测。Linux 专项 33/33，核心 308/308。
+- 【源码核查，2026-12-18】通过 GitHub 核对 [Northstar v1.31.16](https://github.com/R2Northstar/Northstar/tree/v1.31.16/mods/Northstar.Client/mod/scripts/vscripts) 中报告 §2 的四个脚本，上游字节哈希前缀与报告相符。cl_titan_cockpit.nut 1149、1193、1198、1221 行是弹射后铁驭上下文。cl_damage_indicator.gnut 920–922 行读取视角玩家位置。未直接核验 Windows 文件，未证明普通步行期的调用频率或数值来源。
+- 【部署前缺口】草案的 201 次累计可早于开场结束，可跨玩家失效继续计数，跳过次数无界，时钟回退仍可标 complete。汇总无本轮标记。客户端目前只能诊断调用与字段可用性，不能将 summary 反推成逐条源状态。108 仅离线补齐上述边界，067 退出异常继续低优先级。
