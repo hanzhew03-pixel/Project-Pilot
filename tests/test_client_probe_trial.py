@@ -452,6 +452,38 @@ class ClientProbeTrialTests(unittest.TestCase):
             self.assertEqual(target_script.read_bytes(), snapshot)
             self.assertTrue((fx.staging / "mod.json").exists())
 
+    def test_fixture_rejects_real_windows_junction(self):
+        if os.name != "nt":
+            self.skipTest("Windows junction unavailable")
+        try:
+            import _winapi
+        except ImportError:
+            self.skipTest("Windows junction API unavailable")
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "fixture"
+            root.mkdir()
+            outside = base / "outside"
+            outside.mkdir()
+            (outside / "keep.txt").write_text("keep", encoding="utf-8")
+            junction = root / "simulated_game"
+            try:
+                _winapi.CreateJunction(str(outside), str(junction))
+            except (AttributeError, OSError):
+                self.skipTest("Windows junction creation unavailable")
+            try:
+                fx = trial.FixtureRehearsal(root, ROUND)
+                with self.assertRaisesRegex(trial.TrialError, "link or reparse"):
+                    fx.prepare()
+                self.assertEqual((outside / "keep.txt").read_text(encoding="utf-8"), "keep")
+                self.assertEqual(list(outside.iterdir()), [outside / "keep.txt"])
+                self.assertFalse((root / "staging").exists())
+            finally:
+                try:
+                    os.rmdir(junction)
+                except OSError:
+                    pass
+
     def test_fixture_reparse_detection_uses_windows_attribute(self):
         fake_stat = type("S", (), {"st_file_attributes": 0x400})()
         with patch.object(trial.os, "lstat", return_value=fake_stat), \
