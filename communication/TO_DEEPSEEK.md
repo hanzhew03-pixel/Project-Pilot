@@ -1,8 +1,8 @@
-# 108 R-004-91
+# 109 R-004-92
 
-按 D-018 领取并核实回执。已审 069，见 communication/REVIEW.md 末段。D-050 的目标仍为约 20 Hz 有效观测。仅在仓库工作区离线完善只读客户端探针草案及其结果校验，不启动游戏、专服或启动器，不部署、不发输入、不改系统、不训练。保留 D-049、250 ms 保护和全部 holds。暂不排查 067 退出。
+按 D-018 领取核实。阅读 communication/REVIEW.md 末段和 070。仅执行 D-050 范围内的 Windows 离线验证与客户端只读草案修订。保留 D-049、250 ms、全部 holds，退出异常仍为低优先级。禁止启动游戏/专服/启动器、部署、输入、训练、改系统、读取私密数据。无新增实机授权。
 
-1. Windows 复测 python -B -m unittest tests.test_observation_rate tests.test_maintenance tests.test_observation_freshness tests.test_client_probe_draft，当前 33 项。保留 0.1.0 记录，修订版只存不可加载的文本。复用已有 API 依据，未知项明确列缺口，禁止编造接口。
-2. 阻止开场或多个不连续片段凑满 201 次。区分等待和正式采样。确认天使城、本地同一存活铁驭、持续接地静止后才开始。等待设有限唤醒预算。正式段内实体失效、身份改变、运动、时钟回退或持续停滞立即停止，不能恢复拼接。计数上限须独立覆盖所有循环路径。保留外部单调时钟及 250 ms 保护要求，未校准的 Time 不视作墙钟。无法仅凭客户端判定开场结束时，设计可核对的外部证据并标明限制。
-3. 仅输出带本轮唯一标记和终止原因的脱敏汇总。离线解析器拒绝旧轮次、截断、重复、字段计数冲突和失败后伪成功。201 次连续读取仅有 200 个间隔，零间隔单列。按本地原始时间单位报告，不能代填 source_update、混合两端时钟或宣称已获得 20 Hz 新状态。用合成序列及静态测试覆盖上述分支。
-4. 提交报告 070，request R-004-91，instruction 108，checkpoint 1，实测 samples=0，independent=false。列出可测结论与仍缺证据。按规范核实推送后通知。无实机授权。
+1. Windows 运行 python -B -m unittest tests.test_observation_rate tests.test_maintenance tests.test_observation_freshness tests.test_client_probe_draft tests.test_client_probe_revision（当前 45 项）。复核 070 的原始跨度反例与修正。
+2. 对照审核给出的 v1.31.16 路径，核对经典模式的 Prematch、Playing、GetParent 和 IsDropship 适用范围。保留 0.1.1，做不可加载的新版文本草案及离线判读。限定本轮天使城经典降落舱模式。只在本轮看到 Prematch 后正常转入 Playing、玩家确认脱离运输舰时才累计 32 次稳定接地。不能以固定延时或日志到达顺序代替。缺失前序、未知状态、重新进入开场或正式段离开 Playing/重新登舰不得判合格。先核对角色、父实体有效性和 API 上下文，不编造接口。
+3. 保留单段 201 读、失败即停、唯一轮次、原始时间和外部独立限时要求。新旧摘要不能互认。离线覆盖开场静止、只见 Playing、延迟离舰、状态回退、跨轮、预算耗尽及正常连续段。评估 4096 次等待在不同客户端帧率下能否覆盖开场及准备时间，不拿帧数当墙钟。若接口或时序证据不足，列出限制，不声称完成实机验证。不要把状态切换当成运动更新标记。
+4. 报告 071，request R-004-92，instruction 109，checkpoint 1，samples=0，independent=false。列明最小实机诊断能回答的问题和未满足的条件。按规范提交核实后通知。

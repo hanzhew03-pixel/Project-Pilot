@@ -94,6 +94,32 @@ def _decode(raw):
     return text[:-1]
 
 
+def _check_span(fields, positive, zero):
+    # Work in printed millionths of a raw unit, not wall-clock microseconds.
+    first, last, low, high = (int(fields[k].replace(".", "")) for k in FLOAT_FIELDS)
+    span = last - first
+    if span < 0 or high < low or (zero and low):
+        raise ValueError("inconsistent raw time bounds")
+    if not positive:
+        if span or high:
+            raise ValueError("time advanced without positive intervals")
+        return
+    if not span or not high:
+        raise ValueError("positive intervals without measurable time")
+    if positive == 1 and not zero and low != high:
+        raise ValueError("different extrema for a single interval")
+
+    # The maximum was attained. With no zero intervals the minimum must
+    # also occur among the positives, otherwise it came from a zero.
+    lower = high + (positive - 1) * low
+    upper = positive * high if zero else low + (positive - 1) * high
+    # Each printed endpoint or interval may round by half a last place.
+    # Allow for single-precision subtraction inside the script as well.
+    tolerance = (positive + 2) / 2 + span * 2**-23
+    if not lower - tolerance <= span <= upper + tolerance:
+        raise ValueError("raw span incompatible with interval extrema")
+
+
 def parse_summary(raw, expected_round):
     """Validate one extracted summary line and return desensitized fields."""
     if not isinstance(expected_round, str) or not ROUND_RE.fullmatch(expected_round):
@@ -156,10 +182,21 @@ def parse_summary(raw, expected_round):
             raise ValueError("inconsistent formal budget")
     elif formal_wakes > FORMAL_WAKES_MAX:
         raise ValueError("formal wake bound exceeded")
-    if wait_resets > wait_wakes or wait_stable > STABLE_READS or wait_stable > wait_wakes:
+    # A waiting failure consumes its final wake before evaluating the player.
+    checked = wait_wakes - int(reason in WAIT_FAILURE_REASONS)
+    if wait_stable > STABLE_READS or wait_resets + wait_stable > checked:
         raise ValueError("inconsistent wait counts")
+    if reason in WAIT_FAILURE_REASONS and wait_stable == STABLE_READS:
+        raise ValueError("waiting failure after entering formal phase")
     if formal_reads > TARGET_READS or formal_wakes < formal_reads:
         raise ValueError("inconsistent formal counts")
+    # Context failures and rollback stop before accepting the last wake.
+    # The stall check runs after accepting it. The budget is a separate
+    # defensive abort, never evidence of a complete segment.
+    if reason != "formal_budget":
+        rejected_wake = reason in FORMAL_REASONS and reason != "clock_stalled"
+        if formal_wakes != formal_reads + int(rejected_wake):
+            raise ValueError("wake count inconsistent with stop reason")
     if formal_reads == 0:
         if intervals or positive or zero or zero_max:
             raise ValueError("intervals without formal reads")
@@ -179,8 +216,12 @@ def parse_summary(raw, expected_round):
     if reason == "clock_stalled":
         if zero_max != STALL_ZERO_LIMIT or zero < STALL_ZERO_LIMIT or formal_reads < STALL_ZERO_LIMIT + 1:
             raise ValueError("inconsistent stall stop")
+        if zero > STALL_ZERO_LIMIT + positive * (STALL_ZERO_LIMIT - 1):
+            raise ValueError("stall should have stopped earlier")
     elif zero_max >= STALL_ZERO_LIMIT:
         raise ValueError("sustained stall not stopped")
+    elif zero > (positive + 1) * zero_max:
+        raise ValueError("impossible distribution of zero intervals")
     if reason == "complete":
         if (wait_stable != STABLE_READS or formal_wakes != TARGET_READS
                 or formal_reads != TARGET_READS or intervals != TARGET_READS - 1):
@@ -206,12 +247,7 @@ def parse_summary(raw, expected_round):
         if floats["dt_min"] != 0.0 or floats["dt_max"] != 0.0:
             raise ValueError("interval stats without intervals")
     else:
-        if floats["time_last"] < floats["time_first"]:
-            raise ValueError("raw time went backwards")
-        if floats["dt_max"] < floats["dt_min"]:
-            raise ValueError("raw interval bounds inverted")
-        if zero > 0 and floats["dt_min"] != 0.0:
-            raise ValueError("zero interval missing from minimum")
+        _check_span(fields, positive, zero)
 
     result = {
         "source": "client",

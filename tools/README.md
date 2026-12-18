@@ -26,3 +26,5 @@ D-049 规定实机只用控制台。旧启动入口仅保留停用提示，维�
 运行 `python -B -m tools.observation_freshness [JSONL]`，省略路径时读标准输入。每条记录另带 `state_origin`（server_snapshot、local_prediction、interpolation、unknown）和 `source_update`（server_snapshot 必须为独立的非负整数源标记，其他来源可空或整数但不计入）。`server_source_updates` 含首个有效快照，`server_marker_advances` 仅统计后续超过此前最大标记的次数，不补跳号、不推断服务器频率；本地重编号、重复读取、补帧/插值、预测和未知来源均不增加服务器新状态。相同源标记对应不同状态、同序号冲突、混合来源/会话均拒绝。`state_origin` 与 `source_update` 是离线调用方声明，不是已验证的游戏接口。
 
 运行 `python -B -m tools.client_probe_summary --check <32位本轮标记>`，从标准输入读取一条客户端 `PP_CLIENT_PROBE_V2` 脱敏汇总（需完整换行）。仅接受本轮标记、单行且字段集合完整；拒绝旧轮次、截断、重复、字段计数冲突、非有限数值、未停止的持续零间隔和失败后伪成功。201 次正式读取仅计 200 个间隔，零间隔单列；只输出本地原始 `Time()` 值并命名为 `_raw`，不换算单位、不计算频率、不代填 `source_update` 或合并服务端数据。0.1.1 草案模板中的 `__ROUND__` 只能在未来另行授权后以一次性本轮标记替换，本工具不部署。
+
+客户端摘要的退出码 0 仅说明格式与计数校验通过。失败原因会保留并返回 complete=false。读取结果还需检查 complete。时间跨度必须与正间隔数、实际极值及六位小数精度相容。完整摘要仍不能证明开场结束或服务器刷新率。

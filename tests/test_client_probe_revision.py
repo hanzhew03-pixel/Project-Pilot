@@ -194,7 +194,7 @@ def valid_fields(**overrides):
         positive_intervals=198, zero_intervals=2, pos_reads=201,
         vel_reads=201, grounded_reads=201, time_reads=201,
         grounded_true=201, zero_run_max=1, time_first=1.0,
-        time_last=21.0, dt_min=0.0, dt_max=0.1,
+        time_last=20.8, dt_min=0.0, dt_max=0.1,
     )
     values.update(overrides)
     return values
@@ -358,6 +358,51 @@ class ClientProbeRevisionTests(unittest.TestCase):
         ]
         for line in bad_lines:
             with self.subTest(line=line[:100]), self.assertRaises(ValueError):
+                cps.parse_summary(line, ROUND)
+
+    def test_rejects_unattainable_spans_and_extrema(self):
+        for line in (
+            make_line(time_last=21.0),  # 198 positive intervals of at most 0.1
+            make_line(time_last=1.0),
+            make_line(dt_max=0.0),
+            make_line(dt_max=21.0),
+            make_line(positive_intervals=200, zero_intervals=0, zero_run_max=0,
+                      dt_min=0.1, dt_max=0.11, time_last=21.0),  # max must occur
+            make_line(positive_intervals=200, zero_intervals=0, zero_run_max=0,
+                      dt_min=0.09, dt_max=0.1, time_last=21.0),  # min must occur
+            partial("destroyed", 2, dt_min=0.09, dt_max=0.1),
+            partial("clock_stalled", 9, zero=8, zero_max=8, time_last=1.1),
+            partial("clock_stalled", 9, zero=8, zero_max=8, dt_max=0.1),
+        ):
+            with self.subTest(line=line), self.assertRaises(ValueError):
+                cps.parse_summary(line, ROUND)
+
+    def test_rounding_of_raw_time_and_boundary_runs(self):
+        # At 1/60 raw unit per interval the six-place printout cannot sum exactly.
+        rounded = make_line(positive_intervals=200, zero_intervals=0, zero_run_max=0,
+                            dt_min=1/60, dt_max=1/60, time_last=1+200/60)
+        self.assertTrue(cps.parse_summary(rounded, ROUND)["complete"])
+        # 25 positive intervals allow 26 zero runs of at most seven.
+        bounded = make_line(positive_intervals=25, zero_intervals=175, zero_run_max=7,
+                            time_last=3.5)
+        self.assertTrue(cps.parse_summary(bounded, ROUND)["complete"])
+        stalled = partial("clock_stalled", 17, zero=15, zero_max=8)
+        self.assertFalse(cps.parse_summary(stalled, ROUND)["complete"])
+
+    def test_rejects_impossible_zero_streaks_and_wake_counts(self):
+        for line in (
+            make_line(positive_intervals=24, zero_intervals=176, zero_run_max=7,
+                      time_last=3.4),
+            partial("clock_stalled", 18, zero=16, zero_max=8),
+            make_line(wait_wakes=32, wait_resets=1),
+            partial("wait_budget", 0, wait_wakes=4097, wait_stable=32),
+            partial("map_mismatch", 0, wait_wakes=0, wait_resets=0, wait_stable=0),
+            partial("movement", 0, wakes=0),
+            partial("clock_rollback", 4, wakes=4),
+            partial("destroyed", 5, wakes=7),
+            partial("clock_stalled", 9, wakes=10, zero=8, zero_max=8),
+        ):
+            with self.subTest(line=line), self.assertRaises(ValueError):
                 cps.parse_summary(line, ROUND)
 
     def test_parser_accepts_valid_failures_and_separates_zero_intervals(self):

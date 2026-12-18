@@ -79,3 +79,13 @@
 - 【修正】原版先丢弃序号或时间倒退的记录，同一源标记对应不同状态的冲突会漏报。现先检查全段同标记一致性，再按本地顺序计数。保留含首条的 server_source_updates，新增排除起点的 server_marker_advances，不补齐跳号。静态测试曾放过额外 UI 回调和未知全局调用，现收紧清单字段与直接调用检查。静态检查不能替代编译或实测。Linux 专项 33/33，核心 308/308。
 - 【源码核查，2026-12-18】通过 GitHub 核对 [Northstar v1.31.16](https://github.com/R2Northstar/Northstar/tree/v1.31.16/mods/Northstar.Client/mod/scripts/vscripts) 中报告 §2 的四个脚本，上游字节哈希前缀与报告相符。cl_titan_cockpit.nut 1149、1193、1198、1221 行是弹射后铁驭上下文。cl_damage_indicator.gnut 920–922 行读取视角玩家位置。未直接核验 Windows 文件，未证明普通步行期的调用频率或数值来源。
 - 【部署前缺口】草案的 201 次累计可早于开场结束，可跨玩家失效继续计数，跳过次数无界，时钟回退仍可标 complete。汇总无本轮标记。客户端目前只能诊断调用与字段可用性，不能将 summary 反推成逐条源状态。108 仅离线补齐上述边界，067 退出异常继续低优先级。
+
+已审至 855b25dd08bd917446c79e1834c8350326abe2cb，含 d8fe0a4、1e264ba、e87daba、报告 070。第 108 条的分段和终止逻辑通过离线审查，汇总校验已修正。Actions 50274756898 运行 317 项，跳过 1 项。Linux 原版专项 42/42、核心 317/317。无客户端实测。
+
+- 【复现及修正】原测试默认成功样本有 198 个正间隔、2 个零间隔，最大 0.1，原始跨度却是 21−1=20，超出 19.8。原解析器仍报完成。已修正样本和校验，按实际正间隔数、最小值、最大值、首末时间及六位小数舍入容差约束跨度。补查零间隔能否分布在已知正间隔之间、首次连续八零即停、等待重置与正式终止计数。新增反例在原版触发 18 处测试失败。修正后专项 45/45、核心 320/320，另用随机种子 70 合成 2000 组单精度时钟，每组 201 读、含零间隔，全部正确接受。形式有效的失败摘要仍返回 complete=false，CLI 退出 0 只表示解析成功。
+- 【仍未验证】静止 32 次不足以证明降落舱开场结束。0.1.1 仅有终态单行，不能按两个端的日志到达顺序认定客户端起点。未编译、部署或读取实机数据。当前仍只有 067 服务端约 9.16 Hz 的实测基线。
+
+### 109 设计依据 · Northstar v1.31.16，2026-12-19 核对
+
+- [降落舱脚本](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_classic_mp_dropship_intro.gnut#L138-L145) 按第 34 行的 15.0 等待后调用 ClassicMP_OnIntroFinished。[经典模式](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_classic_mp.nut#L97-L101) 写出 intro finished! 后设置 Playing。[服务端](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_gamestate_mp.nut#L147-L155) 写入 gameState。其他模式也有直接进入 Playing 的路径，不能据此认定所有模式都有 15 秒开场。
+- [客户端](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.Client/mod/scripts/vscripts/client/cl_gamestate.gnut#L345) 读取 GetGameState()，第 85 行注册 gameState 更新回调。[同文件 491–503 行](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.Client/mod/scripts/vscripts/client/cl_gamestate.gnut#L491-L503) 对玩家使用 GetParent() 和 IsDropship 检查。建议在本轮观察 Prematch → Playing 后，持续确认本地玩家不在运输舰内，再要求接地静止。仅为经典模式的源码推断。不能证明客户端同步时延、独立运动快照更新或 20 Hz。
