@@ -16,8 +16,9 @@
 
 ## 阶段报告
 
-### 033–072 · 观测、模拟与校准
+### 033–073 · 观测、模拟与校准
 
+- [073 · 离线演练：60 s 独立限时、模拟收尾与临时夹具还原](../reports/073_trial_supervisor_restore_rehearsal.md)
 - [072 · 联调前检查：修正版 V3、合成日志提取与短测可行性](../reports/072_pre_short_test_check.md)
 - [071 · 客户端开场/离舰状态门控与 V3 汇总校验](../reports/071_client_intro_state_gate.md)
 - [070 · 客户端只读探针边界修订与汇总校验](../reports/070_client_probe_bounds.md)
