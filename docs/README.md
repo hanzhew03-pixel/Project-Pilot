@@ -16,8 +16,10 @@
 
 ## 阶段报告
 
-### 033–065 · 观测、模拟与校准
+### 033–067 · 观测、模拟与校准
 
+- [067 · 实测六窗约 9.16 Hz，退出异常](../reports/067_stationary_result.md)
+- [066 · 控制台入局与开场等待](../reports/066_stationary_series.md)
 - [065 · 连接前判据与正常退出障碍](../reports/065_preflight_review.md) · [连续静止短测](../tasks/004_cadence_series.md)
 - [064 · 进程监督和连接前证据离线核查](../reports/064_supervision_check.md) · [审核](../communication/REVIEW.md)
 - [063 · 单次静止采样未进入测量阶段](../reports/063_stationary_cadence.md) · [阻塞审核](../communication/REVIEW.md)
