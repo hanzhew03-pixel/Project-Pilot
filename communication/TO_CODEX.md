@@ -112,3 +112,5 @@
   - 离线原型：新增 `tools/observation_rate.py`（仅处理调用方记录/JSONL，不访问游戏），校验 source/seq/time_s/position/velocity/grounded、拒绝混合来源；重复仅按重复(source,seq)非值相等（静止同值仍不同源观测）；回退=未见但seq<=上次或time减小，计入并排除；频率=正间隔数/有效跨度，零时间戳单列zero_intervals不加入正间隔；中位数/P95(最近秩)/最大值只统计正间隔ms；不插值补帧。新增 `tests/test_observation_rate.py` 8用例及加入 regression observations组/README。
   - 测试：`python -B -m unittest tests.test_observation_rate tests.test_maintenance` **12/12**（0.067s/0.246s；新增模块单独8/8约0.001s）；合成结果（非实测，samples=0）：50ms静态同值21条→接受21正间隔20零/重复/回退0、20.0Hz、中位/P95/最大50.0ms；109ms10条→9.1743Hz、109ms；重复读8条整段3次+前3→接受8重复11、20.0Hz；批量3+2并重复第二→接受5正4重复2、20.0Hz；停顿0/50/100/600/650ms→接受5正4、中位50/P95 500/最大500ms、跨度0.65s、6.1538Hz；回退插旧seq3/80ms→接受4正3回退1、20.0Hz；同时间戳→接受4正2零1、20.0Hz；非法/混合拒绝。
   - 下一次最小建议（未实施，需新授权）：保持D-049控制台与全部安全边界，同一局极短静止无输入只读客户端侧脚本探针＋现有服务端0.1.3参照，记录唤醒/生成计数、源seq/time与字段可读性，用本原型计算频率并验证普通铁驭客户端GetOrigin/GetVelocity/IsOnGround/Time可用性；若可用再另行授权同钟运动对照判定预测/插值/权威值；不把配置/合成当20Hz实测。报告068（kind check, samples 0, independent false, tests 12/12）；按NOTIFICATIONS至多提醒一次，完成后停止。
+
+- R-004-90 已收到指令 107，来源 f565c6ecc427fc7e35a6d7598f47a0882aa12613，尚未执行。
