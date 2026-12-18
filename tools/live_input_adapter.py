@@ -129,13 +129,27 @@ class LiveInputAdapter:
         with self._lock:
             return frozenset(self._held)
 
+    def _expired_locked(self, now):
+        return self._active and (self._last_feedback is None or
+                                 now - self._last_feedback > self.feedback_timeout)
+
+    def _abort_if_expired_locked(self, now):
+        if not self._expired_locked(now):
+            return False
+        self._abort_locked("feedback_timeout")
+        return True
+
     def note_feedback(self):
         """Record an observation row / stream heartbeat while active."""
         with self._lock:
             if self._aborted or self._stop.is_set():
                 return False
+            # A late heartbeat can acquire the lock before the next watchdog poll.
+            now = self._clock()
+            if self._abort_if_expired_locked(now):
+                return False
             self._active = True
-            self._last_feedback = self._clock()
+            self._last_feedback = now
             return True
 
     def apply(self, seq, state):
@@ -143,7 +157,8 @@ class LiveInputAdapter:
 
         W/D are treated as held absolute targets. A jump target is one press:
         True on a rising edge taps Space down+up once and does not repeat while
-        the target remains True.
+        the target remains True. The first action can arm the watchdog, but
+        actions do not extend an active deadline. Call note_feedback for new rows.
         """
         if not isinstance(seq, int) or seq < 0:
             return False
@@ -164,8 +179,13 @@ class LiveInputAdapter:
             if int(self._foreground() or 0) != self.expected_hwnd:
                 self._abort_locked("focus_lost")
                 return False
-            self._active = True
-            self._last_feedback = self._clock()
+            now = self._clock()
+            if self._abort_if_expired_locked(now):
+                return False
+            # Arm on first use. Only a new observation can extend the deadline.
+            if not self._active:
+                self._active = True
+                self._last_feedback = now
 
             target = set()
             if forward == 1:
@@ -187,6 +207,8 @@ class LiveInputAdapter:
                 event_times.append((vk, False, sent_at))
             for vk in sorted(target - self._held):
                 sent_at = self._clock()
+                if self._abort_if_expired_locked(sent_at):
+                    return False
                 if not self._send(vk, True):
                     self._abort_locked("send_failed")
                     return False
@@ -196,6 +218,8 @@ class LiveInputAdapter:
 
             if jump_tap:
                 sent_at = self._clock()
+                if self._abort_if_expired_locked(sent_at):
+                    return False
                 if not self._send(VK_SPACE, True):
                     self._abort_locked("send_failed")
                     return False
@@ -215,6 +239,9 @@ class LiveInputAdapter:
             elif not jump:
                 self._jump_latched = False
 
+            # Backend calls and jump hold run under the same lock as the monitor.
+            if self._abort_if_expired_locked(self._clock()):
+                return False
             if changes:
                 record = {
                     "seq": seq,
@@ -228,6 +255,7 @@ class LiveInputAdapter:
                 }
                 if self._on_action is not None:
                     self._on_action(record)
+                    return not self._abort_if_expired_locked(self._clock())
             return True
 
     def _release_locked(self):
@@ -250,11 +278,17 @@ class LiveInputAdapter:
         self._release_locked()
 
     def release(self):
-        """Unconditionally release held keys; safe to call repeatedly."""
+        """Release keys even on timeout. Check aborted separately for run status."""
         with self._lock:
-            self._active = False
             self._stop.set()
-            self._release_locked()
+            try:
+                # Closing before the watchdog runs must not hide an expired run.
+                if self._active and self._expired_locked(self._clock()):
+                    self._aborted = True
+                    self._abort_reason = "feedback_timeout"
+            finally:
+                self._active = False
+                self._release_locked()
             return not self._held
 
     def _watchdog_loop(self):
@@ -271,7 +305,5 @@ class LiveInputAdapter:
                 if foreground != self.expected_hwnd:
                     self._abort_locked("focus_lost")
                     return
-                if (self._last_feedback is None
-                        or self._clock() - self._last_feedback > self.feedback_timeout):
-                    self._abort_locked("feedback_timeout")
+                if self._abort_if_expired_locked(self._clock()):
                     return

@@ -156,6 +156,102 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(backend.sent, [(VK_W, True), (VK_W, False)])
         self.assertEqual(len(actions), 1)
 
+    def test_timeout_cannot_be_erased_between_watchdog_polls(self):
+        # Freeze the monitor so the caller wins the lock after the deadline.
+        for caller in ("feedback", "action", "release"):
+            with self.subTest(caller=caller):
+                backend = FakeBackend()
+                now = [0.0]
+                adapter = LiveInputAdapter(
+                    123, send_key=backend.send_key, get_foreground=backend.get_foreground,
+                    clock=lambda: now[0], watchdog=False)
+                self.assertTrue(adapter.note_feedback())
+                self.assertTrue(adapter.apply(0, (1, 0, False)))
+                now[0] = 0.260
+                if caller == "feedback":
+                    self.assertFalse(adapter.note_feedback())
+                elif caller == "action":
+                    self.assertFalse(adapter.apply(1, (1, 1, False)))
+                else:
+                    # A successful release confirms cleanup only.
+                    self.assertTrue(adapter.release())
+                self.assertTrue(adapter.aborted)
+                self.assertEqual(adapter.abort_reason, "feedback_timeout")
+                self.assertFalse(adapter.note_feedback())
+                self.assertFalse(adapter.apply(2, (1, 0, False)))
+                self.assertTrue(adapter.release())
+                self.assertEqual(backend.sent, [(VK_W, True), (VK_W, False)])
+
+    def test_actions_do_not_extend_feedback_deadline(self):
+        backend = FakeBackend()
+        now = [0.0]
+        adapter = LiveInputAdapter(
+            123, send_key=backend.send_key, get_foreground=backend.get_foreground,
+            clock=lambda: now[0], watchdog=False)
+        self.assertTrue(adapter.apply(0, (0, 0, False)))
+        now[0] = 0.250
+        self.assertTrue(adapter.note_feedback())  # exactly 250 ms is allowed
+        now[0] = 0.450
+        self.assertTrue(adapter.apply(1, (0, 0, False)))
+        now[0] = 0.501
+        self.assertFalse(adapter.note_feedback())
+        self.assertEqual(adapter.abort_reason, "feedback_timeout")
+        self.assertEqual(backend.sent, [])
+        adapter.release()
+
+    def test_timeout_during_backend_call_prevents_next_key_down(self):
+        now = [0.0]
+        backend = FakeBackend()
+
+        def slow_send(vk, down):
+            now[0] += 0.3
+            return backend.send_key(vk, down)
+
+        adapter = LiveInputAdapter(
+            123, send_key=slow_send, get_foreground=backend.get_foreground,
+            clock=lambda: now[0], watchdog=False)
+        self.assertTrue(adapter.note_feedback())
+        self.assertFalse(adapter.apply(0, (1, 1, False)))
+        self.assertEqual(adapter.abort_reason, "feedback_timeout")
+        self.assertEqual(len(backend.sent), 2)
+        self.assertTrue(backend.sent[0][1])
+        self.assertEqual(backend.sent[1], (backend.sent[0][0], False))
+        self.assertFalse(adapter.held_keys)
+        adapter.release()
+
+    def test_expired_action_callback_releases_and_blocks_later_feedback(self):
+        backend = FakeBackend()
+        now = [0.0]
+
+        def delayed_record(_):
+            now[0] += 0.260
+
+        adapter = LiveInputAdapter(
+            123, send_key=backend.send_key, get_foreground=backend.get_foreground,
+            clock=lambda: now[0], watchdog=False, on_action=delayed_record)
+        self.assertFalse(adapter.apply(0, (1, 0, False)))
+        self.assertEqual(adapter.abort_reason, "feedback_timeout")
+        self.assertFalse(adapter.note_feedback())
+        self.assertEqual(backend.sent, [(VK_W, True), (VK_W, False)])
+        self.assertTrue(adapter.release())
+
+    def test_timeout_keeps_failed_release_pending(self):
+        backend = FakeBackend()
+        now = [0.0]
+        adapter = LiveInputAdapter(
+            123, send_key=backend.send_key, get_foreground=backend.get_foreground,
+            clock=lambda: now[0], watchdog=False)
+        self.assertTrue(adapter.apply(0, (1, 0, False)))
+        backend.fail.add((VK_W, False))
+        now[0] = 0.360
+        self.assertFalse(adapter.release())
+        self.assertEqual(adapter.held_keys, {VK_W})
+        backend.fail.clear()
+        self.assertTrue(adapter.release())
+        self.assertFalse(adapter.held_keys)
+        self.assertEqual(adapter.abort_reason, "feedback_timeout")
+        self.assertTrue(adapter.aborted)
+
     def test_watchdog_feedback_timeout_independent_of_stream(self):
         backend = FakeBackend()
         adapter = LiveInputAdapter(
