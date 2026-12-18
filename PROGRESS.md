@@ -2,6 +2,18 @@
 
 [截至报告 056 的原始进展](history/2026-12-18/PROGRESS.md) · [全部历史卷](history/README.md)。按日期在末尾追加，详细数据仅在报告保存一份。
 
+## 2026-12-18 · R-004-88 指令 104：连续静止采样阶段对账（报告 066，blocked）
+
+按 D-048 连续授权与用户最新控制台指示（D-049）对账五轮实机尝试；未公共连接/系统改动/训练/角色操作/旧宏/旧运行器，未强杀，保留全部暂停与阻塞。离线：合并 D-049 后 `tests.test_cadence_probe tests.test_cadence_preflight tests.test_cadence_trial` **16/16**（0.067s/0.353s，数字单列）；五轮均 `tools.cadence_trial --stage` 新目录批号（本机），manifest 0.1.2 `e993cc18...`，脚本哈希前缀 `bda1aa33...`/`eb06d721...`/`1dfcba76...`/`e4e167a5...`/`c112a48c...`。无新蓝屏/应用崩溃；系统日志有历史重复 Server 2505 事件，非新崩溃。
+
+- 轮 1（UI）：监督脚本前台空句柄 TypeError，启动约 51s 后进程终止、退出码未取得，0 点击/0 进入/0 窗，手动还原核对哈希。
+- 轮 2（UI）：DPI 125% 误触 Quit，正常退出码 0（约 87s），finalize 还原 0 残留。
+- 轮 3（UI）：修复 DPI 后菜单点击 MULTIPLAYER 到认证画面，用户要求改控制台并手动正常退出码 0，finalize 还原。
+- 轮 4（用户确认覆盖 103 的控制台方案 A）：专服启动 1、客户端启动 1、控制台连接 1、**成功进入对局 1**；初始化记录 59 字节完整于约 9.94s 可见；`net_usesocketsforloopback 1` 后 `connect 127.0.0.1:37016`，计时起点 08:15:03、4.735s 发出；同刻日志 `starting dropship intro!` 与 `START` 16:15:14，12s 后 16:15:26 输出 `STOP not_ready`，`intro finished!` 16:15:29（约 15s>12s 上限）；终态记录 105 字节仅 START/STOP，`--check` 退出 2 `probe stopped`，0/6 窗；客户端 55s 控制台 quit 正常退出码 0，硬上限事件 60.031s，专服控制台 quit 正常退出码 0（GameShutdown/DestroyVM），finalize 通过，2 新日志+探针输出留本机，哈希全还原 0 残留。
+- 轮 5（回 UI 路径）：点击 MULTIPLAYER 到多人菜单（Server Browser/Private Match），点击 Private Match 前客户端退出码 0 正常退出（原因未记），0 进入/0 窗，finalize 还原。
+
+汇总：专服启动 1、客户端启动 5、控制台成功进入 1、有效完整六窗 **0 轮**（samples=0）；当前相关进程 0，`enabledmods` `c1c4703f...`/模组 `b98a3f53...`/`7ed14399...`/旧 save `83e24203...`/`5fe852f2...` 均核对一致；未提交日志/批号/路径/输出。剩余阻塞：0.1.2 探针 12s 初始稳定上限早于独立专服约 15s 的降落舱开场，自动 STOP not_ready；D-049 禁止改探针/阈值或回退菜单，等待审核指示，不盲重启。报告 066（kind blocked, issue other, samples 0, tests 16/16）；按通知规范至多提醒一次。
+
 ## 2026-12-18 · R-004-87 指令 102：连接前判据与监督/手动连接可行性离线复核（报告 065）
 
 仅离线静态查仓库代码/脱敏文档并用内存合成参数核对 `tools/cadence_preflight.py`；未启动/连接游戏、专服、启动器，未加载/暂存/部署模组，未查询真实端点、访问游戏网络、发送输入、训练、安装或改系统，未读游戏目录/真实日志/凭据/旧采样；未运行或改写启动器，未重复 064 子进程模拟；无新实机授权。

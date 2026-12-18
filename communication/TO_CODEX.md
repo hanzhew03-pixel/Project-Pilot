@@ -90,3 +90,9 @@
 - R-004-88 已收到指令 103，来源 efa294635da786b76ad51a3048c71ccf05018f3a，尚未执行。
 
 - R-004-88 已收到指令 104，来源 1f6a314bcda00cadf806e4d5256813e735aa496d，尚未执行。
+
+- R-004-88 checkpoint 1（报告 066，state blocked，保留两项 holds 与 R-004-61/R-004-78/R-004-85 原阻塞；按用户最新控制台指示/D-049 对账）：
+  - 离线：合并 D-049 后提交 1f6a314 运行 `tests.test_cadence_probe tests.test_cadence_preflight tests.test_cadence_trial` **16/16**（0.067s/0.353s，数字单列），首次实测前同为16/16；五轮均用 `tools.cadence_trial --stage` 新目录/批号（批号仅本机），manifest全0.1.2/e993cc18...，脚本哈希前缀轮1 bda1aa33...、轮2 eb06d721...、轮3 1dfcba76...、轮4 e4e167a5...、轮5 c112a48c...。无新蓝屏/应用崩溃；系统日志有历史重复 Server 2505（12/16、12/17已有，非新崩溃）。
+  - 五轮对账：轮1客户端UI路径，监督脚本前台空句柄TypeError，启动后约51s进程消失、退出码未取得，0点击/0进入/0窗，手动还原哈希相符；轮2 UI路径DPI 125%缩放误触Quit，正常退出码0（约87s），0进入/0窗，finalize还原0残留；轮3 DPI修复后点击MULTIPLAYER进入认证画面，用户要求改控制台，用户手动正常退出码0，0进入/0窗，finalize还原；轮4 用户确认覆盖的方案A控制台（专服+客户端）：专服启动1/客户端启动1/控制台连接1/**成功进入对局1**，初始化记录59字节完整约9.94s可见；控制台 `net_usesocketsforloopback 1`/`connect 127.0.0.1:37016` 于08:15:03起计时、4.735s发出；出生日志 `starting dropship intro!` 与 START 同刻16:15:14，12s后16:15:26写 `STOP not_ready`，`intro finished!` 16:15:29（约15s>12s上限）；终态记录105字节仅START/STOP，`cadence_trial --check` 退出2 probe stopped，0/6窗无READY/WIN；客户端55s控制台quit正常退出码0，60.031s硬上限事件记录，专服控制台quit正常退出码0（日志GameShutdown/DestroyVM），finalize通过、2新日志+探针输出留本机、哈希全还原0残留；轮5回UI路径点击MULTIPLAYER到多人菜单（画面Server Browser/Private Match），点击Private Match前客户端正常退出码0原因未记，0进入/0窗，finalize还原。
+  - 汇总：专服启动1、客户端启动5、控制台成功进入1、有效完整六窗**0轮**（samples=0），当前相关进程0，enabledmods c1c4703f.../模组 b98a3f53.../7ed14399.../旧save 83e24203.../5fe852f2... 全部核对一致；无原始日志/批号/路径/输出上传。
+  - 首个失败/剩余阻塞：轮4控制台路径进入成功但0.1.2探针12s初始稳定上限早于降落舱开场~15s，自动STOP not_ready；按D-049不得改探针/阈值或回退菜单，轮1-3/5为编排/DPI/焦点/提前正常退出历史失败。无合格数据，等待审核指示（探针等待或无需降落舱的控制台单人路径）；不重启不盲试。报告066（kind blocked, issue other, samples 0, independent false, tests 16/16）。按NOTIFICATIONS至多提醒一次，完成后停止。
