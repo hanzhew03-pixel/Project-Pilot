@@ -2,6 +2,15 @@
 
 [截至报告 056 的原始进展](history/2026-12-18/PROGRESS.md) · [全部历史卷](history/README.md)。按日期在末尾追加，详细数据仅在报告保存一份。
 
+## 2026-12-19 · R-004-93 指令 110：联调前检查与短测可行性（报告 072）
+
+仅 Windows 离线：未启动游戏/专服/启动器、未部署、未输入、未训练、未安装/改系统、未读真实日志或私密数据、未连接公共服务；保留 D-049/D-050/250ms/全部 holds 与原阻塞；067 退出异常暂不专项，仍低优先级。
+
+- 测试：要求六模块 `python -B -m unittest tests.test_observation_rate tests.test_maintenance tests.test_observation_freshness tests.test_client_probe_draft tests.test_client_probe_revision tests.test_client_probe_state_revision` **61/61**（退出0，内部0.065s/进程1.228s）；新增 `tests/test_client_probe_log_extract.py` **7/7**；全部 **68/68**（内部0.071s/进程2.263s）。沿用审核修正版未改：0.1.2 manifest LF459B `f7c53db0ef5d92ec7eea364c0d7a63c3e4699227d741a2e479cb8b744c3aa0e0`；脚本 LF11670B `23a59250e0803c44d9927270de9b0f7e1d1a64d0715812c9d13fb9d9ab182779`（CRLF工作12036B `1068c2f11a62...`）；V3解析器 LF13649B `0bf65e709ec5d13c5c7efa6a79fb8dfdac3ad35bd20bf4cf8cbbd84de7e4a2f8`（CRLF工作13978B `4538cefeccf7...`）；规范化与提交6ec33b9一致。
+- 独立复现修正分支：WaitingForPlayers/PickLoadout各40次静止→未进正式、wait_stable0、detached false（新增continue）；Prematch登舰player1后Prematch或Playing换player2/无效→opening_identity_changed、sawDropship1、complete false；初始状态+Prematch船5+Playing船5+Playing脱离32静止→正常进入正式且201读200间隔complete=true、wait_wakes48、wait_stable32、四标志1；wait_wakes32完整被拒`not enough wakes for state sequence`、33接受。
+- 新增 `tools/client_probe_log_extract.py`（commit 4b57882；只读stdin/测试内存/临时目录合成日志，不打开真实日志路径；完整换行ASCII≤1MiB、无NUL/孤立CR；逐行全扫描不只看末行；忽略无标记行，允许标记前合成前缀；拒绝V2/其他轮次/未知/拆分标记/同线多标记/多本轮候选/缺失/截断；唯一本轮候选交V3解析；不回显原始行/轮次）。7测试覆盖内存成功（前缀+尾随噪声/CRLF/首行）、临时目录合法失败complete=false、缺失/无换行/截断/空、重复/失败后成功/成功后失败、其他轮次/V2/同行双标记/跨换行汇总或标记/V4/先好后坏拒绝、非ASCII/NUL/孤立CR/超限/错轮次、CLI合法0/失败complete=false/拒绝2不回显。真实客户端日志格式未知；printt前缀/缓冲/颜色/折行/旧轮次残留限制已列；提取器只演练合成完整行。
+- 可行性结论：离线准备通过，但**当前不直接启动实机短测（未就绪，需新授权并补齐收尾还原等）**。独立墙钟须外部主机单调钟（不得用客户端Time/唤醒数/日志到达/600s工具超时），D-048单轮≤60s硬期限；4096按更正：覆盖15s开场需平均唤醒周期≥15/4096≈3.66ms（平均频率≤273.07Hz），留32稳定理想上界≈270.93Hz未扣准备/离舰；按1唤醒≈1帧仅假设：60fps 68.3s（外部60s先到）、240fps17.1s扣32稳定后仅约1.9s余量、273fps15.0s无余量、300fps13.65s不足15s；帧率≠唤醒率，9-10Hz则4096>400s；不能保证覆盖，高/未知唤醒率安全wait_budget失败、低唤醒率外部墙钟先停，不拿帧数当墙钟。250ms保护保留不放宽：适用实时输入/反馈看门狗及已校准时钟间隔；本无输入短测不启用输入模块故输入250ms不驱动；客户端Time未校准不能做0.25s判定，V3仅本地唤醒/零停滞/外部墙钟；外部心跳/反馈仍须独立单调钟并保持250ms。正常收尾还原主要缺口：067自动quit有回显客户端未退出、宿主600s超时终止退出码未知，D-050暂不排查，无已验证客户端正常控制台退出+零残留闭环，不得依赖超时/强杀/菜单旧宏；未来新授权部署需备份恢复清单、目标不存在/无链接、哈希/进程/端口核对，本批未读游戏目录/未演练。其余未满足：无实机授权、0.1.2未编译/加载/运行Squirrel、客户端GetGameState/GetParent/IsDropship同步时序/字段可用性/printt格式可见/Destroy/Time单位/经典唯一环境/外部监督器未验证；调用频率≠状态更新率，不能证明约20Hz新状态，067服务端9.16Hz仍唯一实机基线。报告072（kind check, samples0, independent false, tests [68,68]）；按通知规范至多提醒一次。
+
 ## 2026-12-19 · R-004-92 指令 109：客户端开场/离舰状态门控与 V3 汇总校验（报告 071）
 
 仅 Windows 离线验证/不可加载文本草案：未启动游戏、专服或启动器，未部署、未发送输入、未训练、未安装/改系统、未读真实日志或私密数据、未连接公共服务；保留 D-049、外部单调时钟与 250 ms 保护要求、全部 holds 及原阻塞；067 退出异常按 D-050 暂不排查。

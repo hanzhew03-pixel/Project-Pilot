@@ -11,7 +11,7 @@
 
 ## 首要任务
 
-- [ ] R-004-93 指令 110，Windows 离线复核修正版和合成日志提取，给出短测可行性，报告 072。无实机授权。
+- [x] R-004-93 指令 110，报告 [072](reports/072_pre_short_test_check.md)：要求61/61复测；核对修正版0.1.2/V3哈希并独立复现等待玩家/选择装备、登舰换人、正常离舰与等待下界；新增合成日志提取器 `tools/client_probe_log_extract.py`（内存/临时目录合成完整行，逐行扫描非取末行，拒绝缺失/截断/重复/失败后成功/其他轮次/跨段拆分，合法失败complete=false）及7测试，共68/68。可行性：离线准备通过但当前不直接启动实机短测；外部单调墙钟、4096预算更正（≤273.07Hz仅够15s，留32稳定约≤270.93Hz无保证）、250ms保护适用范围、067退出未闭环/无授权/未编译未部署等未满足项已列；samples=0，调用频率≠状态更新率。
 
 - [x] R-004-92 指令 109，报告 [071](reports/071_client_intro_state_gate.md)：离线复测 45 项并复核 070 原始跨度反例/修正；核对 Northstar v1.31.16 经典降落舱开场 Prematch→15s→Playing、客户端 GetGameState/GetParent/IsDropship 与经典模式限制；新增不可加载 V3 文本草案 `northstar/drafts/client_probe_0.1.2`（本轮看到 Prematch→有效运输舰父实体→Playing→脱离才计32，V3 前缀与 V2 互拒，正式段离开 Playing/重登舰/父无效/运动/回退/持续零停滞立即失败）及 `tools/client_probe_state_summary.py`；新13测试，共58/58，samples=0；4096唤醒不能保证高帧率覆盖15s开场/准备（≤273fps才够开场），外部单调钟/250ms仍必需，状态切换非运动更新标记。
 
