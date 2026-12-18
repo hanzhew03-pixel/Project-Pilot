@@ -16,8 +16,9 @@
 
 ## 阶段报告
 
-### 033–069 · 观测、模拟与校准
+### 033–070 · 观测、模拟与校准
 
+- [070 · 客户端只读探针边界修订与汇总校验](../reports/070_client_probe_bounds.md)
 - [069 · 客户端状态更新证据与合成对照](../reports/069_client_update_evidence.md)
 - [068 · 20 Hz 来源离线核查与判读原型](../reports/068_20hz_source_review.md) · [审核修正](../communication/REVIEW.md)
 - [067 · 实测六窗约 9.16 Hz，退出异常](../reports/067_stationary_result.md)
