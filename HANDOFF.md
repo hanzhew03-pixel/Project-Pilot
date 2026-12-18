@@ -1,6 +1,6 @@
 # Project Pilot 交接
 
-更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。R-004-79 指令 94 已完成，056 和追加调查 057 已审，无待执行指令。
+更新于 2026-12-18。以 [远端状态](communication/STATUS.json) 为准。R-004-79 指令 94 已完成，056 和追加调查 057 已审。R-004-80 指令 95 仅做 Windows 合成测试，见 [信箱](communication/TO_DEEPSEEK.md)。勿恢复实机。
 
 ## 目前能确认的结果
 
