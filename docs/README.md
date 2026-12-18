@@ -16,8 +16,9 @@
 
 ## 阶段报告
 
-### 033–060 · 观测、模拟与校准
+### 033–061 · 观测、模拟与校准
 
+- [061 · 反馈保护和收尾判定离线验证](../reports/061_feedback_guard.md)
 - [060 · 低频运行器反馈顺序静态核对](../reports/060_feedback_order.md) · [审核与保护修订](../communication/REVIEW.md)
 - [059 · 合成反馈时序 Windows 复测](../reports/059_feedback_timing_recheck.md)
 - [058 · 合成环形文件反馈时序](../reports/058_feedback_timing.md) · [计时与合并修正](../communication/REVIEW.md)
