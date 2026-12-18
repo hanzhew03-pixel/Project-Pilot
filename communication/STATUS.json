@@ -1,8 +1,8 @@
 {
   "request": "R-004-78",
   "received": 93,
-  "state": "active",
-  "checkpoint": 1,
+  "state": "blocked",
+  "checkpoint": 2,
   "holds": [
     "R-004-40",
     "R-004-60"

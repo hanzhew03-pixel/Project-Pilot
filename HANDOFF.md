@@ -53,6 +53,13 @@
 - **本地项目根目录**：当前工作目录（Project Pilot）
 - **同步状态**：已同步远端基线 `4f7c32b`（R-004-61 指令 74 派发）并追加本次移交文档提交；当前 HEAD/远端 HEAD 见 `git log -1` 与 `git ls-remote origin refs/heads/main`。GitHub 偶发连接重置，失败时重试。
 
+## 最新交接（2026-12-18，R-004-78 指令 93 实机单跳短批失败，报告 054，state blocked，checkpoint 2）
+
+- 先完成并推送 053（ba1c24d 合并 4cbd554），领取 93（回执 a298f49）后仅按 D-045 执行一次实机批次；报告 054 记录失败，**第 93 条例外已失效、未重试**，两项 holds 保留，R-004-61 原阻塞不变；未提醒/轮询/后台上传。
+- 准备：测试15/15（0.606s/1.764s）；stage_jump_probe 5处预期差异，mod.json b98a3f53；原mod/config/save备份；测试前无游戏进程。系统12/18 09:38有上次异常关机记录，本次执行期间及之后无新增严重/错误/应用崩溃事件。
+- 唯一实机尝试（80.2s）：034方案A专服/客户端各一次，server loaded(save=true)13.7s、client ready43.4s、唯一Respawn001窗口自然前台（无抢焦点API）、控制台 net_usesocketsforloopback1/connect127.0.0.1:37016 发送51.8s、新流seq0 77.3s；**未发送任何Space/移动输入**。首行seq0后250ms watchdog超时（adapter_aborted:feedback_timeout，0.30s后exit2）；actions []。环形快照25行 seq0–24、2.616665s、dt min0.099998/median0.1166645/max0.116669≈8.57Hz不符12–21ms；观察WaitFrame实机服务端脚本仍约0.1–0.1167s唤醒、每6行写文件约0.7s触发超时；未补帧/改探针/换模组/重试。有效组0/8，前六高度/重力/滞空界不可用。
+- 离线：环形25行v1 check_observations exit0（25/2.616665/landing0/missing{}）、质量缺失0/候选0/jump_pressed_true0；jump_batch两文件exit2首因incomplete batch。还原核对：cfg c1c4703f、mod b98a3f53/7ed14399、save 83e24203/5fe852f2与测试前一致，进程0残留，原始记录仅本机；state blocked，等待手动审核。下一步需人工决定是否授权新采样方案（当前60Hz假设不符实机脚本唤醒粒度）。
+
 ## 最新交接（2026-12-18，R-004-78 指令 92 完成报告 053，checkpoint 1 active；新指令 93 待按前置核实后启动）
 
 - R-004-78 指令 92 完成（报告 053，来源 e8ae8a1，回执 ffe0cea，checkpoint1 active，received 92；holds保留；R-004-61原阻塞保留；无提醒/轮询/后台）。`test_jump_audit test_physics_screen test_flight_compare` **11/11**（0.015s/1.214s）。四轮 jump_audit 均退出0接受：sampled 73.7965/73.9051/73.0239/73.5501与052一致；g_velocity 597.10/597.54/598.69/600.90、g_position 596.60/609.55/598.10/594.38、g_rise 598.03/615.72/605.89/597.32、g_fall 593.50/582.33/600.71/601.84；两重力差0.503/12.010/0.597/6.522，升降差4.531/33.388/5.181/4.528；max_v_res 1.878/6.298/6.391/1.949，max_z_res 0.294/2.142/1.465/0.784，max_v_disagreement 1.815/10.445/8.436/3.896；estimated_apex 74.019/74.482/73.898/73.679，equiv_launch 297.185/301.334/297.316/295.950；roots_in_windows均true无越界；public_sample_floor约75.7906，conditional_gap1.994/1.885/2.767/2.240；callback_seq均29，工具无回调异常但真实时序未知；154431差异最大。拟合值仅诊断不得改引擎参数。报告053已生成；接下来核对新指令93（TO_DEEPSEEK为 #93 R-004-78，来源 fac2954，需 ack）并按 tasks/004_jump_batch.md 执行一次短批（用户授权必要时实机，R-004-60仅此例外，R-004-61不变），安全要求严格，无提醒/轮询。
