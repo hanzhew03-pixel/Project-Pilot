@@ -1219,3 +1219,7 @@ D-021 用户明确要求尽快看到真实采集和训练。当前只优先这�
 ## 2026-12-18 · Codex · 运动观测扩充
 
 加入 tools/record_motion.py 和可选 stage_extra_probe。Linux record_motion、motion、jump_batch、live_input_adapter、jump_audit 共 32 项通过。合成 60 Hz 端到端导出 1170 行，未导出封存区间。扩展探针仅静态生成，未在游戏内验证。未替换 93、启动实机或训练。
+
+## 2026-12-18 · Codex · 053–055
+
+审核见 communication/REVIEW.md。R-004-78 高频采样未达标，保持 blocked。新请求 94 离线比较 600/298 与 750/340，未更改内核。Linux jump_compare、jump_audit、jump_batch、live_input_adapter、record_motion、physics_screen、flight_compare 共 32 项通过。无实机或训练。
