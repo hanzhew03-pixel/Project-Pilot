@@ -11,7 +11,7 @@ GROUPS = {
         route_course speed_bonus""",
     "observations": """motion motion_slide_jump motion_v2_draft motion_v2_extract
         motion_v2_slide_jump_chain record_motion live_input_adapter movement_probe
-        observations observation_quality feedback_timing""",
+        observations observation_quality feedback_timing cadence_probe""",
     "maintenance": "mailbox maintenance collaboration",
 }
 
