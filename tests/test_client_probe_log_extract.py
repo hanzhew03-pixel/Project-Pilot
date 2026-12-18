@@ -122,6 +122,14 @@ class ClientProbeLogExtractTests(unittest.TestCase):
             with self.subTest(raw=raw[:80]), self.assertRaises(ValueError):
                 ext.extract_summary(raw.encode("ascii"), ROUND)
 
+    def test_wrapped_failure_cannot_hide_beside_success(self):
+        failure = render_failure()
+        for index in range(1, len(ext.TOKEN)):
+            wrapped = failure[:index] + "\r\n" + failure[index:]
+            for pair in ((wrapped, render()), (render(), wrapped)):
+                with self.subTest(index=index, first=pair[0][:20]), self.assertRaises(ValueError):
+                    ext.extract_summary("\n".join(pair) + "\n", ROUND)
+
     def test_duplicate_and_failure_then_success_rejected(self):
         complete = render()
         failure = render_failure()

@@ -85,6 +85,10 @@ def extract_summary(raw, expected_round):
         raise ValueError("missing current round V3 summary")
     if len(candidates) > 1:
         raise ValueError("multiple current V3 summaries (duplicate or failure then success)")
+    # A wrapped failure can otherwise disappear as noise beside a valid line.
+    # Never parse joined lines. Use the join only to detect extra markers.
+    if "".join(lines).count(TOKEN) != 1:
+        raise ValueError("split protocol marker")
     return parse_summary(candidates[0] + "\n", expected_round)
 
 

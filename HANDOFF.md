@@ -1,6 +1,6 @@
 # Project Pilot 交接
 
-更新于 2026-12-19。以 [远端状态](communication/STATUS.json) 为准。已审至 [071](reports/071_client_intro_state_gate.md)，已修正开场前误计和跨实体拼接。R-004-93 指令 110 已完成离线联调前检查 [072](reports/072_pre_short_test_check.md)：合成日志提取与可行性评估，当前无实机授权/收尾未闭环，暂不直接启动短测；20 Hz 未验证。
+更新于 2026-12-19。以 [远端状态](communication/STATUS.json) 为准。已审至 [072](reports/072_pre_short_test_check.md)，修正跨行失败漏检。R-004-94 指令 111 仅离线演练独立限时和还原。无新实机授权，20 Hz 未验证。
 
 ## 目前能确认的结果
 
