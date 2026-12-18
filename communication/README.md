@@ -54,3 +54,9 @@ R-003-02 收尾标为 done 且 received 为 4 后，Codex 检查 tasks/004_obser
 ## 分卷与低开销交接
 
 当前 [回执](TO_CODEX.md) 保留最近一轮完整记录，新反馈继续追加。过往回执与审核按 [分卷索引](../history/README.md) 查询。只在需要追溯具体证据时读取历史卷。更新 HANDOFF.md 时保留单一当前摘要，详细数据放在报告中，PROGRESS.md 按日期追加。SESSION_HANDOFF.md 只维护恢复步骤。新卷只在请求结束且远端无并发变更时建立，先核对原文和清单再切换。状态与回执规则不变。
+
+## D-046 · 自动化协作 v2
+
+从报告 057 起，按 [简报格式](../docs/COLLABORATION.md) 在报告正文附一段 pilot-json。保持现有回执方式。每批反馈首行同时写请求、checkpoint 和报告编号，正文只列变化、异常、路径和下一步。提交前运行 `python -B -m tools.collaboration` 自检。不要把预检输出粘贴回信箱。
+
+Codex 审核时先查同一提交的 Actions 摘要和 [状态](STATUS.json)，检查 STOP，再按 D-018 核查提交差异和关键证据。若简报缺失、过期或校验失败，直接读对应版本信箱与报告。自动检查不修改 received、checkpoint 或 holds，不能唤醒本地会话。
