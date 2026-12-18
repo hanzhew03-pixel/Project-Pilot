@@ -24,8 +24,10 @@ def render(text):
     return text
 
 
-def stage():
+def stage(*, transform=None):
     text = render((SOURCE / SCRIPT).read_text(encoding="utf-8"))
+    if transform is not None:
+        text = transform(text)
     folder = ROOT / "logs"
     folder.mkdir(exist_ok=True)
     dest = Path(tempfile.mkdtemp(prefix="jump_", dir=folder)) / SOURCE.name
