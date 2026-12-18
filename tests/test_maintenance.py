@@ -24,7 +24,7 @@ class MaintenanceTests(unittest.TestCase):
 
     def test_entry_links(self):
         for name in ("README.md", "SESSION_HANDOFF.md", "HANDOFF.md", "TASKS.md",
-                     "PROGRESS.md", "tools/README.md", "docs/README.md", "docs/PHYSICS.md", "history/README.md"):
+                     "PROGRESS.md", "tools/README.md", "docs/README.md", "docs/PHYSICS.md", "docs/COLLABORATION.md", "history/README.md"):
             path = ROOT / name
             for target in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
                 if not target.startswith(("https://", "#")):

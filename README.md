@@ -25,4 +25,4 @@ python -B -m tools.regression
 
 不要提交原始记录、权重、私有路径或凭据。运行目录及权限边界见 [AGENTS.md](AGENTS.md)。
 
-[GitHub Actions](.github/workflows/offline.yml) 在 main 的工具、测试、Northstar、历史卷或工作流变更时，以及面向 main 的拉取请求中运行标准库回归。可手动触发。仅信箱与普通文档推送不消耗自动检查次数。需要覆盖 NumPy 时另运行上面的本地命令。
+[自动化协作 v2](docs/COLLABORATION.md) 在代码变更时执行核心回归，信箱与报告单独更新时执行轻量检查。[Actions](https://github.com/hanzhew03-pixel/Project-Pilot/actions/workflows/offline.yml) 的 Summary 显示当前进度、误差对照和人工复核项。可用 `python -B -m tools.collaboration` 在本地预检。

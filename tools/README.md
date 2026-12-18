@@ -10,3 +10,5 @@
 | maintenance | [信箱](mailbox.py) 测试只使用临时仓库。[维护测试](../tests/test_maintenance.py) 校验归档、入口链接、分组与信箱序号 |
 
 训练脚本、真实游戏启动与输入、平台专属集成、防火墙和系统工具不由回归入口启动。通过离线测试只证明已测代码行为。权限见 [协作规范](../AGENTS.md)。
+
+[协作检查](collaboration.py) 读取信箱与 Git 历史，调用 [报告校验](report_check.py) 生成摘要。格式及触发范围见 [协作 v2](../docs/COLLABORATION.md)。

@@ -7,6 +7,8 @@ on:
       - 'tests/**'
       - 'northstar/**'
       - 'history/**'
+      - 'communication/**'
+      - 'reports/**'
       - '.github/workflows/offline.yml'
   pull_request:
     branches: [main]
@@ -17,7 +19,7 @@ permissions:
 
 concurrency:
   group: offline-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   core:
@@ -27,5 +29,50 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Run offline core without optional packages
-        run: python3 -B -S -m tools.regression
+          fetch-depth: 0
+      - name: Select offline checks
+        id: select
+        env:
+          BEFORE: ${{ github.event.before || github.event.pull_request.base.sha }}
+        run: |
+          base="${BEFORE:-HEAD}"
+          if [[ "$base" == 0000000000000000000000000000000000000000 ]]; then base=HEAD; fi
+          suite=core
+          if [[ "$GITHUB_EVENT_NAME" == push && "$base" != HEAD ]]; then
+            git rev-parse --verify "$base^{commit}" > /dev/null
+            if git diff --quiet "$base" HEAD -- tools tests northstar history .github/workflows; then
+              suite=maintenance
+            fi
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "suite=$suite" >> "$GITHUB_OUTPUT"
+      - name: Offline tests
+        id: tests
+        env:
+          SUITE: ${{ steps.select.outputs.suite }}
+        run: python3 -B -S -m tools.regression "$SUITE"
+      - name: Mailbox, reports and review summary
+        if: ${{ !cancelled() && steps.select.outcome == 'success' }}
+        env:
+          BASE: ${{ steps.select.outputs.base }}
+          SUITE: ${{ steps.select.outputs.suite }}
+          RESULT: ${{ steps.tests.outcome }}
+        run: |
+          mkdir "$RUNNER_TEMP/pilot-review"
+          echo "标准库回归 · $SUITE · $RESULT · $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          rc=0
+          python3 -B -S -m tools.collaboration --base "$BASE" | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+          python3 -B -S -m tools.collaboration --base "$BASE" --json > "$RUNNER_TEMP/pilot-review/review.json" || rc=$?
+          printf '{"commit":"%s","suite":"%s","result":"%s"}\n' "$GITHUB_SHA" "$SUITE" "$RESULT" > "$RUNNER_TEMP/pilot-review/checks.json"
+          cp "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/pilot-review/summary.md"
+          exit "$rc"
+        shell: bash
+      - name: Save review for manual or connector access
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && steps.select.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pilot-review
+          path: ${{ runner.temp }}/pilot-review/
+          retention-days: 7
+          if-no-files-found: warn
