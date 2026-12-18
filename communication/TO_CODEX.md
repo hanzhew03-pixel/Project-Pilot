@@ -66,3 +66,5 @@
   - 实际尝试：专服启动1次、客户端0次、连接0次；专服启动后40s轮询期间新日志0字节（缓冲），进程当时仍存活；随后检查进程已不存在，未重试。退出后日志50148字节显示 PP_Live_Init 1次、PostEntityInit、loading took 9.3309583s，无SCRIPT/COMPILE ERROR、无PP_CAD1行；推断启动Shell结束时子进程未保持，非游戏崩溃；无应用崩溃1000/1001或新增系统严重错误，未取得退出码。未发送任何模拟键鼠/连接命令/输入。
   - 采样与校验：连接未发起，采样墙钟0s（上限55s开始收尾/60s硬上限），有效窗口0/6，无A/B/C/C/B/A计数/跨度/分布/READY→DONE；本轮新服务器日志经stdin交 `tools.cadence_probe --check` 退出2 missing completion；未完成客户端连接与任何节拍对照，唯一机会已耗尽，保持阻塞不自动重试。
   - 还原：0进程残留；恢复原自有模组 b98a3f53.../7ed14399...、enabledmods c1c4703f...字节一致、旧save 83e24203.../5fe852f2...；备份与新日志仅留本机，报告仅脱敏汇总不含原始日志/批号/路径/配置；系统/应用无新增异常。报告063（kind blocked, issue other, samples 0, independent false, tests 19/19）。按 NOTIFICATIONS 至多提醒一次；完成后停止。
+
+- R-004-86 已收到指令 101，来源 ea0922e33571148266eebcd242de54833ecac0a0，尚未执行。
