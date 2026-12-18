@@ -26,6 +26,7 @@ struct
     entity anchorPlayer = null
     vector anchorPos = <0.0, 0.0, 0.0>
     bool sawPrematch = false
+    entity onboardPlayer = null
     bool sawDropship = false
     bool sawPlaying = false
     bool sawDetached = false
@@ -137,6 +138,7 @@ bool function PP_ClientProbe_WaitReady()
                 PP_ClientProbe_Stop( "state_regressed" )
                 return false
             }
+            continue
         }
         else
         {
@@ -144,6 +146,11 @@ bool function PP_ClientProbe_WaitReady()
             return false
         }
         entity player = GetLocalClientPlayer()
+        if ( file.sawDropship && ( !IsValid( file.onboardPlayer ) || player != file.onboardPlayer ) )
+        {
+            PP_ClientProbe_Stop( "opening_identity_changed" )
+            return false
+        }
         if ( !IsValid( player ) || !player.IsPlayer() || player.IsTitan() || player.GetPlayerClass() != "pilot" || !IsAlive( player ) || player != GetLocalViewPlayer() )
         {
             if ( file.waitStable > 0 || file.anchorPlayer != null )
@@ -163,7 +170,10 @@ bool function PP_ClientProbe_WaitReady()
                     return false
                 }
                 if ( IsDropship( prematchParent ) )
+                {
+                    file.onboardPlayer = player
                     file.sawDropship = true
+                }
             }
             if ( file.waitStable > 0 || file.anchorPlayer != null )
                 file.waitResets += 1

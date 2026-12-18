@@ -1,6 +1,6 @@
 # Project Pilot 交接
 
-更新于 2026-12-19。以 [远端状态](communication/STATUS.json) 为准。已审至 [070](reports/070_client_probe_bounds.md)。修正汇总校验。R-004-92 指令 109 已完成离线核对开场/离舰状态证据，新增 V3 文本草案与解析器 [071](reports/071_client_intro_state_gate.md)；未部署，实机 20 Hz 仍未验证。按 D-050 暂缓退出排查。
+更新于 2026-12-19。以 [远端状态](communication/STATUS.json) 为准。已审至 [071](reports/071_client_intro_state_gate.md)。已修正开场前误计和跨实体拼接。R-004-93 指令 110 仅 Windows 离线联调前检查，未部署，20 Hz 未验证。
 
 ## 目前能确认的结果
 

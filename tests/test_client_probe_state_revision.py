@@ -180,13 +180,15 @@ def validate_script(text):
     assert compact(
         'if ( prematchParent != null ) { if ( !IsValid( prematchParent ) ) '
         '{ PP_ClientProbe_Stop( "parent_invalid" ) return false } '
-        'if ( IsDropship( prematchParent ) ) file.sawDropship = true }'
+        'if ( IsDropship( prematchParent ) ) { file.onboardPlayer = player file.sawDropship = true } }'
     ) in wait
     assert index(wait, "entity playingParent = player.GetParent()") < index(wait, "if ( !IsValid( playingParent ) )")
     assert index(wait, "if ( !IsValid( playingParent ) )") < index(wait, "if ( IsDropship( playingParent ) )")
     assert 'if ( !IsValid( playingParent ) ) { PP_ClientProbe_Stop( "parent_invalid" ) return false }' in wait
     assert 'if ( file.sawDetached ) { PP_ClientProbe_Stop( "reboarded" ) return false }' in wait
     assert index(wait, 'if ( file.sawDetached )') < index(wait, 'PP_ClientProbe_Stop( "reboarded" )')
+    assert 'PP_ClientProbe_Stop( "state_regressed" ) return false } continue }' in wait
+    assert 'if ( file.sawDropship && ( !IsValid( file.onboardPlayer ) || player != file.onboardPlayer ) ) { PP_ClientProbe_Stop( "opening_identity_changed" ) return false }' in wait
     # The detach flag and stable counter follow all parent checks.
     detach_pos = wait.rfind("if ( !file.sawDetached ) file.sawDetached = true")
     assert detach_pos > wait.rfind("if ( IsDropship( playingParent ) )")
@@ -234,6 +236,7 @@ class ProbeModel:
         self.anchor = None
         self.anchor_pos = (0.0, 0.0, 0.0)
         self.saw_prematch = self.saw_dropship = False
+        self.onboard = None
         self.saw_playing = self.saw_detached = False
         self.wait_wakes = self.wait_resets = self.wait_stable = 0
         self.formal_wakes = self.formal_reads = 0
@@ -285,10 +288,14 @@ class ProbeModel:
                 if self.saw_prematch or self.saw_playing:
                     self.stop("state_regressed")
                     return False
+                continue
             else:
                 self.stop("unknown_state")
                 return False
             pl = ev.get("player")
+            if self.saw_dropship and (not pl or not pl["valid"] or pl["id"] != self.onboard):
+                self.stop("opening_identity_changed")
+                return False
             if not self.pilot_ok(pl):
                 if self.wait_stable > 0 or self.anchor is not None:
                     self.wait_resets += 1
@@ -302,6 +309,7 @@ class ProbeModel:
                         self.stop("parent_invalid")
                         return False
                     if par.get("dropship", False):
+                        self.onboard = pl["id"]
                         self.saw_dropship = True
                 if self.wait_stable > 0 or self.anchor is not None:
                     self.wait_resets += 1
@@ -794,6 +802,29 @@ class ClientProbeStateRevisionTests(unittest.TestCase):
         self.assertEqual((summary["formal_reads"], summary["intervals"],
                           summary["positive_intervals"], summary["zero_intervals"]),
                          (201, 200, 200, 0))
+
+    def test_pre_game_states_do_not_detach_or_accumulate(self):
+        for state in ("WaitingForPlayers", "PickLoadout"):
+            model = ProbeModel()
+            self.assertFalse(model.wait_ready([wake(state, player=pilot())] * 40))
+            self.assertFalse(model.saw_detached)
+            self.assertEqual(model.wait_stable, 0)
+            intro = [wake(player=pilot(), parent=dropship())]
+            self.assertTrue(model.wait_ready(intro + formal_wakes(32)))
+
+    def test_boarding_cannot_transfer_between_players(self):
+        intro = [wake(player=pilot(), parent=dropship())]
+        for state in ("Prematch", "Playing"):
+            for player in (pilot(2), None, pilot(valid=False)):
+                events = intro + [wake(state, player=player)] + formal_wakes(32, entity=2)
+                result = v3.parse_summary(run_model(events, formal_wakes(201, entity=2)), ROUND)
+                self.assertEqual(result["reason"], "opening_identity_changed")
+                self.assertFalse(result["complete"])
+
+    def test_minimum_opening_wake_count(self):
+        with self.assertRaises(ValueError):
+            v3.parse_summary(make_line(wait_wakes=32, wait_resets=0), ROUND)
+        self.assertTrue(v3.parse_summary(make_line(wait_wakes=33, wait_resets=0), ROUND)["complete"])
 
     def test_model_only_playing_and_missing_predecessor(self):
         parked = [wake("Playing", player=pilot(time=float(i)), parent=None)

@@ -32,6 +32,7 @@ REASONS = {
     "prematch_missing",
     "dropship_not_seen",
     "state_regressed",
+    "opening_identity_changed",
     "reentered_prematch",
     "parent_invalid",
     "reboarded",
@@ -48,7 +49,7 @@ REASONS = {
 }
 WAIT_ONLY_REASONS = {
     "map_mismatch", "wait_budget", "unknown_state", "prematch_missing",
-    "dropship_not_seen", "state_regressed",
+    "dropship_not_seen", "state_regressed", "opening_identity_changed",
 }
 FORMAL_ONLY_REASONS = {
     "map_changed", "left_playing", "entity_invalid", "identity_changed",
@@ -188,6 +189,12 @@ def parse_summary(raw, expected_round):
             raise ValueError("inconsistent formal budget")
     elif formal_wakes > FORMAL_WAKES_MAX:
         raise ValueError("formal wake bound exceeded")
+    # Prematch and Playing are mutually exclusive on a given wake.
+    # No reset or stable read can occur during Prematch.
+    if wait_wakes < prematch + max(playing, wait_stable + wait_resets):
+        raise ValueError("not enough wakes for state sequence")
+    if reason == "opening_identity_changed" and not dropship:
+        raise ValueError("no onboard player to compare")
     if wait_stable > STABLE_READS or wait_stable > wait_wakes:
         raise ValueError("inconsistent wait stable count")
     if wait_resets > wait_wakes or wait_resets + wait_stable > wait_wakes:

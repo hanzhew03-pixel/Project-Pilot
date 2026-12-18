@@ -89,3 +89,10 @@
 
 - [降落舱脚本](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_classic_mp_dropship_intro.gnut#L138-L145) 按第 34 行的 15.0 等待后调用 ClassicMP_OnIntroFinished。[经典模式](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_classic_mp.nut#L97-L101) 写出 intro finished! 后设置 Playing。[服务端](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_gamestate_mp.nut#L147-L155) 写入 gameState。其他模式也有直接进入 Playing 的路径，不能据此认定所有模式都有 15 秒开场。
 - [客户端](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.Client/mod/scripts/vscripts/client/cl_gamestate.gnut#L345) 读取 GetGameState()，第 85 行注册 gameState 更新回调。[同文件 491–503 行](https://github.com/R2Northstar/Northstar/blob/v1.31.16/mods/Northstar.Client/mod/scripts/vscripts/client/cl_gamestate.gnut#L491-L503) 对玩家使用 GetParent() 和 IsDropship 检查。建议在本轮观察 Prematch → Playing 后，持续确认本地玩家不在运输舰内，再要求接地静止。仅为经典模式的源码推断。不能证明客户端同步时延、独立运动快照更新或 20 Hz。
+
+已审至 7cae00f8ca4f3f389fb29f8643fe2ca9ae3994c9，含 47f8c6d、cb3fdf5、194c27d、071。Actions 50409982355 成功。Linux 原版核心 333/333。接受离线设计，以下修正以本次提交为准。未授权部署。
+
+- 【复现】参考模型在 WaitingForPlayers 或 PickLoadout 连续静止 32 次就能进入正式段。实体 1 登舰、实体 2 在 Playing 静止也能产生通过解析的成功摘要。另有仅 32 次等待却同时声称见过 Prematch 和 32 次稳定的矛盾摘要被接受。
+- 【修正】0.1.2 文本草案和参考模型跳过两种开局前状态。首次确认运输舰时绑定玩家，等待期该实体失效或更换即 opening_identity_changed。解析器为 Prematch 单独留出至少一次唤醒。新增 3 项测试，Linux 专项 61/61、核心 336/336。未运行 Squirrel，V3 标志无法独自证明运行的是修正版，未来须先核对实际部署版本和哈希。
+- 【更正 071 §5】仅覆盖 15 秒，4096 次平均周期应 ≥ 15/4096 秒，约 3.66 ms，平均频率 ≤ 273.07 Hz。还要留 32 次稳定时，理想上界约 270.93 Hz，尚未扣除准备和离舰。300 Hz 仅约 13.65 秒。帧率与唤醒频率未必相同。外部限时与 250 ms 保护仍需独立核对。
+- 【结论】尚无客户端实测。下次只诊断编译、开场、字段可用性和调用节拍，不以客户端时间或帧数宣称服务器新状态达到 20 Hz。067 的服务端约 9.16 Hz 保留。
