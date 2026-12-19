@@ -30,6 +30,15 @@ FAILURE_LINE = (
     "grounded_true=0 zero_run_max=0 time_first=0.000000 time_last=0.000000 "
     "dt_min=0.000000 dt_max=0.000000\n"
 )
+DESTROYED_LINE = (
+    "PP_CLIENT_PROBE_V3 " + ROUND +
+    " source=client reason=destroyed saw_prematch=0 saw_dropship=0 "
+    "saw_playing=0 saw_detached=0 wait_wakes=0 wait_resets=0 wait_stable=0 "
+    "formal_wakes=0 formal_reads=0 intervals=0 positive_intervals=0 "
+    "zero_intervals=0 pos_reads=0 vel_reads=0 grounded_reads=0 time_reads=0 "
+    "grounded_true=0 zero_run_max=0 time_first=0.000000 time_last=0.000000 "
+    "dt_min=0.000000 dt_max=0.000000\n"
+)
 
 
 class FakeClock:
@@ -66,11 +75,27 @@ class FakeProcess:
         return self.confirmed, self.exit_code if self.confirmed else None
 
 
+class FakeStopChannel:
+    def __init__(self, *, clock=None, block_s=0, error=False):
+        self.clock = clock
+        self.block_s = block_s
+        self.error = error
+        self.commands = []
+
+    def __call__(self, command):
+        self.commands.append(command)
+        if self.clock is not None and self.block_s:
+            self.clock.advance_s(self.block_s)
+        if self.error:
+            raise RuntimeError("synthetic console stop failure")
+
+
 class ClientProbeTrialTests(unittest.TestCase):
-    def make(self, clock, process=None, round_id=ROUND):
+    def make(self, clock, process=None, round_id=ROUND, stop_channel=None):
         if process is None:
             process = FakeProcess()
-        return trial.TrialSupervisor(round_id, process, clock), process
+        return trial.TrialSupervisor(round_id, process, clock,
+                                     stop_channel=stop_channel), process
 
     def test_quit_spanning_deadline(self):
         clock = FakeClock()
@@ -314,8 +339,12 @@ class ClientProbeTrialTests(unittest.TestCase):
         self.assertFalse(result["success"])
         self.assertEqual(result["outcome"], "manual_unconfirmed_exit")
         self.assertTrue(result["manual_required"])
-        self.assertTrue(result["probe_stop_unconfirmed"])
-        self.assertEqual(result["risks"], ["probe_stop_unconfirmed"])
+        self.assertTrue(result["reading_stopped_confirmed"])
+        self.assertEqual(result["reading_stop_evidence"],
+                         "client_terminal_summary:complete")
+        self.assertFalse(result["probe_stop_unconfirmed"])
+        self.assertTrue(result["process_exit_unconfirmed"])
+        self.assertEqual(result["risks"], [])
         self.assertEqual(proc.calls, 1)
         sup.finish()
         self.assertEqual(proc.calls, 1)
@@ -544,6 +573,194 @@ class ClientProbeTrialTests(unittest.TestCase):
                     os.rmdir(junction)
                 except OSError:
                     pass
+
+    def test_stop_command_uses_frozen_global_destroy_and_existing_console(self):
+        self.assertEqual(trial.STOP_COMMAND,
+                         "script_client PP_ClientProbe_Destroy()")
+        self.assertLessEqual(len(trial.STOP_COMMAND), 511)
+        template = trial.TEMPLATE_DIR / "pp_client_probe.gnut.txt"
+        script = template.read_text(encoding="utf-8")
+        self.assertIn("global function PP_ClientProbe_Destroy", script)
+        self.assertIn("PP_ClientProbe_Stop( \"destroyed\" )", script)
+        self.assertIn("file.emitted = true\n    file.active = false\n    PP_ClientProbe_Emit( reason )",
+                      script)
+        self.assertGreaterEqual(script.count("if ( !file.active || file.emitted )"), 3)
+        meta = json.loads((trial.TEMPLATE_DIR / "mod.json.txt").read_text(encoding="utf-8"))
+        self.assertEqual(meta["Version"], "0.1.2")
+        source = Path(trial.__file__).read_text(encoding="utf-8")
+        for forbidden in ("SendInput", "keybd_event", "ctypes", "subprocess",
+                          "stdin", "import time", "time.sleep"):
+            self.assertNotIn(forbidden, source)
+
+    def test_stop_request_without_terminal_marker_is_not_stop_proof(self):
+        clock = FakeClock()
+        channel = FakeStopChannel()
+        sup, proc = self.make(clock, FakeProcess(exit_on_quit=False),
+                              stop_channel=channel)
+        sup.note_go()
+        clock.advance_s(55)
+        self.assertTrue(sup.request_probe_stop())
+        self.assertEqual(channel.commands, [trial.STOP_COMMAND])
+        clock.advance_s(1)
+        self.assertFalse(sup.request_probe_stop())
+        self.assertEqual(channel.commands, [trial.STOP_COMMAND])
+        clock.advance_s(4)
+        result = sup.finish()
+        self.assertTrue(result["stop_request_sent"])
+        self.assertEqual(result["stop_request_count"], 1)
+        self.assertEqual(result["stop_request_offset_ns"], 55 * SECOND)
+        self.assertEqual(result["stop_command"], trial.STOP_COMMAND)
+        self.assertFalse(result["reading_stopped_confirmed"])
+        self.assertIsNone(result["reading_stop_evidence"])
+        self.assertTrue(result["probe_stop_unconfirmed"])
+        self.assertTrue(result["process_exit_unconfirmed"])
+        self.assertEqual(result["risks"], ["probe_stop_unconfirmed"])
+        self.assertTrue(result["manual_required"])
+        self.assertEqual(result["outcome"], "manual_unconfirmed_exit")
+        self.assertEqual(result["cleanup_requests"], 1)
+        self.assertEqual(proc.calls, 1)
+        self.assertEqual(len(channel.commands), 1)
+        self.assertNotIn(ROUND, json.dumps(result))
+
+    def test_destroyed_marker_proves_read_stop_separate_from_process_exit(self):
+        clock = FakeClock()
+        channel = FakeStopChannel()
+        sup, proc = self.make(clock, FakeProcess(exit_on_quit=False),
+                              stop_channel=channel)
+        sup.note_go()
+        clock.advance_s(55)
+        self.assertTrue(sup.request_probe_stop())
+        clock.advance_s(1)
+        self.assertTrue(sup.offer_output(DESTROYED_LINE.encode()))
+        clock.advance_s(1)
+        result = sup.finish()
+        self.assertEqual(result["summary_state"], "probe_failed")
+        self.assertEqual(result["summary"]["reason"], "destroyed")
+        self.assertFalse(result["success"])
+        self.assertTrue(result["reading_stopped_confirmed"])
+        self.assertEqual(result["reading_stop_evidence"],
+                         "client_terminal_summary:destroyed")
+        self.assertFalse(result["probe_stop_unconfirmed"])
+        self.assertEqual(result["risks"], [])
+        self.assertTrue(result["process_exit_unconfirmed"])
+        self.assertFalse(result["exit_confirmed"])
+        self.assertTrue(result["manual_required"])
+        self.assertEqual(result["outcome"], "manual_unconfirmed_exit")
+        self.assertEqual(result["stop_request_count"], 1)
+        self.assertEqual(len(channel.commands), 1)
+        self.assertEqual(proc.calls, 1)
+
+    def test_terminal_output_before_shutdown_skips_stop_request(self):
+        for line, reason, outcome in (
+            (SUCCESS_LINE, "complete", "success"),
+            (FAILURE_LINE, "prematch_missing", "probe_failed"),
+        ):
+            with self.subTest(reason=reason):
+                clock = FakeClock()
+                channel = FakeStopChannel()
+                sup, proc = self.make(clock, stop_channel=channel)
+                sup.note_go()
+                clock.advance_s(10)
+                sup.offer_output(line.encode())
+                clock.advance_s(45)
+                self.assertFalse(sup.request_probe_stop())
+                self.assertEqual(channel.commands, [])
+                clock.advance_s(1)
+                result = sup.finish()
+                self.assertFalse(result["stop_request_sent"])
+                self.assertEqual(result["stop_request_count"], 0)
+                self.assertIsNone(result["stop_command"])
+                self.assertTrue(result["reading_stopped_confirmed"])
+                self.assertEqual(result["reading_stop_evidence"],
+                                 "client_terminal_summary:" + reason)
+                self.assertEqual(result["outcome"], outcome)
+                self.assertEqual(result["cleanup_requests"], 1)
+                self.assertEqual(proc.calls, 1)
+
+    def test_blocked_stop_channel_expires_and_recovery_output_rejected(self):
+        clock = FakeClock()
+        channel = FakeStopChannel(clock=clock, block_s=5)
+        sup, proc = self.make(clock, FakeProcess(exit_on_quit=False),
+                              stop_channel=channel)
+        sup.note_go()
+        clock.advance_s(55)
+        self.assertTrue(sup.request_probe_stop())
+        self.assertTrue(sup.expired)
+        self.assertEqual(sup.offer_output(DESTROYED_LINE.encode()), False)
+        self.assertEqual(sup.offer_output(SUCCESS_LINE.encode()), False)
+        self.assertEqual(sup.accepted_chunks, 0)
+        self.assertFalse(sup.request_probe_stop())
+        result = sup.finish()
+        self.assertEqual(result["stop_request_count"], 1)
+        self.assertEqual(len(channel.commands), 1)
+        self.assertEqual(result["late_rejected_chunks"], 2)
+        self.assertFalse(result["reading_stopped_confirmed"])
+        self.assertTrue(result["probe_stop_unconfirmed"])
+        self.assertEqual(result["risks"], ["probe_stop_unconfirmed"])
+        self.assertEqual(result["summary_state"], "missing")
+        self.assertIsNone(result["summary"])
+        self.assertFalse(result["success"])
+        self.assertTrue(result["manual_required"])
+        self.assertIn("late_data_rejected", result["issues"])
+        self.assertIn("deadline_expired", result["issues"])
+        self.assertEqual(proc.calls, 1)
+
+    def test_failed_stop_channel_is_not_retried_and_late_marker_cannot_help(self):
+        clock = FakeClock()
+        channel = FakeStopChannel(error=True)
+        sup, proc = self.make(clock, FakeProcess(exit_on_quit=False),
+                              stop_channel=channel)
+        sup.note_go()
+        clock.advance_s(55)
+        self.assertFalse(sup.request_probe_stop())
+        clock.advance_s(1)
+        self.assertFalse(sup.request_probe_stop())
+        self.assertEqual(len(channel.commands), 1)
+        clock.advance_s(4)
+        self.assertFalse(sup.offer_output(DESTROYED_LINE.encode()))
+        result = sup.finish()
+        self.assertEqual(result["stop_request_count"], 1)
+        self.assertTrue(result["stop_request_error"])
+        self.assertIn("console_stop_error", result["issues"])
+        self.assertFalse(result["reading_stopped_confirmed"])
+        self.assertTrue(result["probe_stop_unconfirmed"])
+        self.assertEqual(result["risks"], ["probe_stop_unconfirmed"])
+        self.assertEqual(result["late_rejected_chunks"], 1)
+        self.assertFalse(result["success"])
+        self.assertIsNone(result["summary"])
+        self.assertEqual(len(channel.commands), 1)
+        self.assertEqual(proc.calls, 1)
+
+    def test_process_exit_before_deadline_is_separate_stop_evidence(self):
+        clock = FakeClock()
+        sup, proc = self.make(clock)
+        sup.note_go()
+        clock.advance_s(20)
+        result = sup.finish()
+        self.assertTrue(result["exit_confirmed"])
+        self.assertEqual(result["cleanup_requests"], 1)
+        self.assertFalse(result["stop_request_sent"])
+        self.assertTrue(result["reading_stopped_confirmed"])
+        self.assertEqual(result["reading_stop_evidence"],
+                         "process_exit_before_deadline")
+        self.assertFalse(result["probe_stop_unconfirmed"])
+        self.assertFalse(result["process_exit_unconfirmed"])
+        self.assertEqual(result["risks"], [])
+        self.assertFalse(result["manual_required"])
+        self.assertEqual(result["outcome"], "missing_output")
+
+    def test_process_exit_at_deadline_without_summary_has_no_stop_proof(self):
+        clock = FakeClock()
+        sup, proc = self.make(clock)
+        clock.advance_s(60)
+        result = sup.finish()
+        self.assertEqual(result["summary_state"], "missing")
+        self.assertTrue(result["exit_confirmed"])
+        self.assertEqual(result["outcome"], "deadline_exceeded")
+        self.assertFalse(result["reading_stopped_confirmed"])
+        self.assertTrue(result["probe_stop_unconfirmed"])
+        self.assertEqual(result["risks"], ["probe_stop_unconfirmed"])
+        self.assertTrue(result["manual_required"])
 
     def test_fixture_reparse_detection_uses_windows_attribute(self):
         fake_stat = type("S", (), {"st_file_attributes": 0x400})()

@@ -10,6 +10,16 @@ wall-clock deadline. At/after the deadline no more output is accepted. If
 process exit cannot be confirmed, the scene is preserved for manual handling
 and probe-stop risk is listed separately.
 
+The optional injected stop_channel models sending the existing console command
+"script_client PP_ClientProbe_Destroy()" (public Northstar v1.31.16 source:
+script_client executes client Squirrel code synchronously; the frozen 0.1.2
+probe already exports global PP_ClientProbe_Destroy, which latches active=false
+and emitted=true before emitting its terminal summary). A stop request, its
+echo, a rejected late log, a wake budget, or quit echo is never treated as
+proof that client reads stopped; only a valid terminal summary accepted before
+the deadline (or a confirmed process exit before the deadline) is recorded as
+stopped-reading evidence, separately from process exit.
+
 FixtureRehearsal operates only under a freshly supplied empty temporary root:
 it renders the unchanged 0.1.2 template with a synthetic round, writes an LF
 hash manifest, simulates deployment into a fresh target and restores only when
@@ -34,6 +44,9 @@ TEMPLATE_DIR = ROOT / "northstar" / "drafts" / "client_probe_0.1.2"
 ROUND_RE = re.compile(r"\A[0-9a-f]{32}\Z")
 DURATION_NS = 60_000_000_000
 FEEDBACK_GUARD_NS = 250_000_000
+# Existing client VM command plus the frozen 0.1.2 global Destroy callback.
+# This is only a command string for an injected fake channel, not real input.
+STOP_COMMAND = "script_client PP_ClientProbe_Destroy()"
 TARGET_REL = Path("simulated_game/R2Northstar/mods/ProjectPilot.ClientObservation.Draft")
 STAGING_REL = Path("staging/ProjectPilot.ClientObservation.Draft")
 MANIFEST_NAME = "hash_manifest.json"
@@ -61,11 +74,13 @@ def _exists_or_link(path):
 class TrialSupervisor:
     """One-shot 60 s rehearsal supervisor with injected clock/fake process."""
 
-    def __init__(self, round_id, process, clock):
+    def __init__(self, round_id, process, clock, stop_channel=None):
         if not isinstance(round_id, str) or not ROUND_RE.fullmatch(round_id):
             raise TrialError("invalid round id")
         if not callable(clock):
             raise TrialError("invalid clock")
+        if stop_channel is not None and not callable(stop_channel):
+            raise TrialError("invalid stop channel")
         for name in ("request_console_quit", "poll_exit"):
             if not callable(getattr(process, name, None)):
                 raise TrialError("invalid process adapter")
@@ -92,6 +107,13 @@ class TrialSupervisor:
         self._cleanup_requests = 0
         self._summary = None
         self._summary_state = None
+        self._stop_channel = stop_channel
+        self._stop_requested = False
+        self._stop_request_count = 0
+        self._stop_request_offset_ns = None
+        self._stop_request_error = False
+        self._reading_stopped = False
+        self._stop_evidence = None
 
     def _add_issue(self, issue):
         if issue not in self._issues:
@@ -184,6 +206,62 @@ class TrialSupervisor:
             raise TrialError("unconfirmed exit with code")
         return confirmed, code
 
+    def _parse_buffer(self):
+        if len(self._buffer) == 0:
+            return "missing", None
+        try:
+            parsed = extract_summary(bytes(self._buffer), self._round)
+        except ValueError:
+            return "rejected", None
+        return ("complete" if parsed["complete"] else "probe_failed"), parsed
+
+    def _refresh_stop_from_buffer(self):
+        if self._reading_stopped:
+            return
+        state, parsed = self._parse_buffer()
+        if state in ("complete", "probe_failed"):
+            self._reading_stopped = True
+            self._stop_evidence = "client_terminal_summary:" + parsed["reason"]
+
+    def request_probe_stop(self):
+        """Send STOP_COMMAND at most once through an injected fake channel.
+
+        Request acceptance/return or echo is not stop proof. Only an accepted
+        terminal probe summary (or confirmed process exit before the deadline)
+        proves reads stopped. A failed or slow channel is never retried.
+        """
+        if self._finished:
+            raise TrialError("already finished")
+        now = self._now()
+        if self._expire_if_due(now):
+            self._add_issue("deadline_expired")
+            return False
+        self._refresh_stop_from_buffer()
+        if self._reading_stopped or self._stop_requested:
+            return False
+        if self._stop_channel is None:
+            self._add_issue("stop_channel_unavailable")
+            return False
+        self._stop_requested = True
+        self._stop_request_count = 1
+        self._stop_request_offset_ns = now - self._start_ns
+        sent = False
+        try:
+            self._stop_channel(STOP_COMMAND)
+            sent = True
+        except Exception:
+            self._stop_request_error = True
+            self._add_issue("console_stop_error")
+        # The channel call consumes the same single fixed budget.
+        try:
+            after = self._now()
+        except Exception:
+            self._add_issue("clock_error")
+            return sent
+        if self._expire_if_due(after):
+            self._add_issue("deadline_expired")
+        return sent
+
     def finish(self):
         """Close once: parse accepted output, request quit once, summarize."""
         if self._finished:
@@ -203,6 +281,10 @@ class TrialSupervisor:
             else:
                 self._summary = parsed
                 self._summary_state = "complete" if parsed["complete"] else "probe_failed"
+        if self._summary_state in ("complete", "probe_failed"):
+            self._reading_stopped = True
+            if self._stop_evidence is None:
+                self._stop_evidence = "client_terminal_summary:" + self._summary["reason"]
 
         try:
             confirmed, code = self._poll_exit()
@@ -236,12 +318,19 @@ class TrialSupervisor:
 
         exit_confirmed = bool(confirmed)
         exit_code = code if confirmed else None
+        if (not self._reading_stopped and exit_confirmed
+                and now is not None and now < self.deadline_ns):
+            self._reading_stopped = True
+            self._stop_evidence = "process_exit_before_deadline"
         manual = False
         risks = []
         if not exit_confirmed:
             self._add_issue("exit_unconfirmed")
+        if not self._reading_stopped:
             self._add_issue("probe_stop_unconfirmed")
             risks.append("probe_stop_unconfirmed")
+            manual = True
+        if not exit_confirmed:
             outcome = "manual_unconfirmed_exit"
             manual = True
         elif exit_code != 0:
@@ -276,9 +365,17 @@ class TrialSupervisor:
             "late_rejected_chunks": self.late_rejected_chunks,
             "late_rejected_bytes": self.late_rejected_bytes,
             "cleanup_requests": self._cleanup_requests,
+            "stop_request_sent": self._stop_requested,
+            "stop_request_count": self._stop_request_count,
+            "stop_request_offset_ns": self._stop_request_offset_ns,
+            "stop_request_error": self._stop_request_error,
+            "stop_command": STOP_COMMAND if self._stop_requested else None,
+            "reading_stopped_confirmed": self._reading_stopped,
+            "reading_stop_evidence": self._stop_evidence,
             "exit_confirmed": exit_confirmed,
             "exit_code": exit_code,
-            "probe_stop_unconfirmed": not exit_confirmed,
+            "probe_stop_unconfirmed": not self._reading_stopped,
+            "process_exit_unconfirmed": not exit_confirmed,
             "expired": self.expired,
             "deadline_relative_ns": DURATION_NS,
             "elapsed_ns": None if now is None else now - self._start_ns,
