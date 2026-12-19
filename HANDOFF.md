@@ -1,6 +1,6 @@
 # Project Pilot 交接
 
-更新于 2026-12-19。已审至 [074](reports/074_console_stop_path_review.md)。073、074 连续两轮未接触实测或模型证据。按 D-052，Codex 已决定停止预检，不派发第三轮。见[裁决](communication/REVIEW.md)和[状态](communication/STATUS.json)。客户端停采与 20 Hz 仍未实测。
+更新于 2026-12-19。已审至 [074](reports/074_console_stop_path_review.md)。D-052 已停止纯预检，D-053 仅授权 113 一次客户端静止短测。以[远端状态](communication/STATUS.json)为准。
 
 ## 目前能确认的结果
 
