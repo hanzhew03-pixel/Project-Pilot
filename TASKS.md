@@ -33,6 +33,8 @@
 - [x] R-004-86 指令 101，[064](reports/064_supervision_check.md) 离线进程监督已审。保留原实机阻塞。
 - [x] R-004-87 指令 102，报告 [065](reports/065_preflight_review.md)：Windows 测试 12/12、7 项内存合成场景通过；候选仅在内存且旧暂存不变；静态审查同一宿主句柄/进程树不一致、Init 记录可见性、回环绑定（旧 `::` 通配障碍）、用户手动连接与 GO 起点、专服无自动键鼠正常关闭未建立等剩余阻塞。无新实机授权。
 
+- [x] R-004-95 指令 112，报告 [074](reports/074_console_stop_path_review.md)：修改前 90/90 复测、修改后 98/98；真实 Windows junction/硬链接验证通过。核对 v1.31.16 `script_client`/`executeCode` 同步执行线程与现有 0.1.2 全局 Destroy/Stop 锁存；`TrialSupervisor` 增加假停止通道/`request_probe_stop()`，区分请求、停采证据、进程退出，覆盖无输出/阻塞/迟到恢复拒收；未改探针/解析器/提取器；无实机/输入/部署/真实日志，阻塞主线程无法进程内停采、线程与输出未实测，列最小实机核对需求。samples=0。
+
 ## 下一步，按依赖顺序
 
 - [x] [057](reports/057_jump_cadence_and_refresh_audit.md) 核对采样与接收间隔，确认存在 360 ms 接收空档。写入与读取耗时尚未分离。
