@@ -35,6 +35,8 @@
 
 - [x] R-004-95 指令 112，报告 [074](reports/074_console_stop_path_review.md)：修改前 90/90 复测、修改后 98/98；真实 Windows junction/硬链接验证通过。核对 v1.31.16 `script_client`/`executeCode` 同步执行线程与现有 0.1.2 全局 Destroy/Stop 锁存；`TrialSupervisor` 增加假停止通道/`request_probe_stop()`，区分请求、停采证据、进程退出，覆盖无输出/阻塞/迟到恢复拒收；未改探针/解析器/提取器；无实机/输入/部署/真实日志，阻塞主线程无法进程内停采、线程与输出未实测，列最小实机核对需求。samples=0。
 
+- [!] R-004-96 指令 113，报告 [075](reports/075_client_probe_first_live_unknown_state.md)（blocked）：唯一一次实机客户端短测完成，D-053 授权已用、未重试。99/99 离线测试；0.1.2 模板哈希核对、独占部署、控制台核验、34.484 s内完成（t0=部署准备前，部署0.093s，22.14s控制台，24.296s connect，32.093s首终态）；客户端/专服正常控制台退出码均0，还原/哈希/0进程/端口无监听全部通过。首个失败点：探针成功初始化但首唤 `GetGameState()` 不在允许状态集合→`unknown_state`，`wait_wakes=1`、其余计数/原始时间全0，无有效读数（samples=0），未追20 Hz。原始日志/标记/备份留本机忽略目录。
+
 ## 下一步，按依赖顺序
 
 - [x] [057](reports/057_jump_cadence_and_refresh_audit.md) 核对采样与接收间隔，确认存在 360 ms 接收空档。写入与读取耗时尚未分离。
