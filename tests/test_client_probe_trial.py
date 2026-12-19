@@ -574,6 +574,19 @@ class ClientProbeTrialTests(unittest.TestCase):
                 except OSError:
                     pass
 
+    def test_conflicting_tail_invalidates_provisional_stop(self):
+        for exited in (False, True):
+            sup = trial.TrialSupervisor(ROUND, FakeProcess(exit_on_quit=exited), FakeClock())
+            sup.offer_output(SUCCESS_LINE)
+            self.assertFalse(sup.request_probe_stop())
+            sup.offer_output(FAILURE_LINE)
+            result = sup.finish()
+            self.assertEqual(result["summary_state"], "rejected")
+            self.assertFalse(result["success"])
+            self.assertEqual(result["reading_stopped_confirmed"], exited)
+            self.assertEqual(result["reading_stop_evidence"],
+                             "process_exit_before_deadline" if exited else None)
+
     def test_stop_command_uses_frozen_global_destroy_and_existing_console(self):
         self.assertEqual(trial.STOP_COMMAND,
                          "script_client PP_ClientProbe_Destroy()")

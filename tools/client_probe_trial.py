@@ -206,23 +206,6 @@ class TrialSupervisor:
             raise TrialError("unconfirmed exit with code")
         return confirmed, code
 
-    def _parse_buffer(self):
-        if len(self._buffer) == 0:
-            return "missing", None
-        try:
-            parsed = extract_summary(bytes(self._buffer), self._round)
-        except ValueError:
-            return "rejected", None
-        return ("complete" if parsed["complete"] else "probe_failed"), parsed
-
-    def _refresh_stop_from_buffer(self):
-        if self._reading_stopped:
-            return
-        state, parsed = self._parse_buffer()
-        if state in ("complete", "probe_failed"):
-            self._reading_stopped = True
-            self._stop_evidence = "client_terminal_summary:" + parsed["reason"]
-
     def request_probe_stop(self):
         """Send STOP_COMMAND at most once through an injected fake channel.
 
@@ -236,8 +219,15 @@ class TrialSupervisor:
         if self._expire_if_due(now):
             self._add_issue("deadline_expired")
             return False
-        self._refresh_stop_from_buffer()
-        if self._reading_stopped or self._stop_requested:
+        if self._stop_requested:
+            return False
+        # A valid prefix can suppress a redundant request. Only the final
+        # buffer can establish evidence, since later chunks may conflict.
+        try:
+            extract_summary(bytes(self._buffer), self._round)
+        except ValueError:
+            pass
+        else:
             return False
         if self._stop_channel is None:
             self._add_issue("stop_channel_unavailable")
@@ -283,8 +273,7 @@ class TrialSupervisor:
                 self._summary_state = "complete" if parsed["complete"] else "probe_failed"
         if self._summary_state in ("complete", "probe_failed"):
             self._reading_stopped = True
-            if self._stop_evidence is None:
-                self._stop_evidence = "client_terminal_summary:" + self._summary["reason"]
+            self._stop_evidence = "client_terminal_summary:" + self._summary["reason"]
 
         try:
             confirmed, code = self._poll_exit()

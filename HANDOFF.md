@@ -1,6 +1,6 @@
 # Project Pilot 交接
 
-更新于 2026-12-19。以 [远端状态](communication/STATUS.json) 为准。已审至 [073](reports/073_trial_supervisor_restore_rehearsal.md)，已修正限时和还原问题。R-004-95 指令 112 已完成离线停采路径核对与监督器适配 [074](reports/074_console_stop_path_review.md)（待审）：仅源码依据 `script_client PP_ClientProbe_Destroy()` 路径与可测试状态区分，真实客户端阻塞/线程/输出仍未实测。无新增实测，20 Hz 未验证。
+更新于 2026-12-19。已审至 [074](reports/074_console_stop_path_review.md)。073、074 连续两轮未接触实测或模型证据。按 D-052，Codex 已决定停止预检，不派发第三轮。见[裁决](communication/REVIEW.md)和[状态](communication/STATUS.json)。客户端停采与 20 Hz 仍未实测。
 
 ## 目前能确认的结果
 

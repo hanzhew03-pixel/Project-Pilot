@@ -4,7 +4,8 @@
 
 1. 通过 GitHub 连接器固定同一个 main 提交。先查 [STATUS](communication/STATUS.json) 与可选的 communication/STOP.md。
 2. 按 [信箱协议](communication/README.md) 对照 [指令](communication/TO_DEEPSEEK.md)、[回执](communication/TO_CODEX.md) 和 [已审位置](communication/REVIEW.md)。比较到 main，覆盖合并与独立提交。优先处理阻塞和未领指令，勿重复执行。
-3. 只读本批涉及的报告和源码。历史依据按需查 [归档索引](history/README.md)。旧版授权和已结束实验均不自动恢复。
+3. 按 D-052 核对同一目标最近两轮的证据及 Codex 裁决，未裁决不得自动续做。
+4. 只读本批涉及的报告和源码。历史依据按需查 [归档索引](history/README.md)。旧版授权和已结束实验均不自动恢复。
 
 实机对局启动、进入私人比赛与退出一律用控制台，禁止其他进出方式或回退。见 D-049。
 
