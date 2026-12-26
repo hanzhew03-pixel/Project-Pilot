@@ -99,11 +99,15 @@ class Physics:
     slide_in: float = SLIDE_IN
     slide_out: float = SLIDE_OUT
     slide_drag: float = SLIDE_DRAG
+    slide_boost: float = 0.
+    slide_cooldown_ticks: int = 0
 
     def __post_init__(self):
         if not (all(type(x) in (float,int) for x in
                     (self.gravity,self.air_accel,self.ground_takeoff,self.wall_accel,
-                     self.wall_speed,self.slide_in,self.slide_out,self.slide_drag))
+                     self.wall_speed,self.slide_in,self.slide_out,self.slide_drag,self.slide_boost))
+                and 0 <= self.slide_boost <= MAX_SPEED
+                and type(self.slide_cooldown_ticks) is int and 0 <= self.slide_cooldown_ticks <= LIMIT
                 and 0 < self.ground_takeoff <= 5000
                 and 0 <= self.wall_accel <= 5000 and WALL_MIN <= self.wall_speed <= MAX_SPEED
                 and 0 < self.slide_out < self.slide_in <= MAX_SPEED
@@ -128,6 +132,8 @@ class Motion(State):
     wall_ticks: int = 0
     events: tuple[str, ...] = ()
     entries: tuple[tuple[float, str], ...] = ()
+    next_slide_boost: int = 0
+    landing_slide: bool = False
 
 
 def _wish(action):
@@ -167,11 +173,20 @@ def _motion(s, a, crouch, boxes, physics):
     air_jump = s.air_jump
     wall, used, ticks = None, s.used_wall, 0
     on_wall = False
+    next_boost = s.next_slide_boost
     sliding_at_start = s.grounded and crouch and s.speed >= (
         physics.slide_out if s.sliding else physics.slide_in)
     if s.grounded:
         if sliding_at_start:
-            vx, vy = _limit(vx, vy, s.speed - physics.slide_drag * DT)
+            # Optional hypothesis. On landing the first grounded step owns
+            # the impulse. A held slide cannot retrigger on cooldown expiry.
+            if (physics.slide_boost and (not s.sliding or s.landing_slide)
+                    and s.tick >= next_boost and s.speed < MAX_SPEED):
+                gain = min(physics.slide_boost, MAX_SPEED-s.speed)
+                vx,vy = vx*(1+gain/s.speed),vy*(1+gain/s.speed)
+                next_boost = s.tick + physics.slide_cooldown_ticks
+                events.append("slide_boost")
+            vx, vy = _limit(vx, vy, hypot(vx,vy) - physics.slide_drag * DT)
             if jump:
                 events.append("slide_jump")
         else:
@@ -246,7 +261,9 @@ def _motion(s, a, crouch, boxes, physics):
         events.append("slide_start")
     return Motion(pos=p, vel=v, grounded=grounded, crouched=crouch, jump_held=a.jump,
                   tick=s.tick + 1, grace=grace, sliding=sliding, air_jump=air_jump, wall=wall,
-                  used_wall=used, wall_ticks=ticks, events=tuple(events))
+                  used_wall=used, wall_ticks=ticks, events=tuple(events),
+                  next_slide_boost=next_boost,
+                  landing_slide=bool(physics.slide_boost and sliding and not s.grounded))
 
 
 class Arena(Lane):

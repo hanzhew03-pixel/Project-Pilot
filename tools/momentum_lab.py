@@ -8,6 +8,8 @@ from tools.pilot_sim import Action,Course
 from tools.urban_arena import Arena,Trial,PUBLIC
 from tools.wall_contact import kick
 
+# A synthetic sensitivity check only. Never selected by default or by the gate.
+PULSE=replace(PUBLIC,slide_in=260,slide_boost=20,slide_cooldown_ticks=120)
 
 def fixture(scene,spawn,velocity,physics):
     course=Course(spawn,3000,-50,scene.spatial.boxes)
@@ -79,6 +81,7 @@ def chain(scene,delay=0,strafe=True,duck=True,physics=PUBLIC,repeat_strafe=False
     transfers=[]
     repeat=()
     wait=0
+    boost_tick=None
     while len(transfers)<4 and env.state.tick<420:
         before=env.state
         if before.grounded:
@@ -92,11 +95,15 @@ def chain(scene,delay=0,strafe=True,duck=True,physics=PUBLIC,repeat_strafe=False
         if "land" in s.events:
             arrival=s
             wait=0
+            boost_tick=None
+        if "slide_boost" in s.events:
+            boost_tick=s.tick
         if "jump" in s.events:
             if not before.grounded:
                 raise ValueError("unexpected jump")
             transfers.append(dict(arrival=arrival.tick,landing=arrival.speed,
                                   before=before.speed,takeoff=s.speed,at=s.tick,
+                                  boosted=boost_tick is not None,boost_tick=boost_tick,
                                   slide="slide_jump" in s.events))
             if repeat_strafe:
                 repeat=replay(sweep())
@@ -109,9 +116,15 @@ def chain(scene,delay=0,strafe=True,duck=True,physics=PUBLIC,repeat_strafe=False
 
 
 if __name__=="__main__":
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pulse",action="store_true",help="synthetic entry boost and cooldown")
+    args=parser.parse_args()
     c=Map()
     for delay in (0,1,3,6,12):
         for strafe,duck,repeat in ((True,True,False),(False,True,False),
                                   (True,False,False),(True,True,True)):
-            r=chain(c,delay,strafe,duck,repeat_strafe=repeat)
+            r=chain(c,delay,strafe,duck,physics=PULSE if args.pulse else PUBLIC,
+                    repeat_strafe=repeat)
+            r["profile"]="pulse_hypothesis" if args.pulse else "public"
             print(json.dumps(r))

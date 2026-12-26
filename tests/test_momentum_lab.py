@@ -1,7 +1,7 @@
 from dataclasses import replace
 import unittest
 
-from tools.momentum_lab import Map,chain,slide,wall,PUBLIC,fixture
+from tools.momentum_lab import Map,chain,slide,wall,PUBLIC,fixture,PULSE
 from tools.pilot_sim import Action
 from tools.roof_drill import PROFILES
 
@@ -83,3 +83,49 @@ class MomentumTests(unittest.TestCase):
                      dict(slide_drag=-1),dict(slide_out=True),dict(slide_out=0)):
             with self.assertRaises(ValueError):
                 replace(PUBLIC,**data)
+
+    def test_first_slide_and_rearm(self):
+        env=fixture(self.c,(-1050,-1260,0),(260,0,0),PULSE)
+        s=env.step(Action(crouch=True))
+        self.assertEqual(s.events,("slide_boost","slide_start"))
+        self.assertEqual(s.speed,279.25)
+        self.assertEqual(s.next_slide_boost,120)
+        for _ in range(125):
+            s=env.step(Action(crouch=True))
+            self.assertNotIn("slide_boost",s.events)
+        self.assertEqual(env.reset().next_slide_boost,0)
+
+    def test_one_before_exact_and_after_cooldown(self):
+        for t in (119,120,121):
+            env=fixture(self.c,(-1050,-1260,0),(260,0,0),PULSE)
+            env.state=replace(env.state,tick=t,next_slide_boost=120)
+            s=env.step(Action(crouch=True,jump=True))
+            self.assertEqual("slide_boost" in s.events,t>=120)
+            self.assertEqual(s.speed,279.25 if t>=120 else 259.25)
+            self.assertEqual(s.events[-2:],("slide_jump","jump"))
+
+    def test_landing_consumes_boost_only_once(self):
+        pulse=chain(self.c,physics=PULSE,strafe=False)["transfers"]
+        self.assertEqual([r["boosted"] for r in pulse],[True,False,False,True])
+        self.assertEqual([r["takeoff"] for r in pulse],[279.25,278.5,277.75,297.])
+        self.assertTrue(all(r["slide"] for r in pulse))
+
+    def test_jump_cancel_and_velocity_cap(self):
+        env=fixture(self.c,(-1050,-1260,0),(426,0,0),PULSE)
+        s=env.step(Action(crouch=True,jump=True))
+        self.assertAlmostEqual(s.speed,429.25)
+        self.assertFalse(s.sliding or s.landing_slide)
+        self.assertFalse(env.step(Action(crouch=True,jump=True)).events)
+
+    def test_inactive_default_and_bad_cooldown(self):
+        self.assertEqual(PUBLIC.slide_boost,0)
+        for kwargs in (dict(slide_cooldown_ticks=True),dict(slide_cooldown_ticks=-1),
+                       dict(slide_boost=-.1),dict(slide_boost=float("inf"))):
+            with self.assertRaises(ValueError):
+                replace(PUBLIC,**kwargs)
+
+    def test_delayed_boost_is_on_contact_not_jump(self):
+        a=chain(self.c,3,physics=PULSE)["transfers"][0]
+        self.assertEqual(a["boost_tick"],a["arrival"]+1)
+        self.assertEqual(a["at"]-a["boost_tick"],3)
+        self.assertAlmostEqual(a["takeoff"]-a["landing"],17)

@@ -2,7 +2,7 @@
 import math
 import unittest
 
-from tools.boost_screen import probe
+from tools.boost_screen import probe, slide
 
 
 class BoostScreenTests(unittest.TestCase):
@@ -18,9 +18,11 @@ class BoostScreenTests(unittest.TestCase):
     def test_slide_boundary(self):
         slides = self.data["slides"]
         self.assertEqual(slides[260][0]["after"], 240)
-        self.assertNotIn("slide_start", slides[265][0]["events"])
-        for speed in (266, 300):
+        # Evaluate entry before the first drag step and exit after that step.
+        self.assertNotIn("slide_start", slide(264.999)[0]["events"])
+        for speed in (265, 266, 300):
             self.assertIn("slide_start", slides[speed][0]["events"])
+            self.assertNotIn("slide_start", slides[speed][1]["events"])
             self.assertEqual([s["delta"] for s in slides[speed]], [-.75, -.75])
 
     def test_wall_gain(self):
