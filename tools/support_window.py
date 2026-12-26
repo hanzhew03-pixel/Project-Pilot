@@ -9,9 +9,9 @@ from tools.urban_arena import Arena
 
 
 class Window(Arena):
-    def __init__(self,base,records):
+    def __init__(self,base,records,*,trial=None):
         self.records=records
-        super().__init__(base.trial,physics=base.physics,spatial=base.spatial)
+        super().__init__(base.trial if trial is None else trial,physics=base.physics,spatial=base.spatial)
 
     def reset(self):
         self.records.clear()

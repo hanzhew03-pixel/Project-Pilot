@@ -109,3 +109,11 @@ python -B -S -m tools.stream_panel --workers 4 > streamed.jsonl。追加 --modes
 aligned 与 rear 延用已验证的速度方向策略和按初始朝向转身策略。ground 在 rear 上用接收时的地面状态拒收已过期的跳跃。turn 在 rear 上用最后收到的目标转角完成未转完的部分。local 在 rear 上将跳跃判定放在本地决策时钟，水平移动和转向仍延迟。combined 结合 turn 和 local。两个本地跳跃方案需要低延迟控制通路，不能等同于所有按键同延迟的实验。默认训练接口不启用这些实验。
 
 python -B -S -m tools.air_delivery streamed.jsonl --mode rear 会重放报告出现空中跳跃的回合，核对地面请求、实际离地、指令执行和下一物理步的时间顺序。departure 和 step 表示完成的物理帧数。issued 和 applied 为输入前的帧数。对没有顶棚碰撞的起跳帧，用独立竖直速度与位置公式检查冲量和按键上升沿。异常时先检查几何碰撞。该工具面向这些只从地面请求跳跃的策略，不适用于主动二段跳或未知日志。
+
+## 蹬墙合速度上限与探地距离
+
+python -B -S -m tools.kick_limits > kicks.csv。沿 b21 四面墙做双向高速测试。蹬墙当帧切向加速，然后叠加 175 单位的法向速度，最后将水平合速度限制在 430。诊断用起始条件独立计算期望，输出限速后切向、法向、纵向速度。below_entry 和 left_face 分别指未达入墙速度、指定起跳时已离开墙面，不能按零冲量统计。
+
+python -B -S -m tools.floor_offsets --workers 4 > offsets.jsonl。仅改变角色前方竖直探地射线的距离，采用 combined 模式复跑各个场景，其他观测和物理规则不变。默认对照 42、46、50、54 单位；原模拟器的默认距离依然为 54。可用 --distances 提供 1 到 64 之间的整数。前视距离只控制探地观测，不修改脚底碰撞体。
+
+python -B -S -m tools.spawn_offset --workers 2 > shifted.csv。沿出发点到第一目标向量的垂线平移起点 ±12 或 ±36 单位，保留原目标和朝向基准，检查起点足底全支撑且无碰撞。另取随机初始视角，使用 10、15、20、30 和 60 Hz 决策频率、新的延迟种子，逐条对照 42、54 单位两种探地距离。此批含 960 个额外合成扰动，重复使用同一套场地和物理，不是独立实机验证。

@@ -1,11 +1,12 @@
 """Controlled, deterministic headless probes of wall gain and slide hopping."""
 from dataclasses import replace
+from math import hypot
 import json
 
 from tools.action_tape import replay
 from tools.breakwater import Map
-from tools.pilot_sim import Action,Course
-from tools.urban_arena import Arena,Trial,PUBLIC
+from tools.pilot_sim import Action,Course,HZ,TAKEOFF
+from tools.urban_arena import Arena,Trial,PUBLIC,MAX_SPEED,WALL_TICKS
 from tools.wall_contact import kick
 
 # A synthetic sensitivity check only. Never selected by default or by the gate.
@@ -19,25 +20,35 @@ def fixture(scene,spawn,velocity,physics):
     return env
 
 
-def wall(scene,velocity=240,side=-1,sign=1,detach=None,physics=PUBLIC):
-    """Run along either exterior face of b21. Tick numbers are one-based."""
-    if side not in (-1,1) or sign not in (-1,1) or not 0<=velocity<=430:
+def wall(scene,velocity=240,side=-1,sign=1,detach=None,physics=PUBLIC,normal_axis=1):
+    """Run along an exterior face of b21. Tick numbers are one-based."""
+    if (type(normal_axis) is not int or normal_axis not in (0,1)
+            or type(side) is not int or type(sign) is not int
+            or side not in (-1,1) or sign not in (-1,1)
+            or type(velocity) not in (int,float) or not 0<=velocity<=MAX_SPEED):
         raise ValueError("invalid wall setup")
-    if detach is not None and not 1<=detach<=54:
+    if detach is not None and (type(detach) is not int or not 1<=detach<=WALL_TICKS):
         raise ValueError("invalid kick time")
-    x=1250 if sign>0 else 1592
-    env=fixture(scene,(x,201*side,100),(sign*velocity,0,0),physics)
+    start=(1421-171*sign,201*side,100) if normal_axis else (1421+197*side,-175*sign,100)
+    dx,dy=(sign,0) if normal_axis else (0,sign)
+    nx,ny=(0,side) if normal_axis else (side,0)
+    env=fixture(scene,start,(dx*velocity,dy*velocity,0),physics)
     speeds=[velocity]
     result=dict(touch_ticks=0,speeds=speeds,events=[],kick_velocity=None)
-    for t in range(1,56):
-        s=env.step(Action(forward=sign,jump=t==detach))
+    for t in range(1,WALL_TICKS+2):
+        s=env.step(Action(dx,dy,jump=t==detach))
         speeds.append(s.speed)
         result["events"].extend((t,e) for e in s.events)
         result["touch_ticks"]+=int(s.wall is not None)
         if "wall_jump" in s.events:
-            expected=kick(s.vel[0],0,0,side,175)
-            if max(abs(a-b) for a,b in zip(s.vel,expected))>1e-8:
-                raise ValueError("wall normal mismatch")
+            # Predict both components from the initial condition. Tangent gain
+            # precedes the normal impulse, then the whole XY vector is capped.
+            tangent=max(velocity,min(physics.wall_speed,velocity+t*physics.wall_accel/HZ))
+            vx,vy=kick(dx*tangent,dy*tangent,nx,ny,175)
+            scale=min(1.,MAX_SPEED/hypot(vx,vy))
+            expected=vx*scale,vy*scale,TAKEOFF-physics.gravity/HZ
+            if max(abs(a-b) for a,b in zip(s.vel,expected,strict=True))>1e-8:
+                raise ValueError("wall kick mismatch")
             result["kick_velocity"]=s.vel
             break
         if not s.wall:

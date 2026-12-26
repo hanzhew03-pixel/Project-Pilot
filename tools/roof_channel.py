@@ -51,13 +51,13 @@ def behind(obs):
 
 def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,
         retain=False,align=False,pivot=False,observer=None,rear_only=False,
-        latency=None,ground_only=False,continue_turn=False,local_jump=False):
+        latency=None,ground_only=False,continue_turn=False,local_jump=False,floor_distance=54):
     if type(hz) is not int or hz not in SUPPORTED_HZ or type(offset) is not int or abs(offset)>180:
         raise ValueError("invalid trial")
     delays=pattern if type(pattern) is tuple else PATTERNS[pattern]
     if not 1<=len(delays)<=60 or any(type(x) is not int or not 0<=x<=HZ for x in delays):
         raise ValueError("invalid delays")
-    env,initial=scene.runner(name,reverse,physics=PROFILES[profile])
+    env,initial=scene.runner(name,reverse,physics=PROFILES[profile],floor_distance=floor_distance)
     if observer is not None:
         env.env=observer(env.env)
     obs=env.reset(initial+offset)

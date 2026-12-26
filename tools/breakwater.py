@@ -57,7 +57,7 @@ class Spatial:
         return tuple(self._filter(h,i,j,self.reach) for h in self.hulls)
 
     def _rays(self,i,j):
-        # All eye/torso rays are 256 units. The vertical foot probe starts 54 ahead.
+        # Eye/torso rays are 256 units. The vertical foot probe starts at most 64 ahead.
         return self._filter(self.boxes,i,j,257)
 
 
@@ -86,9 +86,10 @@ class Map:
         if not self.trials:
             raise ValueError("empty scene")
 
-    def runner(self,name,reverse=False,*,physics=PUBLIC,indexed=True):
+    def runner(self,name,reverse=False,*,physics=PUBLIC,indexed=True,floor_distance=54):
         trial,yaw=self.trials[name,reverse]
-        env=Parkour(trial=trial,physics=physics,spatial=self.spatial if indexed else None)
+        env=Parkour(trial=trial,physics=physics,spatial=self.spatial if indexed else None,
+                    floor_distance=floor_distance)
         return env,yaw
 
     def play(self,name,reverse=False,*,physics=PUBLIC,indexed=True,hz=20):

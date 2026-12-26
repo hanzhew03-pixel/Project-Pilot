@@ -41,7 +41,7 @@ def stream(pattern,seed):
 MODES=("aligned","rear","ground","pivot","turn","local","combined")
 
 
-def measure(idx,case,mode,trace=None,recorder=Window):
+def measure(idx,case,mode,trace=None,recorder=Window,*,floor_distance=54):
     if mode not in MODES:
         raise ValueError("invalid mode")
     p,hz,n,r,offset,kind=case
@@ -51,6 +51,7 @@ def measure(idx,case,mode,trace=None,recorder=Window):
     result=run(scene(),n,r,p,hz,offset,"ideal",True,trace,retain=True,align=True,
                rear_only=mode not in ("aligned","pivot"),pivot=mode=="pivot",
                continue_turn=mode in ("turn","combined"),local_jump=mode in ("local","combined"),
+               floor_distance=floor_distance,
                latency=stream(kind,idx),ground_only=mode=="ground",
                observer=lambda b:recorder(b,contacts))
     details=[describe(c,result["ticks"]) for c in contacts]

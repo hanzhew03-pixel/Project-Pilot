@@ -93,7 +93,10 @@ class SpeedBonus:
 
 class Parkour:
     """60 Hz 物理，动作是相对转速和按键。step 返回观测、奖励、结束标志和诊断。"""
-    def __init__(self, side=1, *, physics=PUBLIC, trial=None, spatial=None):
+    def __init__(self, side=1, *, physics=PUBLIC, trial=None, spatial=None,floor_distance=54):
+        if type(floor_distance) is not int or not 1<=floor_distance<=64:
+            raise ValueError("invalid floor probe offset")
+        self.floor_distance=floor_distance
         self.env = Arena(rooftops(side) if trial is None else trial, physics=physics,
                          spatial=spatial)
         self.reset()
@@ -128,7 +131,7 @@ class Parkour:
             depth.append(_ray(eye, (cos(h)*cos(b), sin(h)*cos(b), sin(b)), boxes))
         # 身体前方两条净空射线和一道向下的探地射线，独立于俯仰。
         low, high = (_ray((x, y, z + h), (c, d, 0), boxes) for h in (16, 58))
-        floor = _ray((x + 54*c, y + 54*d, z + 8), (0, 0, -1), boxes)
+        floor = _ray((x + self.floor_distance*c, y + self.floor_distance*d, z + 8), (0, 0, -1), boxes)
         return dict(goal=local(delta), velocity=local(s.vel), speed=s.speed,
                     can_stand=not _blocked(s.pos, standing),
                     grounded=s.grounded, crouched=s.crouched, sliding=s.sliding,
