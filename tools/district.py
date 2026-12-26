@@ -75,6 +75,16 @@ def corner(obs):
                 jump=aligned and obs["grounded"] and obs["floor"]>18)
 
 
+def rolling(obs):
+    """Aim movement toward the next roof while yaw catches up."""
+    x,y,_ = obs["goal"]
+    angle = degrees(atan2(y,x))
+    a = abs(angle)
+    return Keys(w=a<67.5,s=a>112.5,a=-157.5<angle<=-22.5,d=22.5<=angle<157.5,
+                yaw=max(-1.,min(1.,angle/18)),
+                jump=a<15 and obs["grounded"] and obs["floor"]>18)
+
+
 def setup(name, profile, reverse):
     physics = PROFILES[profile]
     route = ROUTES[name][::-1] if reverse else ROUTES[name]

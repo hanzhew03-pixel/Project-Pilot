@@ -1,11 +1,29 @@
 import unittest
 
 from tools.district import PROFILES, ROUTES, build, center, graph, race
-from tools.district_view import replay
+from tools.district_view import replay, capture, corner, rolling
 from tools.parkour import Keys
 
 
 class DistrictTests(unittest.TestCase):
+    def test_motion_before_and_after_turn(self):
+        base = capture("spiral","public",False,corner)
+        moving = capture("spiral","public",False,rolling)
+        self.assertEqual(base["end"],"finish")
+        self.assertEqual(moving["end"],"finish")
+        self.assertEqual(base["turns"][0], dict(gate=3,start=319,low=0,stopped=3))
+        self.assertEqual(base["frames"][:320],moving["frames"][:320])
+        self.assertGreater(min(t["low"] for t in moving["turns"]),150)
+        self.assertLess(len(moving["frames"]),len(base["frames"]))
+
+    def test_relative_strafe(self):
+        for sign in (-1,1):
+            obs=dict(goal=(0,400*sign,0),grounded=True,floor=99)
+            k=rolling(obs)
+            self.assertEqual(k.d-k.a,sign)
+            self.assertFalse(k.w or k.jump)
+            self.assertEqual(k.yaw,sign)
+
     def test_graph(self):
         for p in PROFILES.values():
             links = graph(p)

@@ -21,12 +21,15 @@ output{font:14px monospace;color:#a6e9dc}footer{font-size:12px;color:#98afba}b{c
 <header><div><small>PROJECT PILOT　/　DISTRICT 01</small><h1>港湾四街 · 屋顶穿越</h1></div>
 <nav><select id="route" aria-label="路线"><option value="spiral">内旋环线</option><option value="market">市集折返</option><option value="switchback">蛇形长街</option><option value="steps">阶梯短线</option></select>
 <select id="way" aria-label="方向"><option value="0">正向</option><option value="1">反向</option></select>
-<select id="model" aria-label="物理参数"></select></nav></header>
+<select id="model" aria-label="物理参数"></select>
+<select id="policy" aria-label="转弯策略"><option value="rolling">连续侧移</option><option value="corner">松键减速</option></select></nav></header>
 <section>
 <aside>检查点<strong id="gates"></strong>水平速度<strong id="speed"></strong>垂直速度<strong id="vz"></strong></aside>
 <canvas aria-label="等距投影的十六栋屋顶和模拟移动轨迹"></canvas>
 <div id="readout"><small>60 HZ</small><strong id="event"></strong><span id="height"></span></div>
 </section>
+<nav><button id="turn">定位首个转弯</button><button id="another">下一处转弯</button>
+<output id="stats"></output><span class="muted">统计进点后 0.5 秒的水平速度</span></nav>
 <div class="bar"><button id="toggle">播放</button><button id="back" aria-label="上一帧">◀</button><button id="next" aria-label="下一帧">▶</button>
 <input id="time" type="range" min="0" step="1" value="0" aria-label="回放帧">
 <output id="timer"></output>
@@ -93,10 +96,20 @@ function draw(){
 }
 function stop(){active=false;$("toggle").textContent="播放"}
 function seek(i){stop();index=Math.max(0,Math.min(frames.length-1,i));draw()}
-function load(){
+let focusTurn=0;
+function turnTo(i,offset=0){
+ focusTurn=i%run.turns.length;
+ const t=run.turns[focusTurn];
+ $("stats").textContent="弯道 #"+t.gate+"　最低 "+t.low.toFixed(2)+"　零速 "+t.stopped+" 帧";
+ seek(t.start+offset)
+}
+function load(compare=false){
+ const prev=compare===true?run.turns[focusTurn]:null;
+ const offset=prev?index-prev.start:0;
  route=[...data.routes[$("route").value]];if(+$("way").value)route.reverse();
- run=data.runs[$("route").value][$("model").value][+$("way").value];
- frames=run.frames;$("time").max=frames.length-1;seek(0)
+ run=data.runs[$("policy").value][$("route").value][$("model").value][+$("way").value];
+ frames=run.frames;$("time").max=frames.length-1;
+ if(prev)turnTo(focusTurn,offset);else{turnTo(0);seek(0)}
 }
 function tick(now){
  if(!active)return;
@@ -114,6 +127,9 @@ function toggle(){
 $("time").oninput=e=>seek(+e.target.value);$("toggle").onclick=toggle;
 $("next").onclick=()=>seek(index+1);$("back").onclick=()=>seek(index-1);
 for(const id of ["route","way","model"])$(id).onchange=load;
+$("turn").onclick=()=>turnTo(0);
+$("another").onclick=()=>turnTo(focusTurn+1);
+$("policy").onchange=()=>load(true);
 window.onkeydown=e=>{
  if(e.target.tagName==="SELECT"||e.target.tagName==="INPUT"||e.code==="Space"&&e.target.tagName==="BUTTON")return;
  if(["Space","ArrowLeft","ArrowRight"].includes(e.code)){
