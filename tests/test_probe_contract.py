@@ -59,3 +59,26 @@ class Independent(unittest.TestCase):
             with self.assertRaises(ValueError):
                 aggregate([dict(row, **{k: v})])
         self.assertEqual(aggregate([])['total'], 0)
+
+    def test_window_vectors(self):
+        base = analyze(self.s, self.e)
+        vectors = [
+            ('exact_positive_fit', 172798, 1, 'positive', True),
+            ('exact_negative_fit', 0, -172799, 'negative', True),
+            ('missing_boot_zero', None, 0, 'zero', True),
+            ('missing_delta_fit', 172799, None, 'missing', True),
+            ('both_missing', None, None, 'missing', True),
+            ('positive_over_one', 172798, 2, 'positive', False),
+            ('negative_over_one', 0, -172800, 'negative', False),
+            ('negative_boot', -1, 0, 'zero', False),
+            ('wrong_sign', 10, 1, 'negative', False),
+            ('null_as_zero', 10, None, 'zero', False),
+        ]
+        for name, boot, delta, bucket, valid in vectors:
+            with self.subTest(case=name):
+                row = dict(base, boot_delta_s=boot, intro_delta_s=delta, intro_bucket=bucket)
+                if valid:
+                    self.assertEqual(aggregate([row])['total'], 1)
+                else:
+                    with self.assertRaises(ValueError):
+                        aggregate([row])
