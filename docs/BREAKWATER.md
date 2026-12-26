@@ -160,3 +160,9 @@ BWR1 为小端二进制。8 字节头依次是 4 字节标记、2 字节元数�
 运行 python -B -S -m tools.wall_chain > chain.csv，按 profile、side、sign、detach、wait 配对。isolated 仅保留原地面和墙体，city 加回周边结构。第 33 帧起跳，34 帧接墙，detach 帧蹬墙。wait=0 指着地后下一物理帧跳。assist 仅在地面剩单轴且低于入滑速度时尝试顺势跑。kick + gain - drag - collision 应等于 final，均为水平速率变化量，hits 列给出帧号和受阻分量。
 
 运行 python -B -S -m tools.wall_exit --latency > exit.csv。在 city 的地面补速版本上，二次起跳后用局部射线判断是否提前向侧面加速。delay 仅延迟这一个持续侧移指令，单位为 60 Hz 物理帧。issued 与 intervention 分别为发出和首次应用帧，空值表示未发生。stopped 计起跳次帧至二次触地（含）速度为零的帧数。progress 和 lateral 是相对原轨迹的纵、横向位移变化，正向分别为起跑方向和离墙方向。侧移可保留速度，未必增加路线进度。两套诊断均不修改默认控制或物理参数。
+
+## 双门窄巷
+
+python -B -S -m tools.alley_pass --dense > alley.csv 覆盖 52 到 65 帧蹬离、触地等待 0 到 12 帧、三套参数。lag 为空表示不侧移，否则在第一次滑跳后的空中跳过 lag 帧再向正 Y 按至落地。向西跨越 X=520 时线性插值求 Y，要求中心在 (-307.5,-166) 之内，且继续在地面向西滑行 10 帧。gap 为过线时离横向边界的较小距离。
+
+python -B -S -m tools.alley_link > link.csv 沿用第一门过线时的状态，测试继续滑、直线滑跳、滑跳时修正横向速度三类行为。第二门位于 X=135，从 X=165 起收窄到 (-307.5,-224.5)。要求西向速度不中断、跳跃组过门前已落地、过门后再观察 10 帧。此处 gap 取第一门后至结束每帧对指定通道的最小余量，负数代表超出训练通道，未必撞到实体。feedback 控制速度差，predict 与 long 在三个按键中选择使横向位置最接近 -261 的动作，依次假设按满一个 interval 后再惯性漂移 0.25 或 0.60 秒。interval 指空中侧向决策间隔，起跳按物理帧执行。--dense 单独验证 long 在每 6 或 12 帧更新时的表现。该实验针对固定路线，使用已知场地、速度与物理参数，独立于默认训练接口。
