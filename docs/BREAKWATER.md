@@ -41,3 +41,7 @@ momentum_lab 从静止起跑，delay 是从落地到按下跳跃之间的完整�
 运行 python -B -S -m tools.breakwater --hz 10，以 60 Hz 物理步和 10 Hz 控制频率跑完整场地。也支持 15、20、30 和 60 Hz。规则控制器 controller(obs, hz) 根据每个动作保持的时间换算转向量，调用 env.step 时使用 ticks=60//hz。单独的 --benchmark 和 --compare 保持 20 Hz。
 
 python -B -S -m tools.decision_sweep 对同一组屋顶路线比较固定 20 Hz 转向公式和适配公式。--profile 可选 public、legacy 或 single_jump_candidate。phase 是起步前静止的帧数，这些重复相位不构成独立样本。python -B -S -m tools.contact_sampling 显示不同观测频率下首次接触与加速的漏判。所有数据仅限合成诊断。
+
+## 落地时钟与保速
+
+运行 python -B -S -m tools.hop_clock > hops.csv。起跑至第 69 帧统一回放，之后每隔 60/hz 帧观察一次，phase 为从起跑时算起的采样余数。land 和 jump 是已完成的物理帧数，wait = jump - land - 1。miss 表示每次落地都漏掉首条地面指令，延续旧动作。全程不再侧移。guard 是仅用于开阔直道的实验策略，空中速度低于 265 时提前松蹲并按前进，保持到下一次起跳。run_in 表示实际使用了该动作。不要在低棚或墙面直接套用。共 288 条合成轨迹、1152 条转移记录，含未蹲对照组。

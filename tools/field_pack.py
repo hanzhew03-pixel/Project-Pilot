@@ -7,9 +7,9 @@ ROOT=Path(__file__).resolve().parents[1]
 MODULES="""check_observations pilot_sim route_course urban_arena parkour urban_probe
 roof_drill roof_curriculum roof_stress route_graph district breakwater
 action_tape wall_contact momentum_lab physics_confidence motion_gate motion_bench
-breakwater_plan wall_approach contact_sampling cadence landing_stats decision_sweep""".split()
+breakwater_plan wall_approach contact_sampling cadence landing_stats decision_sweep hop_clock""".split()
 TESTS="""action_tape wall_contact momentum_lab wall_approach breakwater motion_bench
-cadence landing_stats transfer_vectors decision_sweep""".split()
+cadence landing_stats transfer_vectors decision_sweep hop_clock""".split()
 
 
 def build(destination):

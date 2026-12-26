@@ -58,6 +58,23 @@ def slide(scene,velocity,physics=PUBLIC):
                 first=speeds[1],travel=s.pos[0]+1050,speeds=speeds)
 
 
+def sweep():
+    return [(9,0,1,-6,False,False),(18,0,-1,6,False,False),
+            (9,0,1,-6,False,False)]
+
+
+def launch(scene,physics,strafe):
+    env=fixture(scene,(-1050,-1260,0),(0,0,0),physics)
+    tape=[(32,1,0,0,False,False),(1,1,0,0,True,False)]
+    tape.extend(sweep() if strafe else [(36,1,0,0,False,False)])
+    snapshots=[]
+    for frame in replay(tape):
+        s=env.step(Action(*frame))
+        if s.tick in (32,33,69):
+            snapshots.append((s.tick,s.speed))
+    return env,snapshots
+
+
 def chain(scene,delay=0,strafe=True,duck=True,physics=PUBLIC,repeat_strafe=False,
           hold_forward=False):
     """Four landing-to-jump transfers, with fixed pre-landing input.
@@ -67,17 +84,7 @@ def chain(scene,delay=0,strafe=True,duck=True,physics=PUBLIC,repeat_strafe=False
     """
     if type(delay) is not int or not 0<=delay<=12:
         raise ValueError("invalid delay")
-    env=fixture(scene,(-1050,-1260,0),(0,0,0),physics)
-    tape=[(32,1,0,0,False,False),(1,1,0,0,True,False)]
-    def sweep():
-        return [(9,0,1,-6,False,False),(18,0,-1,6,False,False),
-                (9,0,1,-6,False,False)]
-    tape.extend(sweep() if strafe else [(36,1,0,0,False,False)])
-    snapshots=[]
-    for frame in replay(tape):
-        s=env.step(Action(*frame))
-        if s.tick in (32,33,69):
-            snapshots.append((s.tick,s.speed))
+    env,snapshots=launch(scene,physics,strafe)
     transfers=[]
     repeat=()
     wait=0
