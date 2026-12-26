@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Pilot · 港湾四街</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c151b;color:#e4eee9;font:14px system-ui,sans-serif}
+main{width:min(1220px,96%);margin:auto;padding:18px 0}header,nav,footer,.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between}h1{font-size:23px;margin:0;font-weight:650}small,.muted{color:#9bb1ba}
+small{letter-spacing:3px;font:bold 11px monospace;letter-spacing:2px;color:#72e4c8}
+button,select{font:inherit;border:1px solid #354957;background:#152630;color:inherit;border-radius:6px;padding:8px 13px;cursor:pointer}
+button:hover,select:hover{border-color:#73e7cb}#toggle{background:#81eed0;color:#102724;font-weight:700;min-width:78px}
+section{position:relative;background:radial-gradient(ellipse at 50% 40%,#213946,#111f29 68%);border:1px solid #2b414f;border-radius:12px;margin:15px 0}
+canvas{display:block;width:100%;height:min(65vh,690px);min-height:330px}
+aside{position:absolute;top:20px;left:20px;font-size:12px;color:#a7bdc8}
+strong{font:600 24px monospace;display:block;color:white;margin:3px 0 16px}
+#readout{position:absolute;top:20px;right:20px;text-align:right}
+.bar{padding:12px 0}input{flex:1;min-width:100px;accent-color:#78ecd1}
+output{font:14px monospace;color:#a6e9dc}footer{font-size:12px;color:#98afba}b{color:#f7bc73}
+@media(max-width:760px){aside,#readout{position:static;display:flex;gap:12px;align-items:center;justify-content:center;padding:8px;flex-wrap:wrap}strong{margin:0;font-size:16px}canvas{height:54vw;min-height:180px}nav{gap:4px}button,select{padding:7px}header{gap:8px}output{font-size:12px}}
+</style>
+<main>
+<header><div><small>PROJECT PILOT　/　DISTRICT 01</small><h1>港湾四街 · 屋顶穿越</h1></div>
+<nav><select id="route" aria-label="路线"><option value="spiral">内旋环线</option><option value="market">市集折返</option><option value="switchback">蛇形长街</option><option value="steps">阶梯短线</option></select>
+<select id="way" aria-label="方向"><option value="0">正向</option><option value="1">反向</option></select>
+<select id="model" aria-label="物理参数"></select></nav></header>
+<section>
+<aside>检查点<strong id="gates"></strong>水平速度<strong id="speed"></strong>垂直速度<strong id="vz"></strong></aside>
+<canvas aria-label="等距投影的十六栋屋顶和模拟移动轨迹"></canvas>
+<div id="readout"><small>60 HZ</small><strong id="event"></strong><span id="height"></span></div>
+</section>
+<div class="bar"><button id="toggle">播放</button><button id="back" aria-label="上一帧">◀</button><button id="next" aria-label="下一帧">▶</button>
+<input id="time" type="range" min="0" step="1" value="0" aria-label="回放帧">
+<output id="timer"></output>
+<select id="rate" aria-label="回放速度"><option>0.25×</option><option>0.5×</option><option selected>1×</option><option>2×</option></select></div>
+<footer><span>原创场地　·　青色为已通过轨迹　·　橙色为下一目标</span><span>空格播放或暂停　← → 逐帧</span><b>仅模拟　/　实机相似度未验证</b></footer>
+</main>
+<script>
+"use strict";
+const data=/*DATA*/null;
+const $=id=>document.getElementById(id),cv=document.querySelector("canvas"),ctx=cv.getContext("2d");
+for(const [k,[g,v]] of Object.entries(data.profiles))$("model").add(new Option("重力 "+g+"　起跳 "+v,k));
+let frames,route,run,index=0,active=false,clock=0,last=0;
+const project=([x,y,z])=>[600+.307*(x-y),121+.157*(x+y)-.37*z];
+function stroke(points,color,width=1,fill=false){
+ ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));
+ if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+}
+function dot(p,r,color){ctx.beginPath();ctx.arc(...p,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
+function building(i,step){
+ const [[a,b,c],[d,e,f]]=data.boxes[i], top=[[a,b,f],[d,b,f],[d,e,f],[a,e,f]];
+ const n=route.indexOf(i),target=n===step+1,past=n<=step&&n>=0;
+ const color=target?"#ffbc68":past?"#69d9bf":"#678797";
+ for(const [j,fill] of [[1,"#172833"],[2,"#223c49"]]){
+  const m=top[j],h=top[j+1];
+  stroke([m,h,[h[0],h[1],c],[m[0],m[1],c]].map(project),"#172634",1,fill);
+  for(let k=0;k<9;k++)for(let z=25;z<f-8;z+=38){
+   const v=t=>project([m[0]+(h[0]-m[0])*t/9,m[1]+(h[1]-m[1])*t/9,z]);
+   stroke([v(k+.18),v(k+.76)],(k+i+j+z)%7===0?"#e1a662":"#385262",3)
+  }
+ }
+ stroke(top.map(project),color,1.7,target?"#57483a":past?"#275857":"#304957");
+ const inset=top.map(([x,y,z])=>project([x+(x===a?16:-16),y+(y===b?16:-16),z]));
+ stroke([...inset,inset[0]],"#ffffff26");
+ for(let t=1;t<4;t++){
+  const x=a+t*(d-a)/4;
+  stroke([[x,b+18,f],[x,e-18,f]].map(project),"#ffffff12");
+ }
+}
+const order=data.boxes.map((_,i)=>i).sort((a,b)=>(a%4+(a>>2))-(b%4+(b>>2)));
+function draw(){
+ const s=frames[index],g=s[5],w=cv.width,h=cv.height,k=Math.min(w/1200,h/665);
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);
+ ctx.setTransform(k,0,0,k,(w-k*1200)/2,(h-k*665)/2);
+ for(let x=-200;x<=1600;x+=100)for(const j of [0,1]){
+  const pt=y=>project(j?[x,y,-40]:[y,x,-40]);stroke([pt(-200),pt(1600)],"#65879627")
+ }
+ order.forEach(i=>building(i,g));
+ ctx.setLineDash([4,6]);stroke(frames.slice(index).map(project),"#d3e4ea88",1.5);ctx.setLineDash([]);
+ stroke(frames.slice(0,index+1).map(project),"#6cf8d2",3);
+ route.forEach((id,n)=>{
+  const [[a,b],[d,e,f]]=data.boxes[id],p=project([(a+d)/2,(b+e)/2,f]);
+  dot(p,15,n===g+1?"#ffbc68":n<=g?"#69d9bf":"#a2bcc7");
+  ctx.fillStyle="#10262a";ctx.font="bold 15px monospace";ctx.textAlign="center";
+  ctx.fillText(n===0?"S":String(n),p[0],p[1]+5)
+ });
+ const p=project(s);dot(p,11,"#9effde40");dot(p,6,"#f8fffc");dot(p,3,"#0a685c");
+ $("gates").textContent=g+" / "+(route.length-1);
+ $("speed").textContent=s[3].toFixed(1);$("vz").textContent=s[4].toFixed(1);
+ $("height").textContent="高度　"+s[2].toFixed(1);
+ $("event").textContent=index===frames.length-1?(run.end==="finish"?"已完成":"未完成"):s[7].includes("jump")?"起跳":s[7].includes("land")?"落地":s[6]?"地面":s[4]>0?"上升":"下落";
+ $("timer").textContent=(index/data.hz).toFixed(2)+" / "+((frames.length-1)/data.hz).toFixed(2)+" s";
+ $("time").value=index
+}
+function stop(){active=false;$("toggle").textContent="播放"}
+function seek(i){stop();index=Math.max(0,Math.min(frames.length-1,i));draw()}
+function load(){
+ route=[...data.routes[$("route").value]];if(+$("way").value)route.reverse();
+ run=data.runs[$("route").value][$("model").value][+$("way").value];
+ frames=run.frames;$("time").max=frames.length-1;seek(0)
+}
+function tick(now){
+ if(!active)return;
+ clock+=Math.max(0,now-last)*data.hz*parseFloat($("rate").value)/1000;last=now;
+ const n=Math.min(frames.length-1,Math.floor(clock));
+ if(index!==n){index=n;draw()}
+ if(index===frames.length-1)stop()
+}
+function loop(now){tick(now);requestAnimationFrame(loop)}
+function toggle(){
+ if(active){stop();return}
+ if(index===frames.length-1)seek(0);
+ clock=index;last=performance.now();active=true;$("toggle").textContent="暂停"
+}
+$("time").oninput=e=>seek(+e.target.value);$("toggle").onclick=toggle;
+$("next").onclick=()=>seek(index+1);$("back").onclick=()=>seek(index-1);
+for(const id of ["route","way","model"])$(id).onchange=load;
+window.onkeydown=e=>{
+ if(e.target.tagName==="SELECT"||e.target.tagName==="INPUT"||e.code==="Space"&&e.target.tagName==="BUTTON")return;
+ if(["Space","ArrowLeft","ArrowRight"].includes(e.code)){
+  e.preventDefault();if(e.code==="Space")toggle();else seek(index+(e.code==="ArrowRight"?1:-1))
+ }
+};
+load();new ResizeObserver(()=>{
+ const d=Math.min(devicePixelRatio,2);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;draw()
+}).observe(cv);requestAnimationFrame(loop);
+</script></html>

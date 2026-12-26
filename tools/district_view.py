@@ -1,0 +1,45 @@
+"""Local HTML export. Motion is simulated at 60 Hz with 20 Hz decisions."""
+import argparse
+import json
+from pathlib import Path
+
+from tools.district import setup, corner, ROUTES, PROFILES, district_boxes
+from tools.parkour import Parkour
+from tools.pilot_sim import HZ
+
+
+def replay(name, profile, reverse):
+    trial, yaw = setup(name,profile,reverse)
+    runner = Parkour(physics=PROFILES[profile], trial=trial)
+    obs = runner.reset(yaw)
+    frames = []
+    while True:
+        s = runner.env.state
+        frames.append([*(round(x,3) for x in s.pos),round(s.speed,2),round(s.vel[2],2),
+                       len(s.entries),int(s.grounded),s.events])
+        if s.end:
+            return dict(frames=frames,end=s.end)
+        if s.tick%3 == 0:
+            action = corner(obs)
+        obs,_,_,_ = runner.step(action, ticks=1)
+
+
+def render():
+    template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
+    data = dict(boxes=district_boxes(),routes=ROUTES,hz=HZ,
+                profiles={k:[v.gravity,v.ground_takeoff] for k,v in PROFILES.items()},
+                runs={n:{p:[replay(n,p,r) for r in (False,True)] for p in PROFILES}
+                      for n in ROUTES})
+    raw = json.dumps(data,allow_nan=False,separators=(",",":"))
+    return template.replace("/*DATA*/null", raw.replace("<",r"\u003c"))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output",type=Path)
+    path = parser.parse_args().output
+    if path.suffix.lower() != ".html" or path.exists():
+        parser.error("specify an unused HTML output")
+    page = render()
+    with path.open("x",encoding="utf-8",newline="\n") as stream:
+        stream.write(page)
