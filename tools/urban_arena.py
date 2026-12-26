@@ -233,10 +233,14 @@ def _motion(s, a, crouch, boxes, physics):
 
 
 class Arena(Lane):
-    def __init__(self, trial, *, physics=LEGACY):
+    def __init__(self, trial, *, physics=LEGACY, spatial=None):
         self.physics = physics
         self.trial = trial
         super().__init__(trial.course)
+        if spatial is not None and (spatial.boxes != self.course.boxes
+                or spatial.reach < MAX_SPEED*DT):
+            raise ValueError("spatial index mismatch")
+        self.spatial = spatial
 
     def reset(self):
         p = self.course.spawn
@@ -253,8 +257,9 @@ class Arena(Lane):
         s = self.state
         if s.end:
             raise RuntimeError("本回合已结束，需 reset")
-        crouch = action.crouch or (s.crouched and _blocked(s.pos, self.hulls[0]))
-        m = _motion(s, action, crouch, self.hulls[crouch], self.physics)
+        hulls = self.hulls if self.spatial is None else self.spatial.near(s.pos)
+        crouch = action.crouch or (s.crouched and _blocked(s.pos, hulls[0]))
+        m = _motion(s, action, crouch, hulls[crouch], self.physics)
         entries = s.entries
         name, target = self.trial.targets[len(entries)]
 

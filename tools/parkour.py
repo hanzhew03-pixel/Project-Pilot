@@ -93,8 +93,9 @@ class SpeedBonus:
 
 class Parkour:
     """60 Hz 物理，动作是相对转速和按键。step 返回观测、奖励、结束标志和诊断。"""
-    def __init__(self, side=1, *, physics=PUBLIC, trial=None):
-        self.env = Arena(rooftops(side) if trial is None else trial, physics=physics)
+    def __init__(self, side=1, *, physics=PUBLIC, trial=None, spatial=None):
+        self.env = Arena(rooftops(side) if trial is None else trial, physics=physics,
+                         spatial=spatial)
         self.reset()
 
     def reset(self, yaw=0.):
@@ -110,7 +111,9 @@ class Parkour:
         x, y, z = s.pos
         a, b = radians(self.yaw), radians(self.pitch)
         c, d = cos(a), sin(a)
-        boxes = self.env.course.boxes
+        spatial = self.env.spatial
+        boxes = self.env.course.boxes if spatial is None else spatial.visible(s.pos)
+        standing = self.env.hulls[0] if spatial is None else spatial.near(s.pos)[0]
 
         def local(vec):
             u, v, w = vec
@@ -127,7 +130,7 @@ class Parkour:
         low, high = (_ray((x, y, z + h), (c, d, 0), boxes) for h in (16, 58))
         floor = _ray((x + 54*c, y + 54*d, z + 8), (0, 0, -1), boxes)
         return dict(goal=local(delta), velocity=local(s.vel), speed=s.speed,
-                    can_stand=not _blocked(s.pos, self.env.hulls[0]),
+                    can_stand=not _blocked(s.pos, standing),
                     grounded=s.grounded, crouched=s.crouched, sliding=s.sliding,
                     wall=s.wall is not None, air_jump=s.air_jump, grace=s.grace,
                     pitch=self.pitch, depth=tuple(depth), low=low, high=high, floor=floor)

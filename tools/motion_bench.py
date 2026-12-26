@@ -13,15 +13,23 @@ WALL = ((-100,12,0), (1800,40,400))
 BLOCK = ((112,-500,0), (160,500,400))
 
 
-def maneuver(skill, physics):
+def maneuver(skill, physics, *, scene=None, indexed=True):
     if skill not in REQUIRED:
         raise ValueError("unknown maneuver")
     wall = skill in ("wall_run", "wall_kick")
     height = {"freefall": 150, "air_turn": 200}.get(skill, 100 if wall else 0)
     extras = (WALL,) if wall else (BLOCK,) if skill == "collision" else ()
-    trial = Trial(Course((0,0,height), 2000, -300, (FLOOR,)+extras),
-                  tuple((str(k), (k,0,0)) for k in (1600,1700,1800,1900)))
-    sim = Arena(trial, physics=physics)
+    spatial=None
+    x=y=0
+    boxes=(FLOOR,)+extras
+    if scene is not None:
+        # South facade of b21, west wall of b11, and the open service lane.
+        x,y=((1250,-201) if wall else (217,-475) if skill=="collision" else (-1050,-1260))
+        boxes=scene.spatial.boxes
+        spatial=scene.spatial if indexed else None
+    trial = Trial(Course((x,y,height), 3500, -300, boxes),
+                  tuple((str(k), (x+k,y,0)) for k in (1600,1700,1800,1900)))
+    sim = Arena(trial, physics=physics,spatial=spatial)
     start = sim.reset()
     speed = {"slide": 300, "brake": 260, "air_turn": 240,
              "collision": 240}.get(skill, 240 if wall else 0)
@@ -135,7 +143,7 @@ def measure(skill, states):
                   dist(b.pos[:2],states[6].pos[:2]))
         labels = ["wall","kick","ground"]
     else:
-        _check(not events and b.pos[0] == 100 and not b.vel[0] and states[-2].vel[0]>0)
+        _check(not events and b.pos[0]-a.pos[0] == 100 and not b.vel[0] and states[-2].vel[0]>0)
         # In this fixture the pre-impact velocity has reached a plateau.
         prev = states[-2]
         _check(prev.vel[0] == states[-3].vel[0])
@@ -148,11 +156,19 @@ def measure(skill, states):
     return result
 
 
-def suite(physics):
-    return {k: measure(k,maneuver(k,physics)) for k in REQUIRED}
+def suite(physics, *, scene=None, indexed=True):
+    return {k: measure(k,maneuver(k,physics,scene=scene,indexed=indexed)) for k in REQUIRED}
 
 
 if __name__ == "__main__":
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--breakwater",action="store_true")
+    args=parser.parse_args()
+    scene=None
+    if args.breakwater:
+        from tools.breakwater import Map
+        scene=Map()
     print(json.dumps(dict(origin="synthetic", training_allowed=False,
-                          profiles={k:suite(v) for k,v in PROFILES.items()}),
+                          profiles={k:suite(v,scene=scene) for k,v in PROFILES.items()}),
                      allow_nan=False))
