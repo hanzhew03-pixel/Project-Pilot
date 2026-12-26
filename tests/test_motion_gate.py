@@ -25,6 +25,33 @@ def fixture(n=TRIALS):
 
 
 class MotionGateTests(unittest.TestCase):
+    def test_exact_inclusive_mean(self):
+        m, rows = fixture()
+        for row in rows:
+            jump = row["pairs"]["jump"]
+            jump["real"]["apex"] = .3
+            jump["sim"]["apex"] = .33
+        result = evaluate(m, rows)
+        self.assertEqual(result["status"], "eligible_for_review")
+        self.assertEqual(result["mean_similarity"]["jump"], .9)
+        rows[0]["pairs"]["jump"]["sim"]["apex"] = .33000000000000007
+        result = evaluate(m, rows)
+        self.assertEqual(result["joint_passes"], 45)
+        self.assertEqual(result["below_mean_minimum"], ["jump"])
+        self.assertEqual(result["status"], "blocked")
+
+    def test_cli_decimal_precision(self):
+        m, rows = fixture()
+        for r in rows:
+            r["pairs"]["brake"]["sim"]["stop_distance"] = 90.0
+        raw = json.dumps(dict(manifest=m, rows=rows))
+        for value, code in [("90.0", 0), ("89.999999999999999999", 1),
+                            ("1e-99999", 2), ("1e999999999999999999999999", 2)]:
+            result = subprocess.run([sys.executable,"-B","-S","-m","tools.motion_gate"],
+                                    input=raw.replace("90.0", value).encode(),
+                                    capture_output=True, timeout=15)
+            self.assertEqual(result.returncode, code, value)
+
     def test_empty(self):
         result = evaluate(*fixture(0))
         self.assertEqual(result["status"], "blocked")

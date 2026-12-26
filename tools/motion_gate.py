@@ -1,5 +1,7 @@
 """D-054: fail closed on missing or unreviewed evidence. Never runs training."""
 from math import isfinite
+from fractions import Fraction
+from decimal import Decimal, InvalidOperation
 import json
 import re
 import sys
@@ -8,7 +10,7 @@ from tools.physics_confidence import lower95
 
 VERSION = "motion-90-v1"
 TRIALS = 46
-MINIMUM = .90
+MINIMUM = Fraction(9, 10)
 # Keys are observables, not simulator configuration. All values are magnitudes
 # in engine units or seconds. Relative error uses the reference, not the model.
 REQUIRED = {
@@ -36,10 +38,13 @@ def _require(ok):
 
 
 def _number(x):
+    if type(x) is Decimal:
+        return (x.is_finite() and len(x.as_tuple().digits) <= 32
+                and abs(x.as_tuple().exponent) <= 64 and 0 <= x <= 1000000)
     return type(x) in (int, float) and 0 <= x <= 1e6 and isfinite(x)
 
 
-def trial_score(skill, real, sim):
+def _exact_score(skill, real, sim):
     """Return worst matched-scalar similarity and exact event agreement."""
     _require(type(skill) is str and skill in REQUIRED)
     for record in (real, sim):
@@ -51,14 +56,19 @@ def trial_score(skill, real, sim):
     _require(REQUIRED_EVENT[skill] in real["events"])
     scores = []
     for k in REQUIRED[skill]:
-        v, estimate = real[k], sim[k]
+        v, estimate = Fraction(str(real[k])), Fraction(str(sim[k]))
         # Stationary inputs cannot establish a positive movement capability.
         _require(v > 0 or k in ("height_change", "tangential_speed"))
         if v == 0:
-            scores.append(float(estimate == 0))
+            scores.append(Fraction(int(estimate == 0)))
         else:
-            scores.append(max(0., 1 - abs(estimate-v)/v))
+            scores.append(max(Fraction(0), 1 - abs(estimate-v)/v))
     return min(scores), real["events"] == sim["events"]
+
+
+def trial_score(skill, real, sim):
+    score, match = _exact_score(skill, real, sim)
+    return float(score), match
 
 
 def _identifier(name):
@@ -84,7 +94,7 @@ def evaluate(manifest, rows):
     _require(type(rows) is list and len(rows) <= TRIALS)
     ids, sources = set(), set()
     wins = dict.fromkeys(REQUIRED, 0)
-    similarity = dict.fromkeys(REQUIRED, 0.)
+    similarity = dict.fromkeys(REQUIRED, Fraction(0))
     passed = mismatches = 0
     for row in rows:
         _require(type(row) is dict and set(row) == {
@@ -101,11 +111,11 @@ def evaluate(manifest, rows):
         session_pass = True
         for skill, pair in pairs.items():
             _require(type(pair) is dict and set(pair) == {"real", "sim"})
-            score, match = trial_score(skill, pair["real"], pair["sim"])
+            score, match = _exact_score(skill, pair["real"], pair["sim"])
             ok = match and score >= MINIMUM
             wins[skill] += int(ok)
             mismatches += int(not match)
-            similarity[skill] += score if match else 0.
+            similarity[skill] += score if match else 0
             session_pass &= ok
         passed += int(session_pass)
     n = len(rows)
@@ -116,7 +126,10 @@ def evaluate(manifest, rows):
     return {"protocol": VERSION, "status": "eligible_for_review" if qualifies else "blocked",
             "observed": n, "required": TRIALS, "joint_passes": passed,
             "joint_lower95": bound, "event_mismatches": mismatches, "passes": wins,
-            "mean_similarity": averages}
+            "mean_similarity": {k: float(v) if v is not None else None
+                                for k,v in averages.items()},
+            "below_mean_minimum": [k for k,v in averages.items()
+                                   if v is not None and v < MINIMUM]}
 
 
 def _unique(pairs):
@@ -129,10 +142,10 @@ def main():
     try:
         raw = sys.stdin.buffer.read(MAX_BYTES+1)
         _require(len(raw) <= MAX_BYTES)
-        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique, parse_float=Decimal)
         _require(type(data) is dict and set(data) == {"manifest", "rows"})
         result = evaluate(**data)
-    except (OSError, ValueError, TypeError, OverflowError, RecursionError):
+    except (OSError, ValueError, TypeError, OverflowError, RecursionError, InvalidOperation):
         print('{"status":"blocked","reason":"invalid_or_missing_evidence"}')
         return 2
     print(json.dumps(result, sort_keys=True, allow_nan=False))
