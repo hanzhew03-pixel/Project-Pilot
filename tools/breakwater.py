@@ -10,8 +10,20 @@ from tools.pilot_sim import Course, HZ, STANDING, CROUCHED, _expanded
 from tools.urban_arena import Trial, PUBLIC
 from tools.parkour import Parkour
 from tools.district import rolling
+from tools.cadence import SUPPORTED_HZ
+from dataclasses import replace
 
 DATA=Path(__file__).with_name("breakwater.json")
+
+
+def controller(obs,hz=20):
+    """Choose a single action held over one complete decision interval."""
+    if type(hz) is not int or hz not in SUPPORTED_HZ:
+        raise ValueError("invalid control frequency")
+    keys=rolling(obs)
+    x,y,_=obs["goal"]
+    angle=degrees(atan2(y,x))
+    return replace(keys,yaw=max(-1.,min(1.,angle/(360//hz))))
 
 
 class Spatial:
@@ -79,11 +91,11 @@ class Map:
         env=Parkour(trial=trial,physics=physics,spatial=self.spatial if indexed else None)
         return env,yaw
 
-    def play(self,name,reverse=False,*,physics=PUBLIC,indexed=True):
+    def play(self,name,reverse=False,*,physics=PUBLIC,indexed=True,hz=20):
         runner,yaw=self.runner(name,reverse,physics=physics,indexed=indexed)
         obs=runner.reset(yaw)
         while True:
-            obs,_,done,_=runner.step(rolling(obs),ticks=3)
+            obs,_,done,_=runner.step(controller(obs,hz),ticks=HZ//hz)
             if done:
                 return runner.env.state
 
@@ -138,13 +150,16 @@ if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--benchmark",action="store_true")
     p.add_argument("--compare",action="store_true")
+    p.add_argument("--hz",type=int,choices=SUPPORTED_HZ,default=20)
     args=p.parse_args()
+    if args.hz!=20 and (args.compare or args.benchmark):
+        p.error("reference comparison and benchmark use 20 Hz only")
     scene=Map()
     if args.benchmark:
         print(json.dumps(benchmark(scene)))
     else:
         for name,rev in scene.trials:
-            result=compare(scene,name,rev) if args.compare else scene.play(name,rev)
+            result=compare(scene,name,rev) if args.compare else scene.play(name,rev,hz=args.hz)
             print(name,rev,result.end,result.tick,len(result.entries),flush=True)
             if result.end!="finish":
                 raise SystemExit(1)

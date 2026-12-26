@@ -35,3 +35,9 @@ obs, reward, done, info = env.step(Keys(w=True), ticks=3)
 默认 PUBLIC 使用重力 750、地面起跳 340。单跳候选 600/298 对历史六跳的空中速度与落地时序更合适，不能外推为已标定其他动作。墙跑按切向速度判定，从 180 起可触发，沿墙加速度 360，目标速度 320，持续最多 54 帧，较高入速保持。正撞会丢失法向速度。平地普通跑速 260 未达到入铲门槛 265。入铲按阻力前判定，后续每步损失 0.75，低于 165 退出。
 
 momentum_lab 从静止起跑，delay 是从落地到按下跳跃之间的完整等待帧数。repeat 表示每跳重复侧移。--pulse 为独立假设，门槛 260、入铲增量 20、冷却 120 帧。默认不加脉冲。wall_approach 中角度以墙的切线为零度。上述程序仅复现实验，不能决定真实参数。合成结果不得计入实机验证，90% 门槛尚未满足，大规模训练保持关闭。
+
+## 可变决策频率
+
+运行 python -B -S -m tools.breakwater --hz 10，以 60 Hz 物理步和 10 Hz 控制频率跑完整场地。也支持 15、20、30 和 60 Hz。规则控制器 controller(obs, hz) 根据每个动作保持的时间换算转向量，调用 env.step 时使用 ticks=60//hz。单独的 --benchmark 和 --compare 保持 20 Hz。
+
+python -B -S -m tools.decision_sweep 对同一组屋顶路线比较固定 20 Hz 转向公式和适配公式。--profile 可选 public、legacy 或 single_jump_candidate。phase 是起步前静止的帧数，这些重复相位不构成独立样本。python -B -S -m tools.contact_sampling 显示不同观测频率下首次接触与加速的漏判。所有数据仅限合成诊断。

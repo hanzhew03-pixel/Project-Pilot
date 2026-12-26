@@ -7,14 +7,16 @@ ROOT=Path(__file__).resolve().parents[1]
 MODULES="""check_observations pilot_sim route_course urban_arena parkour urban_probe
 roof_drill roof_curriculum roof_stress route_graph district breakwater
 action_tape wall_contact momentum_lab physics_confidence motion_gate motion_bench
-breakwater_plan wall_approach""".split()
-TESTS="""action_tape wall_contact momentum_lab wall_approach breakwater motion_bench""".split()
+breakwater_plan wall_approach contact_sampling cadence landing_stats decision_sweep""".split()
+TESTS="""action_tape wall_contact momentum_lab wall_approach breakwater motion_bench
+cadence landing_stats transfer_vectors decision_sweep""".split()
 
 
 def build(destination):
     files={f"tools/{n}.py" for n in MODULES}
     files.update(f"tests/test_{n}.py" for n in TESTS)
     files.update({"tools/breakwater.json","tools/roof_courses.json","docs/BREAKWATER.md"})
+    files.add("tests/transfer_vectors.json")
     contents={}
     for name in sorted(files):
         path=ROOT/name
