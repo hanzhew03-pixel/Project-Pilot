@@ -1,0 +1,16 @@
+{
+  "Name": "ProjectPilot.ClientObservation.Draft",
+  "Description": "Draft only: read-only client local-pilot classic dropship-intro gate and continuous formal probe. Not deployed.",
+  "Version": "0.1.3",
+  "LoadPriority": 100,
+  "Scripts": [
+    {
+      "Path": "pp_client_probe.gnut",
+      "RunOn": "CLIENT && MP && !LOBBY",
+      "ClientCallback": {
+        "After": "PP_ClientProbe_Init",
+        "Destroy": "PP_ClientProbe_Destroy"
+      }
+    }
+  ]
+}
