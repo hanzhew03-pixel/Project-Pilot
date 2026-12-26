@@ -36,13 +36,14 @@ def air_events(trace):
 
 
 def evaluate(scene,case,index,mode,*,audit=False,observer=None):
-    if mode not in ("baseline","candidate","aligned","pivot"):
+    if mode not in ("baseline","candidate","aligned","pivot","rear"):
         raise ValueError("unknown policy")
     profile,hz,name,reverse,offset,pattern=case
     trace=[]
     adjust=mode!="baseline"
     result=run(scene,name,reverse,profile,hz,offset,delays(pattern,index),adjust,trace,
-               retain=adjust,align=mode in ("aligned","pivot"),pivot=mode=="pivot",observer=observer)
+               retain=adjust,align=mode in ("aligned","pivot","rear"),pivot=mode=="pivot",
+               observer=observer,rear_only=mode=="rear")
     if result["issued"]!=result["applied"]+result["pending"]+result["skipped"]:
         raise RuntimeError("unbalanced input channel")
     for e in ("air_jump","jump","land","wall_jump"):
@@ -54,7 +55,7 @@ def evaluate(scene,case,index,mode,*,audit=False,observer=None):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode",choices=("baseline","candidate","aligned","pivot"),default="aligned")
+    parser.add_argument("--mode",choices=("baseline","candidate","aligned","pivot","rear"),default="aligned")
     parser.add_argument("--wide",action="store_true",help="only offsets of plus or minus 135 degrees")
     parser.add_argument("--start",type=int,default=0)
     parser.add_argument("--count",type=int)

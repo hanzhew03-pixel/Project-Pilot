@@ -97,3 +97,7 @@ python -B -S -m tools.support_report windows.jsonl > windows.csv
 ## 首个屋顶目标与起步方向
 
 python -B -S -m tools.launch_panel --workers 4 > starts.csv。加 --extra 改用另一批延迟、偏角和决策频率。8 个有方向的屋顶路线起点按出发点与第一目标的位置组合去重，得到 5 种首段。aligned 检查起跳速度朝向。pivot 在静止且目标偏角至少 15 度时先转身。rear 只在起步观测中目标位于侧面或身后时选 pivot，选定后不在转身中切换。三版对同一条延迟序列运行，首个检查点、坠落或 300 帧即止，outcome 分别为 gate、fall 或 cutoff。height_error 是首次落地相对第一目标的高度差，没落地时为空。高度相同不足以证明站在同一个平台上。只做首段分析。
+
+## 完整路线复跑
+
+python -B -S -m tools.route_confirmation --workers 4 > rear.csv。使用首次观测的目标朝向选定策略，实际运行完整的 3840 个回合。运行 python -B -S -m tools.route_confirmation --check rear.csv windows.csv，对照之前独立运行的完整支撑记录。该组偏角为 ±10、±30、±75、±135 度，所以参考表只需在 ±135 度提供 pivot 行，其他角度使用 aligned。检测每一行的场景、计数、时间和离地记录。该面板用于复现已有策略的选择逻辑，不构成新的独立样本。
