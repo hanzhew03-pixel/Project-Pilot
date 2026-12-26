@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>街区训练场 · Project Pilot</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#eef4fc;--muted:#98adbf;--mint:#55ebc5;--line:#2e4152}
+body{margin:0;background:#0b121a;color:var(--ink);font:15px system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1370px;margin:auto;padding:24px clamp(14px,4vw,54px) 30px}
+header,.row,.brand,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:22px}
+.brand{font:bold 13px monospace;letter-spacing:2px}
+.brand i{width:23px;height:16px;background:linear-gradient(90deg,var(--mint) 0 26%,transparent 26% 37%,var(--mint) 37% 63%,transparent 63% 74%,var(--mint) 74%);transform:skew(-26deg)}
+small,label,.meta{color:var(--muted);font-size:13px}
+h1{margin:0;font-size:clamp(22px,3vw,34px);font-weight:700}
+select,button{font:inherit;border:1px solid var(--line);border-radius:7px;color:inherit;background:#162332;padding:9px 13px;cursor:pointer}
+button:hover,select:hover{border-color:var(--mint)}button:focus-visible{outline:2px solid var(--mint)}
+button.active,#play{background:var(--mint);color:#092b28;border-color:var(--mint);font-weight:700}
+#play{min-width:80px}
+#viewport{position:relative;background:#111e29;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#world{width:100%;height:clamp(285px,43vh,530px);display:block}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:#111c26}
+#stats div{padding:15px 20px;border-left:1px solid var(--line)}
+#stats b{display:block;font:600 clamp(18px,2vw,25px) monospace;margin-top:4px}
+#controls{margin:18px 0 12px;gap:8px}
+#readout{font:14px monospace;color:var(--mint);margin-left:auto}
+#chart{width:100%;height:88px;display:block;cursor:crosshair}
+#seek{width:100%;accent-color:var(--mint);margin:4px 0 15px;cursor:pointer}
+#events{gap:8px;max-height:94px;overflow:auto}
+#events button{font-size:13px;padding:6px 10px}
+#events span{font:12px monospace;color:var(--mint)}
+#events button.active span{color:#123835}
+#badges{display:flex;justify-content:space-between;position:absolute;top:15px;left:16px;right:16px;pointer-events:none}
+#badges span{background:#0e1827df;padding:6px 10px;border:1px solid #385162;border-radius:5px;font-size:13px}
+#mode{color:var(--mint)}
+article{margin:20px 0;line-height:1.7;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:13px}
+#profiles{margin:16px 0;gap:8px}
+#profiles button{font-size:14px}
+@media(max-width:650px){#stats{grid-template-columns:1fr 1fr}#stats div{padding:10px}main{padding:14px}#profiles button{padding:7px;font-size:12px}#controls button,select{padding:8px}#readout{width:100%}#world{height:310px}}
+</style>
+<main>
+<header><div class="brand"><i></i>PROJECT PILOT</div><small>离线模拟　/　60 Hz　/　物理验证中</small></header>
+<div class="row" style="justify-content:space-between"><h1>街区训练场</h1><div class="row"><select id="scene" aria-label="训练场景"></select><button id="camera">视角 · 斜视</button></div></div>
+<nav id="profiles" aria-label="物理参数"></nav>
+<section id="viewport">
+<canvas id="world" aria-label="三维场地与轨迹"></canvas><div id="badges"><span id="mode"></span><span id="goals"></span></div>
+<div id="stats"><div><small>水平速度 · 单位/秒</small><b id="vx"></b></div><div><small>竖直速度 · 单位/秒</small><b id="vz"></b></div><div><small>相对高度 · 单位</small><b id="z"></b></div><div><small>进程</small><b id="end"></b></div></div>
+</section>
+<div class="row" id="controls"><button id="play">播放</button><button id="restart">归零</button><button id="prev" aria-label="上一帧">◀</button><button id="next" aria-label="下一帧">▶</button><select id="rate" aria-label="播放倍速"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><span id="readout"></span></div>
+<canvas id="chart" aria-label="高度时间图"></canvas>
+<input id="seek" type="range" min="0" value="0" aria-label="回放进度">
+<nav id="events" aria-label="跳到事件"></nav>
+<article>选择场景和参数组以比较同一控制策略。空格播放或暂停，左右键逐帧，点击事件定位。图中虚线为当前参数的后续轨迹。角色用碰撞体表示。<br>每组数字依次为重力和地面起跳速度。600 / 298 仅是单跳候选，其他动作使用此组参数是压力测试。场景采用原创几何，结果不能代替独立实机验收。</article>
+</main>
+<script>
+'use strict'
+const data=/*PAYLOAD*/null, $=id=>document.getElementById(id)
+const names={public:'公开假设',legacy:'原始基线',single_jump_candidate:'单跳候选'}
+const events={jump:'起跳',air_jump:'空中跳',wall_start:'贴墙',wall_end:'离墙',wall_jump:'蹬墙',land:'落地',slide_start:'起滑',slide_jump:'滑跳',finish:'完成',timeout:'超时',fall:'坠落'}
+let view=0, playing=false, scene, frames, run, frame=0, time=0, profile='public', tick=0
+for(let [k,s] of Object.entries(data.scenes))$('scene').add(new Option(s.label,k))
+$('scene').value='steps'
+for(let [k,p] of Object.entries(data.profiles)){
+ let btn=document.createElement('button')
+ btn.textContent=names[k]+'　'+p.join(' / ');btn.dataset.id=k
+ btn.onclick=()=>{profile=k;load(frame)};$('profiles').append(btn)
+}
+function load(at=0){
+ scene=data.scenes[$('scene').value];run=scene.runs[profile];frames=run.frames
+ $('seek').max=frames.length-1
+ for(let el of $('profiles').children)el.classList.toggle('active',el.dataset.id===profile)
+ $('events').replaceChildren()
+ frames.forEach((r,i)=>{
+   let es=r[10].slice()
+   if(i===frames.length-1&&!es.includes(run.end))es.push(run.end)
+   for(let e of es){
+     let el=document.createElement('button'),ts=document.createElement('span')
+     ts.textContent=(i/data.hz).toFixed(2)+'s';el.append(ts,'　'+(events[e]||e));el.onclick=()=>seek(i);el.dataset.i=i;$('events').append(el)
+   }
+ })
+ seek(at)
+}
+function canvas(id){
+ const c=$(id),w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio)
+ if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return [g,w,h]
+}
+function world(){
+ const [g,w,h]=canvas('world'),f=frames[frame]
+ const scale=Math.min(w/Math.min(1120,Math.max(680,w)),h/500),x0=f[0],y0=f[1],z0=frames[0][2]
+ const proj=([x,y,z])=>[w*.36+(x-x0+(view?0:.41*(y-y0)))*scale,h*.66-((z-z0)*.85+(view?0:.31*(y-y0)))*scale]
+ function line(points,color,width=1){
+   g.beginPath();for(const p of points)g.lineTo(...proj(p));g.strokeStyle=color;g.lineWidth=width;g.stroke()
+ }
+ function face(points,fill,stroke){
+   g.beginPath();for(const p of points)g.lineTo(...proj(p));g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=stroke;g.lineWidth=1;g.stroke()
+ }
+ function box(lo,hi,bright=false){
+   const [x,y,z]=lo,[X,Y,Z]=hi
+   const p=[x,y,Z],q=[X,y,Z],r=[X,Y,Z],s=[x,Y,Z],b=[X,y,z],a=[x,y,z],c=[X,Y,z]
+   const stroke=bright?'#baffed':'#55728a'
+   face([q,r,c,b],bright?'#269c88':'#162635',stroke);face([a,b,q,p],bright?'#33d4a8':'#22384c',stroke)
+   face([p,q,r,s],bright?'#bcfff2':'#365166',stroke)
+   if(!bright)line([p,q],'#7d9eba',2)
+ }
+ const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0c1926');bg.addColorStop(1,'#22384a');g.fillStyle=bg;g.fillRect(0,0,w,h)
+ for(let j=-12;j<=12;j++){
+   const u=Math.floor(x0/100)*100+j*100
+   line([[u,y0-700,z0-90],[u,y0+700,z0-90]],'#294357')
+   line([[x0-1200,y0+j*100,z0-90],[x0+1200,y0+j*100,z0-90]],'#294357')
+ }
+ let blocks=scene.boxes.filter(([a,b])=>b[0]>x0-1000&&a[0]<x0+1250&&a[1]<y0+280&&b[1]>y0-280)
+ blocks.sort((a,b)=>a[1][2]-b[1][2]||b[0][1]-a[0][1])
+ for(let [lo,hi] of blocks){
+   const a=lo.slice(),b=hi.slice()
+   if(a[1]<y0-70&&b[1]>y0+70){a[1]=y0-70;b[1]=y0+70}
+   g.globalAlpha=b[1]<y0-.1?.35:1;box(a,b);g.globalAlpha=1
+ }
+ for(let [i,p] of scene.targets.entries()){
+   let [x,y]=proj(p),col=i<f[9]?'#46e6c0':'#ffcc67'
+   g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.ellipse(x,y,25*scale,Math.max(3,8*scale),0,0,7);g.stroke()
+   g.fillStyle=col;g.font='bold 12px monospace';g.fillText('0'+(i+1),x-6,y-14)
+ }
+ g.setLineDash([4,6]);line(frames.slice(frame,frame+240),'#efbd68',2);g.setLineDash([])
+ line(frames.slice(Math.max(0,frame-180),frame+1),'#5cf4d2',2)
+ const [x,y,z]=f,ht=f[6]?36:64
+ box([x-12,y-12,z],[x+12,y+12,z+ht],true)
+ let [cx,cy]=proj([x,y,z+ht]);g.fillStyle='#e6fff9';g.beginPath();g.moveTo(cx-5,cy-16);g.lineTo(cx+5,cy-16);g.lineTo(cx,cy-9);g.fill()
+ g.fillStyle='#aec4d4';g.font='11px monospace';g.fillText('X '+x.toFixed(1)+'   Y '+y.toFixed(1)+'   Z '+z.toFixed(1),16,h-16)
+}
+function chart(){
+ const [g,w,h]=canvas('chart')
+ let zs=frames.map(f=>f[2]),low=Math.min(...zs),high=Math.max(...zs,low+1)
+ let X=i=>i*w/(frames.length-1),Y=z=>h-9-(h-34)*(z-low)/(high-low)
+ g.fillStyle='#96aec1';g.font='12px monospace';g.fillText('高度　'+low.toFixed(1)+' — '+high.toFixed(1),2,13)
+ g.strokeStyle='#37526a';g.beginPath();g.moveTo(0,Y(zs[0]));g.lineTo(w,Y(zs[0]));g.stroke()
+ g.beginPath();zs.forEach((z,i)=>g.lineTo(X(i),Y(z)));g.strokeStyle='#57e8c6';g.lineWidth=1.6;g.stroke()
+ g.fillStyle='#ffcf75';g.fillRect(X(frame)-1,19,2,h-17);g.beginPath();g.arc(X(frame),Y(zs[frame]),4,0,7);g.fill()
+}
+function paint(){
+ const f=frames[frame]
+ $('play').textContent=playing?'暂停':frame===frames.length-1?'重播':'播放'
+ $('seek').value=frame;$('readout').textContent=(frame/data.hz).toFixed(2)+' s / '+((frames.length-1)/data.hz).toFixed(2)+' s　#'+frame
+ $('vx').textContent=f[3].toFixed(1);$('vz').textContent=f[4].toFixed(1);$('z').textContent=(f[2]-frames[0][2]).toFixed(2)
+ $('mode').textContent=f[8]?'滑铲':f[7]?'墙跑':f[6]?'下蹲':f[5]?'接地':f[4]>0?'上升':'下落'
+ $('end').textContent=frame===frames.length-1?events[run.end]:playing?'回放中':'已暂停'
+ $('goals').textContent=scene.targets.length?'到达 '+f[9]+' / '+scene.targets.length:'单跳对照'
+ for(const b of $('events').children)b.classList.toggle('active',+b.dataset.i===frame)
+ world();chart()
+}
+function seek(t){playing=false;frame=Math.max(0,Math.min(frames.length-1,Math.round(t)));time=frame;paint()}
+function toggle(){
+ if(playing){seek(frame);return}
+ if(frame===frames.length-1)seek(0)
+ playing=true;tick=performance.now();paint()
+}
+function loop(now){
+ if(playing){
+   time+=Math.max(0,(now-tick))*data.hz*Number($('rate').value)/1000;tick=now
+   let next=Math.min(Math.floor(time),frames.length-1)
+   if(frame!==next){frame=next;if(frame===frames.length-1)playing=false;paint()}
+ }
+ requestAnimationFrame(loop)
+}
+$('camera').onclick=()=>{view=1-view;$('camera').textContent=view?'视角 · 侧视':'视角 · 斜视';paint()}
+$('scene').onchange=()=>load()
+$('seek').oninput=e=>seek(+e.target.value)
+$('chart').onclick=e=>seek(e.offsetX/e.target.clientWidth*(frames.length-1))
+$('play').onclick=toggle;$('restart').onclick=()=>seek(0)
+$('prev').onclick=()=>seek(frame-1);$('next').onclick=()=>seek(frame+1)
+onkeydown=e=>{
+ if(['SELECT','INPUT'].includes(e.target.tagName))return
+ if(['Space','ArrowLeft','ArrowRight'].includes(e.code)){
+ e.preventDefault()
+ if(e.code==='Space'){if(!e.repeat)toggle()}else seek(frame+(e.code==='ArrowLeft'?-1:1))
+ }}
+onresize=paint;document.onvisibilitychange=()=>{if(document.hidden)seek(frame)}
+load(57);requestAnimationFrame(loop)
+</script></html>

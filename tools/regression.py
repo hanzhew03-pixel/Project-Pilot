@@ -5,7 +5,8 @@ import unittest
 
 GROUPS = {
     "motion": """boost_screen contact_heights flight_compare jump_audit jump_batch
-        jump_compare physics_confidence motion_gate flight_metrics physics_screen pilot_sim urban_arena roof_drill
+        jump_compare physics_confidence motion_gate flight_metrics physics_screen pilot_sim urban_arena
+        roof_drill roof_curriculum
         urban_boundaries urban_hop_robustness""",
     "courses": """long_course parkour parkour_bc parkour_boundaries ravine
         route_course speed_bonus""",
