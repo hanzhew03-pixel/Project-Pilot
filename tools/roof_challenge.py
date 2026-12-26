@@ -35,14 +35,14 @@ def air_events(trace):
     return events
 
 
-def evaluate(scene,case,index,mode,*,audit=False):
+def evaluate(scene,case,index,mode,*,audit=False,observer=None):
     if mode not in ("baseline","candidate","aligned","pivot"):
         raise ValueError("unknown policy")
     profile,hz,name,reverse,offset,pattern=case
     trace=[]
     adjust=mode!="baseline"
     result=run(scene,name,reverse,profile,hz,offset,delays(pattern,index),adjust,trace,
-               retain=adjust,align=mode in ("aligned","pivot"),pivot=mode=="pivot")
+               retain=adjust,align=mode in ("aligned","pivot"),pivot=mode=="pivot",observer=observer)
     if result["issued"]!=result["applied"]+result["pending"]+result["skipped"]:
         raise RuntimeError("unbalanced input channel")
     for e in ("air_jump","jump","land","wall_jump"):

@@ -80,3 +80,16 @@ baseline 使用原策略。candidate 增加按转向记录修正指令、延续�
 ## 落地支撑与多进程吞吐
 
 运行 python -B -S -m tools.landing_panel --workers 4 --compare > support.csv。默认单进程，可选 2 或 4。--compare 额外串行复跑并逐条核对。统计标准输出包含 3 套参数、4 条屋顶路线、双向及 10/20/30 Hz 下的落地事件。initial 为落地帧末 24×24 模拟脚底与同高度所有支撑矩形交集的并集面积占比。after3 和 after6 分别为之后 50 和 100 毫秒的支撑占比。离地取 0，回合提前结束则留空。该指标不衡量接触瞬间或后续连续稳定性。吞吐包含进程启动与结果汇集，不含 CSV 写出时间，仅作本机离线诊断。
+
+## 变延迟下的连续落地支撑
+
+用 Python 3.11 在解压目录运行，重定向采用 UTF-8。默认安排 baseline 与 aligned 全量、pivot 仅 ±135 度，一共 8640 回合，耗时数分钟。可以用 --start 59 --count 1 单独诊断原始事件，汇总工具只接受完整面板。
+
+```
+python -B -S -m tools.support_window --workers 4 > windows.jsonl
+python -B -S -m tools.support_report windows.jsonl > windows.csv
+```
+
+每次落地记录当帧和后续 6 帧的支撑面积占比，最长 100 毫秒。complete 表示一直着地，jump 为触发跳跃事件离开地面，edge 为无跳跃事件离开地面，censored 表示回合先结束。后三种都不会补零或填满。low_start 为落地时支撑不足一半的次数，low_any 统计窗口内任意时刻不足一半，low_later 统计落地时不少于一半但随后低于一半的次数。partial_final 和 low_final 只统计完整记录的最后一帧，分别使用 1-1e-6 和 0.5 阈值。无跳跃离开地面不一定是失误，支撑阈值只用于风险排查。
+
+运行 python -B -S -m tools.support_audit windows.jsonl > contacts.csv。对 low_any 或 edge 命中的接触重新运行整个回合，直至离地或回合结束，核对结果、计数与触地帧。gate_gains 统计本次连续站立期间新增的检查点，first_full 为第一次脚底完全获得支撑的相对帧，空值表示未观察到。departure 和 return_tick 是绝对帧，height_change 是下一次触地高度减去本次高度。没有下次触地则留空。只对筛选出的子集做长窗口检查。

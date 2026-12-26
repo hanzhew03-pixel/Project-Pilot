@@ -38,13 +38,15 @@ def pivot_if_stopped(obs,keys):
 
 
 def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,
-        retain=False,align=False,pivot=False):
+        retain=False,align=False,pivot=False,observer=None):
     if type(hz) is not int or hz not in SUPPORTED_HZ or type(offset) is not int or abs(offset)>180:
         raise ValueError("invalid trial")
     delays=pattern if type(pattern) is tuple else PATTERNS[pattern]
     if not 1<=len(delays)<=60 or any(type(x) is not int or not 0<=x<=HZ for x in delays):
         raise ValueError("invalid delays")
     env,initial=scene.runner(name,reverse,physics=PROFILES[profile])
+    if observer is not None:
+        env.env=observer(env.env)
     obs=env.reset(initial+offset)
     channel=Channel()
     stride=HZ//hz
