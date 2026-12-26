@@ -10,11 +10,11 @@ action_tape wall_contact momentum_lab physics_confidence motion_gate motion_benc
 breakwater_plan wall_approach contact_sampling cadence landing_stats decision_sweep hop_clock
 roof_channel district_delay corner_contact corner_guard roof_challenge roof_pairs landing_panel
 support_window support_report support_audit launch_panel route_confirmation stream_panel air_delivery
-kick_limits floor_offsets spawn_offset field_batch""".split()
+kick_limits floor_offsets spawn_offset field_batch field_codec precision_panel field_replay""".split()
 TESTS="""action_tape wall_contact momentum_lab wall_approach breakwater motion_bench
 cadence landing_stats transfer_vectors decision_sweep hop_clock roof_channel corner_contact corner_guard
 roof_challenge roof_pairs landing_panel support_window launch_panel route_confirmation stream_panel air_delivery
-kick_limits floor_offsets spawn_offset field_batch""".split()
+kick_limits floor_offsets spawn_offset field_batch field_codec field_replay""".split()
 
 
 def build(destination):
