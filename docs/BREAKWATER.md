@@ -93,3 +93,7 @@ python -B -S -m tools.support_report windows.jsonl > windows.csv
 每次落地记录当帧和后续 6 帧的支撑面积占比，最长 100 毫秒。complete 表示一直着地，jump 为触发跳跃事件离开地面，edge 为无跳跃事件离开地面，censored 表示回合先结束。后三种都不会补零或填满。low_start 为落地时支撑不足一半的次数，low_any 统计窗口内任意时刻不足一半，low_later 统计落地时不少于一半但随后低于一半的次数。partial_final 和 low_final 只统计完整记录的最后一帧，分别使用 1-1e-6 和 0.5 阈值。无跳跃离开地面不一定是失误，支撑阈值只用于风险排查。
 
 运行 python -B -S -m tools.support_audit windows.jsonl > contacts.csv。对 low_any 或 edge 命中的接触重新运行整个回合，直至离地或回合结束，核对结果、计数与触地帧。gate_gains 统计本次连续站立期间新增的检查点，first_full 为第一次脚底完全获得支撑的相对帧，空值表示未观察到。departure 和 return_tick 是绝对帧，height_change 是下一次触地高度减去本次高度。没有下次触地则留空。只对筛选出的子集做长窗口检查。
+
+## 首个屋顶目标与起步方向
+
+python -B -S -m tools.launch_panel --workers 4 > starts.csv。加 --extra 改用另一批延迟、偏角和决策频率。8 个有方向的屋顶路线起点按出发点与第一目标的位置组合去重，得到 5 种首段。aligned 检查起跳速度朝向。pivot 在静止且目标偏角至少 15 度时先转身。rear 只在起步观测中目标位于侧面或身后时选 pivot，选定后不在转身中切换。三版对同一条延迟序列运行，首个检查点、坠落或 300 帧即止，outcome 分别为 gate、fall 或 cutoff。height_error 是首次落地相对第一目标的高度差，没落地时为空。高度相同不足以证明站在同一个平台上。只做首段分析。

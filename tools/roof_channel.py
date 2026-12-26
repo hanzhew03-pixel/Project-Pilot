@@ -37,8 +37,14 @@ def pivot_if_stopped(obs,keys):
     return keys
 
 
+def behind(obs):
+    """Treat a perpendicular target as behind, allowing rotation roundoff."""
+    x,y,_=obs["goal"]
+    return (x!=0 or y!=0) and x<=1e-12*abs(y)
+
+
 def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,
-        retain=False,align=False,pivot=False,observer=None):
+        retain=False,align=False,pivot=False,observer=None,rear_only=False):
     if type(hz) is not int or hz not in SUPPORTED_HZ or type(offset) is not int or abs(offset)>180:
         raise ValueError("invalid trial")
     delays=pattern if type(pattern) is tuple else PATTERNS[pattern]
@@ -48,6 +54,8 @@ def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,
     if observer is not None:
         env.env=observer(env.env)
     obs=env.reset(initial+offset)
+    # Latch once. Rechecking during the turn would release movement too early.
+    pivot=pivot or (rear_only and behind(obs))
     channel=Channel()
     stride=HZ//hz
     tick=issued=turned=expiry=0
