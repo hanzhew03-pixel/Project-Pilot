@@ -76,3 +76,7 @@ baseline 使用原策略。candidate 增加按转向记录修正指令、延续�
 指定 --audit 可在每条结果的 air_events 中查看二段跳指令的发送帧、执行区间起点及两刻是否接地。例子为 python -B -S -m tools.roof_challenge --mode baseline --start 12 --count 1 --audit。外层时刻为已完成的物理步数，在下一物理步施加动作。此例第 1677 帧后发出请求，到第 1683 帧后才施加，角色已离开屋顶。
 
 可选实验 python -B -S -m tools.roof_challenge --mode pivot --wide，只运行原编号中初始偏角为 ±135 度的 960 条。pivot 在 aligned 基础上，角色接地且完全静止、目标偏角至少 15 度时暂缓移动并转身。不会强制刹停运动中的角色。第 1910 组可追加 --start 1910 --count 1 单独复现。--wide 输出为子集，不能直接交给全量三路配对程序。
+
+## 落地支撑与多进程吞吐
+
+运行 python -B -S -m tools.landing_panel --workers 4 --compare > support.csv。默认单进程，可选 2 或 4。--compare 额外串行复跑并逐条核对。统计标准输出包含 3 套参数、4 条屋顶路线、双向及 10/20/30 Hz 下的落地事件。initial 为落地帧末 24×24 模拟脚底与同高度所有支撑矩形交集的并集面积占比。after3 和 after6 分别为之后 50 和 100 毫秒的支撑占比。离地取 0，回合提前结束则留空。该指标不衡量接触瞬间或后续连续稳定性。吞吐包含进程启动与结果汇集，不含 CSV 写出时间，仅作本机离线诊断。

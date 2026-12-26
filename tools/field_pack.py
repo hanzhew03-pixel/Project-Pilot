@@ -8,10 +8,10 @@ MODULES="""check_observations pilot_sim route_course urban_arena parkour urban_p
 roof_drill roof_curriculum roof_stress route_graph district breakwater
 action_tape wall_contact momentum_lab physics_confidence motion_gate motion_bench
 breakwater_plan wall_approach contact_sampling cadence landing_stats decision_sweep hop_clock
-roof_channel district_delay corner_contact corner_guard roof_challenge roof_pairs""".split()
+roof_channel district_delay corner_contact corner_guard roof_challenge roof_pairs landing_panel""".split()
 TESTS="""action_tape wall_contact momentum_lab wall_approach breakwater motion_bench
 cadence landing_stats transfer_vectors decision_sweep hop_clock roof_channel corner_contact corner_guard
-roof_challenge roof_pairs""".split()
+roof_challenge roof_pairs landing_panel""".split()
 
 
 def build(destination):
