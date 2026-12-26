@@ -2,7 +2,7 @@
 import argparse
 from collections import Counter
 from dataclasses import replace
-from math import atan2,degrees
+from math import atan2,degrees,ceil
 import json
 
 from tools.breakwater import Map,controller
@@ -15,6 +15,12 @@ from tools.roof_drill import PROFILES
 def corrected(keys,target,turned,stride):
     error=(target-turned+180)%360-180
     return replace(keys,yaw=max(-1.,min(1.,error/(6*stride))))
+
+
+def residual(target,turned,stride):
+    """Keep turning toward the latest received bearing, never past it."""
+    error=(target-turned+180)%360-180
+    return max(1,min(stride,ceil(abs(error)/6)))
 
 
 def request(obs,hz,retry,align=False):
@@ -44,7 +50,8 @@ def behind(obs):
 
 
 def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,
-        retain=False,align=False,pivot=False,observer=None,rear_only=False):
+        retain=False,align=False,pivot=False,observer=None,rear_only=False,
+        latency=None,ground_only=False,continue_turn=False,local_jump=False):
     if type(hz) is not int or hz not in SUPPORTED_HZ or type(offset) is not int or abs(offset)>180:
         raise ValueError("invalid trial")
     delays=pattern if type(pattern) is tuple else PATTERNS[pattern]
@@ -61,27 +68,44 @@ def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,
     tick=issued=turned=expiry=0
     targets={}
     pending_jump=False
+    local=False
     keys=channel.keys
     while True:
         if tick%stride==0:
             x,y,_=obs["goal"]
             targets[tick]=turned+degrees(atan2(y,x))
             intent=request(obs,hz,retain and pending_jump,align)
+            if local_jump:
+                local=intent.jump
             if pivot:
                 intent=pivot_if_stopped(obs,intent)
             pending_jump=intent.jump
-            channel.send(tick,delays[issued%len(delays)],intent)
+            lag=delays[issued%len(delays)] if latency is None else next(latency,None)
+            if type(lag) is not int or not 0<=lag<=HZ:
+                raise ValueError("invalid or exhausted latency stream")
+            channel.send(tick,lag,intent)
             issued+=1
         last=channel.last
         packet=channel.read(tick)
         if channel.last!=last:
             keys=packet
+            # Optional local input adapter. Inspect ground only at delivery.
+            if ground_only and keys.jump and not obs["grounded"]:
+                keys=replace(keys,jump=False)
             if compensate:
                 # Receiver knows only the original request and its own yaw ledger.
-                keys=corrected(packet,targets[channel.last],turned,stride)
+                keys=corrected(keys,targets[channel.last],turned,stride)
                 expiry=tick+stride
         elif compensate and tick>=expiry:
-            keys=replace(keys,yaw=0.)
+            if continue_turn and channel.last>=0 and keys.yaw:
+                target=targets[channel.last]
+                duration=residual(target,turned,stride)
+                keys=corrected(keys,target,turned,duration)
+                expiry=tick+duration
+            else:
+                keys=replace(keys,yaw=0.)
+        if local_jump:
+            keys=replace(keys,jump=local)
         stop=tick+stride-tick%stride
         if channel.queue:
             stop=min(stop,channel.queue[0][0])
