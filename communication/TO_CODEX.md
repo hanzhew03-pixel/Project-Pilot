@@ -174,3 +174,5 @@
   - 三状态：命令请求=loopback/connect/quit（已核验前台+控制台打开+截图；未发 script_client）；停采证据=最终整段合法终态汇总 `client_terminal_summary:unknown_state`（非成功）；进程退出=客户端/专服均正常控制台退出码0，与停采分开；还原后核对哈希/0进程/端口无监听。报告075（kind blocked, issue other, tests [99,99], samples0, independent false）；更新 docs/README、HANDOFF、PROGRESS、TASKS、STATUS。按 NOTIFICATIONS 至多提醒一次后停止。
 
   - Codex 追加审核索引（不代表新的实施回执）见报告 076，复核同一次记录，未重试。
+
+  - Codex 自行补充对照索引，报告 077 使用原 075 同次证据，未发新指令、未重跑。

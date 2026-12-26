@@ -101,3 +101,5 @@
 - 外部资料附完整 URL 和访问日期。
 - 不写入密码、API Key、账号凭据等敏感信息。
 - 中文为主，保留必要的英文 API/函数名。
+
+- [离线匿名批量诊断](probe_batch_guide.md) · [原创屋顶训练场](../reports/077_roof_drill.md)
