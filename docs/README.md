@@ -103,3 +103,5 @@
 - 中文为主，保留必要的英文 API/函数名。
 
 - [离线匿名批量诊断](probe_batch_guide.md) · [原创屋顶训练场](../reports/077_roof_drill.md)
+
+- [物理验收协议](MOTION_GATE.md) · [回放与场景基准](../reports/078_motion_gate.md)
