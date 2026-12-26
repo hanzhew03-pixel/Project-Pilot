@@ -1,0 +1,100 @@
+"""Headless delayed-input roof trials with optional yaw compensation."""
+import argparse
+from collections import Counter
+from dataclasses import replace
+from math import atan2,degrees
+import json
+
+from tools.breakwater import Map,controller
+from tools.cadence import SUPPORTED_HZ
+from tools.district_delay import Channel,PATTERNS
+from tools.pilot_sim import HZ
+from tools.roof_drill import PROFILES
+
+
+def corrected(keys,target,turned,stride):
+    error=(target-turned+180)%360-180
+    return replace(keys,yaw=max(-1.,min(1.,error/(6*stride))))
+
+
+def request(obs,hz,retry):
+    keys=controller(obs,hz)
+    x,y,_=obs["goal"]
+    if retry and obs["grounded"] and abs(degrees(atan2(y,x)))<15:
+        return replace(keys,jump=True)
+    return keys
+
+
+def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,retain=False):
+    if type(hz) is not int or hz not in SUPPORTED_HZ or type(offset) is not int or abs(offset)>180:
+        raise ValueError("invalid trial")
+    delays=PATTERNS[pattern]
+    env,initial=scene.runner(name,reverse,physics=PROFILES[profile])
+    obs=env.reset(initial+offset)
+    channel=Channel()
+    stride=HZ//hz
+    tick=issued=turned=expiry=0
+    targets={}
+    pending_jump=False
+    keys=channel.keys
+    while True:
+        if tick%stride==0:
+            x,y,_=obs["goal"]
+            targets[tick]=turned+degrees(atan2(y,x))
+            intent=request(obs,hz,retain and pending_jump)
+            pending_jump=intent.jump
+            channel.send(tick,delays[issued%len(delays)],intent)
+            issued+=1
+        last=channel.last
+        packet=channel.read(tick)
+        if channel.last!=last:
+            keys=packet
+            if compensate:
+                # Receiver knows only the original request and its own yaw ledger.
+                keys=corrected(packet,targets[channel.last],turned,stride)
+                expiry=tick+stride
+        elif compensate and tick>=expiry:
+            keys=replace(keys,yaw=0.)
+        stop=tick+stride-tick%stride
+        if channel.queue:
+            stop=min(stop,channel.queue[0][0])
+        if compensate and expiry>tick:
+            stop=min(stop,expiry)
+        old=obs
+        obs,_,done,info=env.step(keys,ticks=stop-tick)
+        if trace is not None:
+            trace.append(dict(t=tick,last=channel.last,gates=len(env.env.state.entries),
+                              angle=round(degrees(atan2(old["goal"][1],old["goal"][0])),2),
+                              floor=round(old["floor"]),ground=old["grounded"],jump=keys.jump,
+                              yaw=round(keys.yaw,3),pos=tuple(round(v) for v in env.env.state.pos),
+                              events=info["events"]))
+        turned+=keys.yaw*6*info["ticks"]
+        tick+=info["ticks"]
+        if done:
+            return dict(end=info["end"],ticks=tick,gates=len(env.env.state.entries),
+                        issued=issued,skipped=channel.skipped,applied=channel.applied,
+                        pending=len(channel.queue))
+
+
+def panel(scene,profile,hz,pattern,offsets,retain=False):
+    counts=Counter()
+    cases=[]
+    for name in scene.data["routes"]:
+        for reverse in (False,True):
+            for offset in offsets:
+                a,b=[run(scene,name,reverse,profile,hz,offset,pattern,c,retain=c and retain) for c in (False,True)]
+                label=("failed","improved","regressed","passed")[2*(a["end"]=="finish")+(b["end"]=="finish")]
+                counts[label]+=1
+                cases.append([name,reverse,offset,a,b])
+    return dict(profile=profile,hz=hz,pattern=pattern,retain=retain,counts=counts,cases=cases)
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--profile",choices=tuple(PROFILES),default="public")
+    p.add_argument("--hz",type=int,choices=SUPPORTED_HZ,default=10)
+    p.add_argument("--retain",action="store_true")
+    args=p.parse_args()
+    scene=Map()
+    for pattern in PATTERNS:
+        print(json.dumps(panel(scene,args.profile,args.hz,pattern,(-45,0,45),args.retain)),flush=True)
