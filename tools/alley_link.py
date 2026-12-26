@@ -1,6 +1,7 @@
 """Link two alley gates with a grounded slide jump and a lateral correction."""
 import csv
 from itertools import product
+from math import isfinite
 import sys
 
 from tools.alley_pass import trial,LOW,HIGH,FOLLOW
@@ -33,7 +34,10 @@ def predict(y,vy,interval,accel,target=-261.,drift=.25):
     return min((0,-1,1),key=cost)
 
 
-def link(profile,detach,wait,lag=0,mode="feedback",interval=1,trace=None):
+def link(profile,detach,wait,lag=0,mode="feedback",interval=1,trace=None,*,bias_y=0.,bias_v=0.):
+    if any(type(x) not in (float,int) or not -100<=x<=100 or not isfinite(x)
+           for x in (bias_y,bias_v)):
+        raise ValueError("invalid lateral sensor bias")
     if mode not in ("coast","jump","feedback","predict","long") or type(interval) is not int or not 1<=interval<=12:
         raise ValueError("invalid controller")
     path=[]
@@ -53,10 +57,12 @@ def link(profile,detach,wait,lag=0,mode="feedback",interval=1,trace=None):
     for step in range(1,111):
         old=env.state
         if not old.grounded and step>=2 and (step-2)%interval==0:
+            y_obs=old.pos[1]+bias_y
+            v_obs=old.vel[1]+bias_v
             if mode=="feedback":
-                right=steer(old.pos[1],old.vel[1])
+                right=steer(y_obs,v_obs)
             elif mode in ("predict","long"):
-                right=predict(old.pos[1],old.vel[1],interval,PROFILES[profile].air_accel,
+                right=predict(y_obs,v_obs,interval,PROFILES[profile].air_accel,
                               drift=.60 if mode=="long" else .25)
         jump=mode!="coast" and step==1
         a=Action(right=right if not old.grounded else 0,jump=jump,crouch=True)
