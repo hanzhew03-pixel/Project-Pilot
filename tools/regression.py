@@ -8,7 +8,7 @@ GROUPS = {
         jump_compare physics_confidence motion_gate flight_metrics physics_screen pilot_sim urban_arena
         roof_drill roof_curriculum roof_stress sweep_reference sweep_comparison motion_bench
         urban_boundaries urban_hop_robustness""",
-    "courses": """long_course parkour parkour_bc parkour_boundaries ravine district route_graph
+    "courses": """long_course parkour parkour_bc parkour_boundaries ravine district route_graph district_delay
         route_course speed_bonus""",
     "observations": """motion motion_slide_jump motion_v2_draft motion_v2_extract
         motion_v2_slide_jump_chain record_motion live_input_adapter movement_probe

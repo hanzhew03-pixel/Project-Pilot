@@ -35,7 +35,7 @@ class DelayedGuide:
         self.stride = HZ // case.rate
         self.turns = deque([0.] * case.delay, maxlen=case.delay)
 
-    def __call__(self, obs):
+    def heading_error(self, obs):
         ahead, side, _ = obs["goal"]
         vf, vs, _ = obs["velocity"]
         delta = self.dticks / HZ
@@ -43,6 +43,11 @@ class DelayedGuide:
         error = (heading - sum(self.turns) + 180) % 360 - 180
         yaw = max(-1., min(1., error / (6*self.stride)))
         self.turns.extend([yaw*6] * self.stride)
+        return error
+
+    def __call__(self, obs):
+        error = self.heading_error(obs)
+        yaw = max(-1., min(1., error / (6*self.stride)))
         aligned = abs(error) < 25
         duck = not obs["can_stand"] or (obs["high"] < 55 and obs["low"] > 55)
         jump = aligned and obs["grounded"] and not duck and (
