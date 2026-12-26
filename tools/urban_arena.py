@@ -94,9 +94,20 @@ class Physics:
     grace_ticks: int = 0
     # Isolate measured single-jump hypotheses from wall/air impulses.
     ground_takeoff: float = TAKEOFF
+    wall_accel: float = 360.
+    wall_speed: float = WALL_SPEED
+    slide_in: float = SLIDE_IN
+    slide_out: float = SLIDE_OUT
+    slide_drag: float = SLIDE_DRAG
 
     def __post_init__(self):
-        if not (type(self.ground_takeoff) in (float, int) and 0 < self.ground_takeoff <= 5000
+        if not (all(type(x) in (float,int) for x in
+                    (self.gravity,self.air_accel,self.ground_takeoff,self.wall_accel,
+                     self.wall_speed,self.slide_in,self.slide_out,self.slide_drag))
+                and 0 < self.ground_takeoff <= 5000
+                and 0 <= self.wall_accel <= 5000 and WALL_MIN <= self.wall_speed <= MAX_SPEED
+                and 0 < self.slide_out < self.slide_in <= MAX_SPEED
+                and 0 <= self.slide_drag <= 5000 and self.slide_drag * DT <= self.slide_out
                 and 0 < self.gravity <= 5000 and 0 <= self.air_accel <= 5000
                 and type(self.grace_ticks) is int and 0 <= self.grace_ticks <= HZ):
             raise ValueError("运动参数超出范围")
@@ -156,9 +167,11 @@ def _motion(s, a, crouch, boxes, physics):
     air_jump = s.air_jump
     wall, used, ticks = None, s.used_wall, 0
     on_wall = False
+    sliding_at_start = s.grounded and crouch and s.speed >= (
+        physics.slide_out if s.sliding else physics.slide_in)
     if s.grounded:
-        if crouch and s.speed >= (SLIDE_OUT if s.sliding else SLIDE_IN):
-            vx, vy = _limit(vx, vy, s.speed - SLIDE_DRAG * DT)
+        if sliding_at_start:
+            vx, vy = _limit(vx, vy, s.speed - physics.slide_drag * DT)
             if jump:
                 events.append("slide_jump")
         else:
@@ -182,8 +195,9 @@ def _motion(s, a, crouch, boxes, physics):
                 ticks = s.wall_ticks + 1
                 if face != s.wall:
                     events.append("wall_start")
-                if abs(vt) < WALL_SPEED:
-                    vt = (1 if vt > 0 else -1) * min(WALL_SPEED, abs(vt) + 360 * DT)
+                if abs(vt) < physics.wall_speed:
+                    vt = (1 if vt > 0 else -1) * min(
+                        physics.wall_speed, abs(vt) + physics.wall_accel * DT)
                 kick = 0.
                 if jump:
                     vz, kick = TAKEOFF, sign * 175.
@@ -224,7 +238,10 @@ def _motion(s, a, crouch, boxes, physics):
     # 初次接触可能在同一步越过墙端、着地或立即蹬离。
     if (s.wall or on_wall) and not wall:
         events.append("wall_end")
-    sliding = grounded and crouch and hypot(*v[:2]) >= (SLIDE_OUT if s.sliding else SLIDE_IN)
+    # After qualifying at tick start, apply the exit threshold to post-drag speed.
+    # A new landing still needs the entry threshold. Jumping leaves the ground.
+    sliding = grounded and crouch and hypot(*v[:2]) >= (
+        physics.slide_out if sliding_at_start else physics.slide_in)
     if sliding and not s.sliding:
         events.append("slide_start")
     return Motion(pos=p, vel=v, grounded=grounded, crouched=crouch, jump_held=a.jump,

@@ -1,0 +1,117 @@
+"""Controlled, deterministic headless probes of wall gain and slide hopping."""
+from dataclasses import replace
+import json
+
+from tools.action_tape import replay
+from tools.breakwater import Map
+from tools.pilot_sim import Action,Course
+from tools.urban_arena import Arena,Trial,PUBLIC
+from tools.wall_contact import kick
+
+
+def fixture(scene,spawn,velocity,physics):
+    course=Course(spawn,3000,-50,scene.spatial.boxes)
+    trial=Trial(course,tuple((str(i),(2500+i*90,0,0)) for i in range(4)))
+    env=Arena(trial,physics=physics,spatial=scene.spatial)
+    env.state=replace(env.reset(),vel=velocity)
+    return env
+
+
+def wall(scene,velocity=240,side=-1,sign=1,detach=None,physics=PUBLIC):
+    """Run along either exterior face of b21. Tick numbers are one-based."""
+    if side not in (-1,1) or sign not in (-1,1) or not 0<=velocity<=430:
+        raise ValueError("invalid wall setup")
+    if detach is not None and not 1<=detach<=54:
+        raise ValueError("invalid kick time")
+    x=1250 if sign>0 else 1592
+    env=fixture(scene,(x,201*side,100),(sign*velocity,0,0),physics)
+    speeds=[velocity]
+    result=dict(touch_ticks=0,speeds=speeds,events=[],kick_velocity=None)
+    for t in range(1,56):
+        s=env.step(Action(forward=sign,jump=t==detach))
+        speeds.append(s.speed)
+        result["events"].extend((t,e) for e in s.events)
+        result["touch_ticks"]+=int(s.wall is not None)
+        if "wall_jump" in s.events:
+            expected=kick(s.vel[0],0,0,side,175)
+            if max(abs(a-b) for a,b in zip(s.vel,expected))>1e-8:
+                raise ValueError("wall normal mismatch")
+            result["kick_velocity"]=s.vel
+            break
+        if not s.wall:
+            break
+    return result
+
+
+def slide(scene,velocity,physics=PUBLIC):
+    env=fixture(scene,(-1050,-1260,0),(velocity,0,0),physics)
+    speeds=[velocity]
+    for _ in range(360):
+        s=env.step(Action(crouch=True))
+        speeds.append(s.speed)
+        if not s.sliding:
+            return dict(entry=velocity,active_ticks=s.tick-1,exit_speed=s.speed,
+                        first=speeds[1],travel=s.pos[0]+1050,speeds=speeds)
+    return dict(entry=velocity,active_ticks=360,exit_speed=None,
+                first=speeds[1],travel=s.pos[0]+1050,speeds=speeds)
+
+
+def chain(scene,delay=0,strafe=True,duck=True,physics=PUBLIC,repeat_strafe=False,
+          hold_forward=False):
+    """Four landing-to-jump transfers, with fixed pre-landing input.
+
+    delay is the number of complete grounded ticks before pressing jump.
+    No scripted velocity after reset. Starting from rest on the service road.
+    """
+    if type(delay) is not int or not 0<=delay<=12:
+        raise ValueError("invalid delay")
+    env=fixture(scene,(-1050,-1260,0),(0,0,0),physics)
+    tape=[(32,1,0,0,False,False),(1,1,0,0,True,False)]
+    def sweep():
+        return [(9,0,1,-6,False,False),(18,0,-1,6,False,False),
+                (9,0,1,-6,False,False)]
+    tape.extend(sweep() if strafe else [(36,1,0,0,False,False)])
+    snapshots=[]
+    for frame in replay(tape):
+        s=env.step(Action(*frame))
+        if s.tick in (32,33,69):
+            snapshots.append((s.tick,s.speed))
+    transfers=[]
+    repeat=()
+    wait=0
+    while len(transfers)<4 and env.state.tick<420:
+        before=env.state
+        if before.grounded:
+            action=Action(forward=int(hold_forward),crouch=duck,jump=wait==delay)
+            wait+=1
+        elif repeat:
+            action=Action(*repeat.pop(0))
+        else:
+            action=Action(forward=int(hold_forward),crouch=duck)
+        s=env.step(action)
+        if "land" in s.events:
+            arrival=s
+            wait=0
+        if "jump" in s.events:
+            if not before.grounded:
+                raise ValueError("unexpected jump")
+            transfers.append(dict(arrival=arrival.tick,landing=arrival.speed,
+                                  before=before.speed,takeoff=s.speed,at=s.tick,
+                                  slide="slide_jump" in s.events))
+            if repeat_strafe:
+                repeat=replay(sweep())
+        if s.end:
+            raise ValueError("course ended")
+    if len(transfers)!=4:
+        raise ValueError("incomplete hop chain")
+    return dict(delay=delay,strafe=strafe,duck=duck,repeat=repeat_strafe,forward=hold_forward,
+                initial=snapshots,transfers=transfers)
+
+
+if __name__=="__main__":
+    c=Map()
+    for delay in (0,1,3,6,12):
+        for strafe,duck,repeat in ((True,True,False),(False,True,False),
+                                  (True,False,False),(True,True,True)):
+            r=chain(c,delay,strafe,duck,repeat_strafe=repeat)
+            print(json.dumps(r))
