@@ -154,3 +154,9 @@ python -B -S -m tools.precision_panel --workers 4 > precision.csv。在相同物
 运行 python -B -S -m tools.field_replay --write replay-demo，目标目录须尚不存在。演示先以混合频率批量模拟，再逐条以独立环境验证，最后保存 20 个 .bwr 文件。用 python -B -S -m tools.field_replay --verify replay-demo/route-00.bwr 复核首条。回放只向本地模拟器发送记录内的按键，不会对真实客户端输入。按相同版本与环境复验，跨平台浮点误差也可能触发差异。
 
 BWR1 为小端二进制。8 字节头依次是 4 字节标记、2 字节元数据长度、2 字节决策条数。紧跟 UTF-8 的 Lane 参数和 84 字节初始观测。每步使用 3 个单字节保存实际帧数、按键位图（W A S D 跳 蹲从低位起）、结局编号；再写两个双精度转速、单精度奖励、单字节事件数、事件编号序列及 84 字节结果观测。结局和事件编号按 tools.field_replay 的 OUTCOMES 与 EVENTS 排列。结尾为 4 字节 CRC32，仅用于发现损坏。验证器还会在当前结构场地重走全部动作，核对观测、奖励、事件和终点。只保存离线合成数据。
+
+## 跑墙至二次触地
+
+运行 python -B -S -m tools.wall_chain > chain.csv，按 profile、side、sign、detach、wait 配对。isolated 仅保留原地面和墙体，city 加回周边结构。第 33 帧起跳，34 帧接墙，detach 帧蹬墙。wait=0 指着地后下一物理帧跳。assist 仅在地面剩单轴且低于入滑速度时尝试顺势跑。kick + gain - drag - collision 应等于 final，均为水平速率变化量，hits 列给出帧号和受阻分量。
+
+运行 python -B -S -m tools.wall_exit --latency > exit.csv。在 city 的地面补速版本上，二次起跳后用局部射线判断是否提前向侧面加速。delay 仅延迟这一个持续侧移指令，单位为 60 Hz 物理帧。issued 与 intervention 分别为发出和首次应用帧，空值表示未发生。stopped 计起跳次帧至二次触地（含）速度为零的帧数。progress 和 lateral 是相对原轨迹的纵、横向位移变化，正向分别为起跑方向和离墙方向。侧移可保留速度，未必增加路线进度。两套诊断均不修改默认控制或物理参数。
