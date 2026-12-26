@@ -117,3 +117,28 @@ python -B -S -m tools.kick_limits > kicks.csv。沿 b21 四面墙做双向高速
 python -B -S -m tools.floor_offsets --workers 4 > offsets.jsonl。仅改变角色前方竖直探地射线的距离，采用 combined 模式复跑各个场景，其他观测和物理规则不变。默认对照 42、46、50、54 单位；原模拟器的默认距离依然为 54。可用 --distances 提供 1 到 64 之间的整数。前视距离只控制探地观测，不修改脚底碰撞体。
 
 python -B -S -m tools.spawn_offset --workers 2 > shifted.csv。沿出发点到第一目标向量的垂线平移起点 ±12 或 ±36 单位，保留原目标和朝向基准，检查起点足底全支撑且无碰撞。另取随机初始视角，使用 10、15、20、30 和 60 Hz 决策频率、新的延迟种子，逐条对照 42、54 单位两种探地距离。此批含 960 个额外合成扰动，重复使用同一套场地和物理，不是独立实机验证。
+
+## 多路结构化观测
+
+运行 python -B -S -m tools.field_batch。该示例用同一份空间索引对 20 路分别执行 10、15、20、30、60 Hz 规则控制器，物理均为 60 Hz。没有权重更新或训练。与多进程吞吐基准不同，这是同步推进的多路接口。
+
+```python
+from tools.field_batch import Batch, Lane, COLUMNS, controller
+
+b = Batch([Lane("steps", hz=10), Lane("market", reverse=True, hz=30)])
+while not b.finished:
+    ids, values = b.inputs()
+    assert len(values) == len(ids) * len(COLUMNS)
+    actions = [None] * len(b.lanes)
+    for i in ids:
+        actions[i] = controller(b.frames[i].obs, b.lanes[i].hz)
+    for i, frame in enumerate(b.step(actions)):
+        if frame.terminal:
+            print(i, frame.episode, frame.end, frame.tick)
+```
+
+inputs 返回到期通道索引和按行排列的 array('f') 独立副本，列顺序见 COLUMNS。每行 21 个数，采用模拟单位，布尔值为 0、1。目标和速度均为局部坐标；输入不含路线名、全局位置、奖励或未来指令。step 接收与总路数等长的序列，不到期或结束通道传 None，推进到最近的决策边界。不同频率混用时把同一个动作期间的所有 frame.reward 相加，不能只取最后一段。frame.terminal 只在结束的那次 step 为真，之后 frame.end、终帧观测与时刻保留，奖励、步数增量和事件清零。reset([i]) 只复位已结束的通道，返回被复位的初帧，其他通道保持原快照，不能重复计奖。
+
+某个较快通道结束时，较慢通道可能还没到下一次决策。此时 ids 暂时为空，Batch 仍应按总路数传 None 继续。用 b.finished 判断全部结束。
+
+也可使用同模块的 Decisions(lanes, city)。inputs 返回同样的到期索引及观测，只需向 step 传入按索引顺序排列的到期动作。返回本轮完成的 Transition 元组。每条包含通道、回合、物理起止时刻、动作前后观测、动作、累计奖励、期间事件与结束原因。多速率下返回顺序按完成时间和通道编号，不能用提交动作的次序直接配对。该接口自动越过空决策边界。复位只接受已结束通道，不清除其他通道尚未完成的动作。
