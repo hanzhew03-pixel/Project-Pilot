@@ -17,18 +17,25 @@ def corrected(keys,target,turned,stride):
     return replace(keys,yaw=max(-1.,min(1.,error/(6*stride))))
 
 
-def request(obs,hz,retry):
+def request(obs,hz,retry,align=False):
     keys=controller(obs,hz)
     x,y,_=obs["goal"]
     if retry and obs["grounded"] and abs(degrees(atan2(y,x)))<15:
-        return replace(keys,jump=True)
+        keys=replace(keys,jump=True)
+    if keys.jump and align:
+        u,v,_=obs["velocity"]
+        # Delay takeoff while the momentum points >30 degrees off target.
+        if (u or v) and (x*u+y*v)<abs(x*v-y*u)*3**.5:
+            keys=replace(keys,jump=False)
     return keys
 
 
-def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,retain=False):
+def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,retain=False,align=False):
     if type(hz) is not int or hz not in SUPPORTED_HZ or type(offset) is not int or abs(offset)>180:
         raise ValueError("invalid trial")
-    delays=PATTERNS[pattern]
+    delays=pattern if type(pattern) is tuple else PATTERNS[pattern]
+    if not 1<=len(delays)<=60 or any(type(x) is not int or not 0<=x<=HZ for x in delays):
+        raise ValueError("invalid delays")
     env,initial=scene.runner(name,reverse,physics=PROFILES[profile])
     obs=env.reset(initial+offset)
     channel=Channel()
@@ -41,7 +48,7 @@ def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,ret
         if tick%stride==0:
             x,y,_=obs["goal"]
             targets[tick]=turned+degrees(atan2(y,x))
-            intent=request(obs,hz,retain and pending_jump)
+            intent=request(obs,hz,retain and pending_jump,align)
             pending_jump=intent.jump
             channel.send(tick,delays[issued%len(delays)],intent)
             issued+=1
@@ -66,6 +73,7 @@ def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,ret
             trace.append(dict(t=tick,last=channel.last,gates=len(env.env.state.entries),
                               angle=round(degrees(atan2(old["goal"][1],old["goal"][0])),2),
                               floor=round(old["floor"]),ground=old["grounded"],jump=keys.jump,
+                              velocity=tuple(round(x) for x in old["velocity"]),
                               yaw=round(keys.yaw,3),pos=tuple(round(v) for v in env.env.state.pos),
                               events=info["events"]))
         turned+=keys.yaw*6*info["ticks"]

@@ -59,3 +59,18 @@ python -B -S -m tools.corner_contact > corners.csv。在 40 栋主楼的四个�
 ## 可选的撞角检测
 
 python -B -S -m tools.corner_guard > guard.csv。baseline 是无输入的碰撞后速率，speed 用三条既有视线和低位射线，assisted 增加两条相对当前速度方向横移 ±0.04 的短探针，检测本步角色碰撞盒。trigger 表示精确方案是否按右移，unchanged 比较完整碰撞后状态。只针对空中两轴等速、视角与速度接近、预测同时触及不同轴的单步对照。探针需额外的模拟器几何权限，不属于原策略观测。未接入训练接口，不处理常规跑墙或地面转向。
+
+## 扩展屋顶对照
+
+在解压目录用 Python 3.11 运行以下命令。三次完整运行各含 3840 次离线模拟，可能需数十分钟。单独复查第 1033 组可以追加 --start 1033 --count 1。用于配对的三个文件都需要全量，重定向时使用 UTF-8。
+
+```
+python -B -S -m tools.roof_challenge --mode baseline > baseline.jsonl
+python -B -S -m tools.roof_challenge --mode candidate > candidate.jsonl
+python -B -S -m tools.roof_challenge --mode aligned > aligned.jsonl
+python -B -S -m tools.roof_pairs baseline.jsonl candidate.jsonl aligned.jsonl > pairs.csv
+```
+
+baseline 使用原策略。candidate 增加按转向记录修正指令、延续跳跃意图。aligned 额外检查目标方向与实际水平速度方向的夹角，超过 30 度时暂缓发出跳跃请求。只处理有水平速度的情况。所有策略均使用相同的起步偏角、指令延迟序列及物理配置。报告同时保留通过、失败、步数、检查点和误跳相关事件。固定合成场景可用于回归，不能当作独立实机样本。
+
+指定 --audit 可在每条结果的 air_events 中查看二段跳指令的发送帧、执行区间起点及两刻是否接地。例子为 python -B -S -m tools.roof_challenge --mode baseline --start 12 --count 1 --audit。外层时刻为已完成的物理步数，在下一物理步施加动作。此例第 1677 帧后发出请求，到第 1683 帧后才施加，角色已离开屋顶。
