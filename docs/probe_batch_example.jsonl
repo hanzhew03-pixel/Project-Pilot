@@ -1,0 +1,3 @@
+{"kind":"early_unknown","reads":0,"state_code":null,"boot_delta_s":null,"intro_delta_s":null,"intro_bucket":"missing"}
+{"kind":"later_unknown","reads":0,"state_code":0,"boot_delta_s":1,"intro_delta_s":0,"intro_bucket":"zero"}
+{"kind":"has_reads","reads":3,"state_code":null,"boot_delta_s":2,"intro_delta_s":1,"intro_bucket":"positive"}

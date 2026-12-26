@@ -92,9 +92,12 @@ class Physics:
     gravity: float = GRAVITY
     air_accel: float = AIR_ACCEL
     grace_ticks: int = 0
+    # Isolate measured single-jump hypotheses from wall/air impulses.
+    ground_takeoff: float = TAKEOFF
 
     def __post_init__(self):
-        if not (0 < self.gravity <= 5000 and 0 <= self.air_accel <= 5000
+        if not (type(self.ground_takeoff) in (float, int) and 0 < self.ground_takeoff <= 5000
+                and 0 < self.gravity <= 5000 and 0 <= self.air_accel <= 5000
                 and type(self.grace_ticks) is int and 0 <= self.grace_ticks <= HZ):
             raise ValueError("运动参数超出范围")
 
@@ -163,7 +166,7 @@ def _motion(s, a, crouch, boxes, physics):
             dx, dy = _limit(speed * wx - vx, speed * wy - vy, 1200 * DT)
             vx, vy = vx + dx, vy + dy
         if jump:
-            vz = TAKEOFF
+            vz = physics.ground_takeoff
             events.append("jump")
     else:
         face = None if crouch else _contact(s.pos, boxes)

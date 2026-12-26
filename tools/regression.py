@@ -5,7 +5,7 @@ import unittest
 
 GROUPS = {
     "motion": """boost_screen contact_heights flight_compare jump_audit jump_batch
-        jump_compare physics_confidence physics_screen pilot_sim urban_arena
+        jump_compare physics_confidence physics_screen pilot_sim urban_arena roof_drill
         urban_boundaries urban_hop_robustness""",
     "courses": """long_course parkour parkour_bc parkour_boundaries ravine
         route_course speed_bonus""",
@@ -13,7 +13,8 @@ GROUPS = {
         motion_v2_slide_jump_chain record_motion live_input_adapter movement_probe
         observations observation_quality feedback_timing cadence_probe cadence_preflight cadence_trial observation_rate
         observation_freshness client_probe_draft client_probe_revision client_probe_state_revision client_probe_log_extract client_probe_trial
-        probe_contract probe_diagnostics client_probe_triage""",
+        probe_contract probe_diagnostics client_probe_triage
+        probe_batch probe_batch_matrix probe_batch_cli probe_batch_integration""",
     "maintenance": "mailbox maintenance collaboration pp_auto_angel_city",
 }
 
