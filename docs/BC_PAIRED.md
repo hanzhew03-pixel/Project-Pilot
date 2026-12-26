@@ -42,3 +42,23 @@ python -B -m tools.bc_paired out bc1
 python -B -m tools.bc_paired out bc2
 python -B -m tools.bc_paired out bc3
 ~~~
+
+## MiMo 审核后的分层补测
+
+用户转交 MiMo 的评审指出复跑不能证明泛化，必须逐例核对。由 Codex 固定用例和判据并执行，非第三方封存盲测。地图与断崖没有共同的场景接口，故分开测试，不拼成 240 例。三个模型在补测前后 SHA-256 一致。
+
+要求每层 100% 满足上表相应判据。额外拒绝进程异常、超时、缺失记录和非有限输出。四个批次均正常结束，86 条用例唯一，无失败。没有独立的实机安全观测，不能声称已验证安全性。
+
+- BC1 32/32。12 和 15 Hz 各 16/16，重力 742、758，空中加速度 485、515，方向 ±1，起始角 ±33°，全组合，每因素每档 16/16。
+- BC2 30/30。8210 至 8219 每个折返种子 3/3；起点 (−24°,150)、(8°,80)、(24°,230) 分别 10/10。仅覆盖同一布局生成器。
+- BC3 24/24。延长量 −22、9、54 分别 8/8；方向 ±1、重力 740/760、加速度 480/520 全交叉，每长度每个组合 1/1。沿用已有物理条件，长度为新值。
+
+~~~sh
+python -B -m tools.bc_cross out bc1
+python -B -m tools.bc_cross out bc2 --block 0
+python -B -m tools.bc_cross out bc2 --block 1
+python -B -m tools.bc_cross out bc3
+python -B -m unittest tests.test_bc_cross tests.test_ravine tests.test_speed_bonus
+~~~
+
+每批上限 60 秒，由调用方限时。退出 2 需检查参数或失败记录。15 项测试通过。后续复用这些场景仅作回归。
