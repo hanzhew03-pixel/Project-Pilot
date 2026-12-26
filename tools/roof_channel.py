@@ -30,7 +30,15 @@ def request(obs,hz,retry,align=False):
     return keys
 
 
-def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,retain=False,align=False):
+def pivot_if_stopped(obs,keys):
+    x,y,_=obs["goal"]
+    if obs["grounded"] and obs["speed"]==0 and abs(degrees(atan2(y,x)))>=15:
+        return replace(keys,w=False,a=False,s=False,d=False,jump=False)
+    return keys
+
+
+def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,
+        retain=False,align=False,pivot=False):
     if type(hz) is not int or hz not in SUPPORTED_HZ or type(offset) is not int or abs(offset)>180:
         raise ValueError("invalid trial")
     delays=pattern if type(pattern) is tuple else PATTERNS[pattern]
@@ -49,6 +57,8 @@ def run(scene,name,reverse,profile,hz,offset,pattern,compensate,trace=None,*,ret
             x,y,_=obs["goal"]
             targets[tick]=turned+degrees(atan2(y,x))
             intent=request(obs,hz,retain and pending_jump,align)
+            if pivot:
+                intent=pivot_if_stopped(obs,intent)
             pending_jump=intent.jump
             channel.send(tick,delays[issued%len(delays)],intent)
             issued+=1

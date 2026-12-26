@@ -1,6 +1,6 @@
 import unittest
 from tools.roof_challenge import Map,cases,delays,evaluate,run
-from tools.roof_channel import request
+from tools.roof_channel import request,pivot_if_stopped
 
 
 class Challenge(unittest.TestCase):
@@ -54,3 +54,21 @@ class Challenge(unittest.TestCase):
         self.assertEqual(len(orig["air_events"]),orig["air_jump"])
         new=evaluate(self.scene,self.plan[12],12,"aligned",audit=True)
         self.assertEqual(new["air_events"],[])
+
+    def test_pivot_stopped_only(self):
+        obs=dict(goal=(0,10,0),grounded=True,floor=40,speed=0)
+        keys=request(obs,10,False)
+        self.assertTrue(keys.d)
+        pivot=pivot_if_stopped(obs,keys)
+        self.assertFalse(pivot.d)
+        self.assertEqual(pivot.yaw,keys.yaw)
+        for change in (dict(grounded=False),dict(speed=.01),dict(goal=(1,0,0))):
+            self.assertEqual(pivot_if_stopped({**obs,**change},keys),keys)
+
+    def test_pivot_recovery(self):
+        case=self.plan[1910]
+        self.assertEqual(case,("single_jump_candidate",30,"steps",False,135,"variable"))
+        self.assertEqual(evaluate(self.scene,case,1910,"aligned")["end"],"fall")
+        result=evaluate(self.scene,case,1910,"pivot")
+        self.assertEqual(result["end"],"finish")
+        self.assertEqual(result["air_jump"],0)

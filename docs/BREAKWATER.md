@@ -74,3 +74,5 @@ python -B -S -m tools.roof_pairs baseline.jsonl candidate.jsonl aligned.jsonl > 
 baseline 使用原策略。candidate 增加按转向记录修正指令、延续跳跃意图。aligned 额外检查目标方向与实际水平速度方向的夹角，超过 30 度时暂缓发出跳跃请求。只处理有水平速度的情况。所有策略均使用相同的起步偏角、指令延迟序列及物理配置。报告同时保留通过、失败、步数、检查点和误跳相关事件。固定合成场景可用于回归，不能当作独立实机样本。
 
 指定 --audit 可在每条结果的 air_events 中查看二段跳指令的发送帧、执行区间起点及两刻是否接地。例子为 python -B -S -m tools.roof_challenge --mode baseline --start 12 --count 1 --audit。外层时刻为已完成的物理步数，在下一物理步施加动作。此例第 1677 帧后发出请求，到第 1683 帧后才施加，角色已离开屋顶。
+
+可选实验 python -B -S -m tools.roof_challenge --mode pivot --wide，只运行原编号中初始偏角为 ±135 度的 960 条。pivot 在 aligned 基础上，角色接地且完全静止、目标偏角至少 15 度时暂缓移动并转身。不会强制刹停运动中的角色。第 1910 组可追加 --start 1910 --count 1 单独复现。--wide 输出为子集，不能直接交给全量三路配对程序。

@@ -36,13 +36,13 @@ def air_events(trace):
 
 
 def evaluate(scene,case,index,mode,*,audit=False):
-    if mode not in ("baseline","candidate","aligned"):
+    if mode not in ("baseline","candidate","aligned","pivot"):
         raise ValueError("unknown policy")
     profile,hz,name,reverse,offset,pattern=case
     trace=[]
     adjust=mode!="baseline"
     result=run(scene,name,reverse,profile,hz,offset,delays(pattern,index),adjust,trace,
-               retain=adjust,align=mode=="aligned")
+               retain=adjust,align=mode in ("aligned","pivot"),pivot=mode=="pivot")
     if result["issued"]!=result["applied"]+result["pending"]+result["skipped"]:
         raise RuntimeError("unbalanced input channel")
     for e in ("air_jump","jump","land","wall_jump"):
@@ -54,7 +54,8 @@ def evaluate(scene,case,index,mode,*,audit=False):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode",choices=("baseline","candidate","aligned"),default="aligned")
+    parser.add_argument("--mode",choices=("baseline","candidate","aligned","pivot"),default="aligned")
+    parser.add_argument("--wide",action="store_true",help="only offsets of plus or minus 135 degrees")
     parser.add_argument("--start",type=int,default=0)
     parser.add_argument("--count",type=int)
     parser.add_argument("--audit",action="store_true",help="include air-jump delivery trace")
@@ -66,5 +67,7 @@ if __name__=="__main__":
         parser.error("invalid slice")
     for index in range(args.start,stop):
         case=rows[index]
+        if args.wide and abs(case[4])!=135:
+            continue
         print(json.dumps(dict(index=index,case=case,mode=args.mode,
                               result=evaluate(scene,case,index,args.mode,audit=args.audit))),flush=True)
