@@ -1,0 +1,37 @@
+# Project Pilot · 防波堤无渲染测试包
+
+这是原创结构场地的本地工程测试包。仅用于离线模拟和对照。运行时只需 Python 3.11 标准库，不访问游戏、网络、显卡或模型权重。解压后在包含 tools 的目录中执行。
+
+```powershell
+python -B -S -m tools.breakwater
+python -B -S -m tools.breakwater --benchmark
+python -B -S -m tools.motion_bench --breakwater
+python -B -S -m tools.wall_approach
+python -B -S -m tools.momentum_lab
+python -B -S -m tools.momentum_lab --pulse
+python -B -S -m unittest discover -s tests
+```
+
+默认路线回归输出路线名、是否反向、结束原因、物理步数和已到达目标数。--compare 逐步对比全扫描和空间索引，耗时较长。--benchmark 在同一条短线上比较两种查询的运行时间，仅统计场地与规则控制器开销。
+
+## 数据和动作
+
+tools/breakwater.json 中 colliders 是成对的三维最小角与最大角。Z 向上，地面 Z=0，最后 proxy_count 个为设备的保守包围盒。routes 存放屋顶路线，streets 存放地面通道。每条序列的第一点是出生位置，其余是依次到达的目标。屋顶线路降至 141 及以下判坠落，街道线路阈值为 −50。坐标每单位折算 0.028 米是导出约定。程序会对角色尺寸做碰撞扩展，导入其他引擎时避免重复扩展。可选运行 python -B -S -m tools.breakwater_plan out 生成独立的平面图和 Sculta 几何源。训练循环不使用它们。
+
+```python
+from tools.breakwater import Map
+from tools.parkour import Keys
+
+scene = Map()
+env, yaw = scene.runner("spiral")
+obs = env.reset(yaw)
+obs, reward, done, info = env.step(Keys(w=True), ticks=3)
+```
+
+60 Hz 固定物理步。每次动作保持 3 步即 20 Hz 决策。w、a、s、d、jump、duck 为布尔值，yaw 和 pitch 是范围 −1 至 1 的转向速率。重复按住跳跃不会产生第二次按下。回合结束后须 reset。可重用 Map 的空间索引。目标相对向量、速度、射线以及接触状态由 observe 生成，无需图像输入。
+
+## 加减速假设
+
+默认 PUBLIC 使用重力 750、地面起跳 340。单跳候选 600/298 对历史六跳的空中速度与落地时序更合适，不能外推为已标定其他动作。墙跑按切向速度判定，从 180 起可触发，沿墙加速度 360，目标速度 320，持续最多 54 帧，较高入速保持。正撞会丢失法向速度。平地普通跑速 260 未达到入铲门槛 265。入铲按阻力前判定，后续每步损失 0.75，低于 165 退出。
+
+momentum_lab 从静止起跑，delay 是从落地到按下跳跃之间的完整等待帧数。repeat 表示每跳重复侧移。--pulse 为独立假设，门槛 260、入铲增量 20、冷却 120 帧。默认不加脉冲。wall_approach 中角度以墙的切线为零度。上述程序仅复现实验，不能决定真实参数。合成结果不得计入实机验证，90% 门槛尚未满足，大规模训练保持关闭。

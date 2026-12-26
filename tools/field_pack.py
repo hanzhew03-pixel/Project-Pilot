@@ -1,0 +1,36 @@
+"""Package the private, offline structure test kit from an explicit source allowlist."""
+import argparse
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+ROOT=Path(__file__).resolve().parents[1]
+MODULES="""check_observations pilot_sim route_course urban_arena parkour urban_probe
+roof_drill roof_curriculum roof_stress route_graph district breakwater
+action_tape wall_contact momentum_lab physics_confidence motion_gate motion_bench
+breakwater_plan wall_approach""".split()
+TESTS="""action_tape wall_contact momentum_lab wall_approach breakwater motion_bench""".split()
+
+
+def build(destination):
+    files={f"tools/{n}.py" for n in MODULES}
+    files.update(f"tests/test_{n}.py" for n in TESTS)
+    files.update({"tools/breakwater.json","tools/roof_courses.json","docs/BREAKWATER.md"})
+    contents={}
+    for name in sorted(files):
+        path=ROOT/name
+        if path.is_symlink() or not path.resolve().is_relative_to(ROOT):
+            raise ValueError("unexpected source")
+        contents["README.md" if name.startswith("docs/") else name]=path.read_bytes().replace(b"\r\n",b"\n")
+    contents["tools/__init__.py"]=contents["tests/__init__.py"]=b""
+    with ZipFile(destination,"x") as bundle:
+        for name,blob in sorted(contents.items()):
+            bundle.writestr(ZipInfo(name),blob,compress_type=ZIP_DEFLATED)
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output",type=Path)
+    args=parser.parse_args()
+    if args.output.suffix.lower()!=".zip":
+        parser.error("specify an unused zip path")
+    build(args.output)
