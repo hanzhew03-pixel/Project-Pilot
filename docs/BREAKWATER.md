@@ -190,3 +190,9 @@ wall_decay 大于零启用贴墙松手衰减与再次前进。可用 wall_limit 
 python -B -S -m tools.wall_margin --guard > margin.csv。原始碰撞盒裁剪到角色侧面，计算同一平面矩形并集面积比例。minimum 仅计步末仍在墙上的帧，kick_area 则取蹬墙前一瞬间，因此首帧蹬墙可以没有 minimum。guard 空白表示原动作，0 表示接触面积不足一半时取消，6、12、24 表示最多等待这些物理帧。如果提前脱离墙面不补发。实际模拟器接触仍按正面积判定。半面积是敏感性观察值，不代表实机门槛。
 
 edge 组合了候选单跳、空中重置、起步、蹬墙与贴墙参数，定义在 tools.wall_margin.EDGE。对照 reference 只有单跳候选。两者都没有独立实机验收。
+
+## 路线与连续滑跳
+
+python -B -S -m tools.profile_transfer --workers 3 > profiles.csv。用同一控制逻辑对比五个运动配置、五种决策频率、两个前向探地偏移和二十条方向路线。peak_observed 为决策末速度峰值，可能低于物理帧峰值。jump、double、wall、kick、slide 统计动作是否真的出现。
+
+python -B -S -m tools.transfer_lab > hops.csv。从静止起步，四次落地接跳，比较控制组、仅改阻力和四种加速间隔。once 的冷却长于本回合，every 在每次合格入滑时可增速，其余两组以 120 或 180 帧为间隔。strafe 和 repeat 分别控制初跳与后续腾空阶段的方向输入。仅作假设对照。
