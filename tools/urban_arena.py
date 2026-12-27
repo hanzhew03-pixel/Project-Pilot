@@ -1,6 +1,6 @@
 """原创街区的离线身法环境。规则是待实测的假设，不能作游戏参数真值。"""
 from dataclasses import dataclass, replace
-from math import cos, dist, hypot, radians, sin
+from math import cos, dist, exp, hypot, radians, sin
 
 from tools.pilot_sim import (
     Action, Batch, Course, DT, GRAVITY, HZ, Lane, RUN_SPEED, State, TAKEOFF,
@@ -108,6 +108,9 @@ class Physics:
     kick_vertical: float = TAKEOFF
     horizontal_cap: float = MAX_SPEED
     held_kick_min: float = WALL_MIN
+    wall_decay: float = 0.
+    wall_limit: int = WALL_TICKS
+    wall_entry_ticks: int = 0
 
     def __post_init__(self):
         if not (all(type(x) in (float,int) for x in
@@ -119,6 +122,9 @@ class Physics:
                 and type(self.kick_normal) in (float,int) and 0 < self.kick_normal <= self.horizontal_cap
                 and type(self.kick_vertical) in (float,int) and 0 < self.kick_vertical <= 5000
                 and type(self.held_kick_min) in (float,int) and 0 < self.held_kick_min <= WALL_MIN
+                and type(self.wall_decay) in (float,int) and 0 <= self.wall_decay <= 20
+                and type(self.wall_limit) is int and 1 <= self.wall_limit <= 180
+                and type(self.wall_entry_ticks) is int and 0 <= self.wall_entry_ticks <= self.wall_limit
                 and 0 <= self.slide_boost <= MAX_SPEED
                 and type(self.slide_cooldown_ticks) is int and 0 <= self.slide_cooldown_ticks <= LIMIT
                 and 0 < self.ground_takeoff <= 5000
@@ -221,15 +227,21 @@ def _motion(s, a, crouch, boxes, physics):
             tangent = 1 - axis
             vt = s.vel[tangent]
             threshold=physics.held_kick_min if jump and face==s.wall else WALL_MIN
-            if (abs(vt) >= threshold and wish[tangent] * vt > 0
-                    and wish[axis] * sign <= 1e-9 and s.wall_ticks < WALL_TICKS):
+            driving=wish[tangent]*vt>0
+            holding=(physics.wall_decay>0 and face==s.wall and not jump
+                     and wish[tangent]*vt>=0)
+            if ((holding or (abs(vt)>=threshold and driving))
+                    and wish[axis] * sign <= 1e-9 and s.wall_ticks < physics.wall_limit):
                 grace = 0
                 on_wall = True
                 wall = used = face
                 ticks = s.wall_ticks + 1
                 if face != s.wall:
                     events.append("wall_start")
-                if abs(vt) < physics.wall_speed:
+                if physics.wall_decay:
+                    target=physics.wall_speed*wish[tangent]
+                    vt=target+(vt-target)*exp(-physics.wall_decay*DT)
+                elif abs(vt) < physics.wall_speed:
                     vt = (1 if vt > 0 else -1) * min(
                         physics.wall_speed, abs(vt) + physics.wall_accel * DT)
                 kick = 0.
@@ -237,6 +249,13 @@ def _motion(s, a, crouch, boxes, physics):
                     vz, kick = physics.kick_vertical, sign * physics.kick_normal
                     wall, ticks = None, 0
                     events.append("wall_jump")
+                elif physics.wall_decay:
+                    # Experimental attached phase only. Recover downward speed
+                    # gradually under drive, keep falling under neutral input.
+                    gravity = 800. if ticks<=physics.wall_entry_ticks and vz>0 else gravity*.72
+                    if abs(wish[tangent])>1e-9 and vz-gravity*DT < -60:
+                        next_v=-60+min(0.,vz+60)*exp(-physics.wall_decay*DT)
+                        gravity=(vz-next_v)/DT
                 else:
                     # 蹬墙冲量在步首生效，只有继续贴墙才使用低重力。
                     gravity *= .2

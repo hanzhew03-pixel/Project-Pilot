@@ -1,6 +1,6 @@
 """Controlled, deterministic headless probes of wall gain and slide hopping."""
 from dataclasses import replace
-from math import hypot
+from math import exp,hypot
 import json
 
 from tools.action_tape import replay
@@ -27,7 +27,7 @@ def wall(scene,velocity=240,side=-1,sign=1,detach=None,physics=PUBLIC,normal_axi
             or side not in (-1,1) or sign not in (-1,1)
             or type(velocity) not in (int,float) or not 0<=velocity<=physics.horizontal_cap):
         raise ValueError("invalid wall setup")
-    if detach is not None and (type(detach) is not int or not 1<=detach<=WALL_TICKS):
+    if detach is not None and (type(detach) is not int or not 1<=detach<=physics.wall_limit):
         raise ValueError("invalid kick time")
     start=(1421-171*sign,201*side,100) if normal_axis else (1421+197*side,-175*sign,100)
     dx,dy=(sign,0) if normal_axis else (0,sign)
@@ -35,7 +35,7 @@ def wall(scene,velocity=240,side=-1,sign=1,detach=None,physics=PUBLIC,normal_axi
     env=fixture(scene,start,(dx*velocity,dy*velocity,0),physics)
     speeds=[velocity]
     result=dict(touch_ticks=0,speeds=speeds,events=[],kick_velocity=None)
-    for t in range(1,WALL_TICKS+2):
+    for t in range(1,physics.wall_limit+2):
         s=env.step(Action(dx,dy,jump=t==detach))
         speeds.append(s.speed)
         result["events"].extend((t,e) for e in s.events)
@@ -44,6 +44,8 @@ def wall(scene,velocity=240,side=-1,sign=1,detach=None,physics=PUBLIC,normal_axi
             # Predict both components from the initial condition. Tangent gain
             # precedes the normal impulse, then the whole XY vector is capped.
             tangent=max(velocity,min(physics.wall_speed,velocity+t*physics.wall_accel/HZ))
+            if physics.wall_decay:
+                tangent=physics.wall_speed+(velocity-physics.wall_speed)*exp(-physics.wall_decay*t/HZ)
             vx,vy=kick(dx*tangent,dy*tangent,nx,ny,physics.kick_normal)
             scale=min(1.,physics.horizontal_cap/hypot(vx,vy))
             expected=vx*scale,vy*scale,physics.kick_vertical-physics.gravity/HZ

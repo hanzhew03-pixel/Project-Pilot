@@ -180,3 +180,7 @@ python -B -S -m unittest discover -s tests -p test_thin_barrier.py 用解析平�
 ## 分开检查空中与墙面冲量
 
 可用 dataclasses.replace 设置 air_takeoff、kick_normal、kick_vertical、horizontal_cap、held_kick_min。部分样本提示空中重置 240、蹬墙向外 205、向上 230 值得测试。水平上限 500 和已贴墙起跳最低速度 150 仅供敏感性检查。初次接墙仍需 180。未开启这些选项时所有命名设置沿用原值。
+
+## 贴墙保持实验
+
+wall_decay 大于零启用贴墙松手衰减与再次前进。可用 wall_limit 和 wall_entry_ticks 分别设置总时限和上升初期的重力窗口。三项默认 0、54、0。它们是针对低频历史运动的假设，不会自动替代原训练参数。
