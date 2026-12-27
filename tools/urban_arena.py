@@ -103,12 +103,14 @@ class Physics:
     slide_cooldown_ticks: int = 0
     # Optional straight-line start hypothesis. Braking and turns keep their old rate.
     straight_accel: float = 1200.
+    air_takeoff: float = TAKEOFF
 
     def __post_init__(self):
         if not (all(type(x) in (float,int) for x in
                     (self.gravity,self.air_accel,self.ground_takeoff,self.wall_accel,
                      self.wall_speed,self.slide_in,self.slide_out,self.slide_drag,self.slide_boost))
                 and type(self.straight_accel) in (float,int) and 0 < self.straight_accel <= 5000
+                and type(self.air_takeoff) in (float,int) and 0 < self.air_takeoff <= 5000
                 and 0 <= self.slide_boost <= MAX_SPEED
                 and type(self.slide_cooldown_ticks) is int and 0 <= self.slide_cooldown_ticks <= LIMIT
                 and 0 < self.ground_takeoff <= 5000
@@ -243,7 +245,7 @@ def _motion(s, a, crouch, boxes, physics):
                 grace, vz = 0, TAKEOFF
                 events.append("jump")
             elif jump and air_jump:
-                vz, air_jump = TAKEOFF, False
+                vz, air_jump = physics.air_takeoff, False
                 events.append("air_jump")
     vx, vy = _limit(vx, vy, MAX_SPEED)
     dz, vz = free_flight(0., vz, DT, gravity=gravity)
