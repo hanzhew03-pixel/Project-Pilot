@@ -172,3 +172,7 @@ python -B -S -m tools.alley_link > link.csv 沿用第一门过线时的状态，
 python -B -S -m tools.alley_bias > bias.csv。在双门窄巷的长预测分支中，分别对横向位置加 -4、0、4，横向速度加 -8、0、8。每回合偏差固定，仅读取空中侧向决策时叠加，起跳与场地真值保持原样。buffered 表示通过且真实通道余量至少 8，属于附加诊断标准。不要将这九种人为扰动视为设备误差分布。
 
 python -B -S -m unittest discover -s tests -p test_thin_barrier.py 用解析平面校验低层碰撞扫掠。包含超出普通单帧速度的位移用来暴露只检测终点的实现，未放宽运动上限。
+
+## 直线加速实验
+
+用 dataclasses.replace(PUBLIC, straight_accel=3000.) 建立临时参数对象，可传给 tools.motion_bench.maneuver 的第二个参数。只影响直线满幅起步，沿用 260 的平跑目标和原制动。默认值仍为 1200。3000 是根据过去少量起步片段筛选的候选，未做独立实机验证。
