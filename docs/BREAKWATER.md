@@ -184,3 +184,9 @@ python -B -S -m unittest discover -s tests -p test_thin_barrier.py 用解析平�
 ## 贴墙保持实验
 
 wall_decay 大于零启用贴墙松手衰减与再次前进。可用 wall_limit 和 wall_entry_ticks 分别设置总时限和上升初期的重力窗口。三项默认 0、54、0。它们是针对低频历史运动的假设，不会自动替代原训练参数。
+
+## 墙面接触面积
+
+python -B -S -m tools.wall_margin --guard > margin.csv。原始碰撞盒裁剪到角色侧面，计算同一平面矩形并集面积比例。minimum 仅计步末仍在墙上的帧，kick_area 则取蹬墙前一瞬间，因此首帧蹬墙可以没有 minimum。guard 空白表示原动作，0 表示接触面积不足一半时取消，6、12、24 表示最多等待这些物理帧。如果提前脱离墙面不补发。实际模拟器接触仍按正面积判定。半面积是敏感性观察值，不代表实机门槛。
+
+edge 组合了候选单跳、空中重置、起步、蹬墙与贴墙参数，定义在 tools.wall_margin.EDGE。对照 reference 只有单跳候选。两者都没有独立实机验收。
