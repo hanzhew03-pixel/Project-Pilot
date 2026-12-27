@@ -11,13 +11,13 @@ breakwater_plan wall_approach contact_sampling cadence landing_stats decision_sw
 roof_channel district_delay corner_contact corner_guard roof_challenge roof_pairs landing_panel
 support_window support_report support_audit launch_panel route_confirmation stream_panel air_delivery
 kick_limits floor_offsets spawn_offset field_batch field_codec precision_panel field_replay wall_chain wall_exit
-alley_pass alley_link alley_bias contact_area wall_margin profile_transfer transfer_lab""".split()
+alley_pass alley_link alley_bias contact_area wall_margin profile_transfer transfer_lab skill_chain skill_timing""".split()
 TESTS="""action_tape wall_contact momentum_lab wall_approach breakwater motion_bench
 cadence landing_stats transfer_vectors decision_sweep hop_clock roof_channel corner_contact corner_guard
 roof_challenge roof_pairs landing_panel support_window launch_panel route_confirmation stream_panel air_delivery
 kick_limits floor_offsets spawn_offset field_batch field_codec field_replay wall_chain wall_exit
 alley_pass alley_link alley_bias thin_barrier straight_accel kick_options wall_retention
-contact_area wall_margin profile_transfer transfer_lab""".split()
+contact_area wall_margin profile_transfer transfer_lab skill_chain skill_timing""".split()
 
 
 def build(destination):

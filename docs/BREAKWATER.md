@@ -196,3 +196,11 @@ edge 组合了候选单跳、空中重置、起步、蹬墙与贴墙参数，定
 python -B -S -m tools.profile_transfer --workers 3 > profiles.csv。用同一控制逻辑对比五个运动配置、五种决策频率、两个前向探地偏移和二十条方向路线。peak_observed 为决策末速度峰值，可能低于物理帧峰值。jump、double、wall、kick、slide 统计动作是否真的出现。
 
 python -B -S -m tools.transfer_lab > hops.csv。从静止起步，四次落地接跳，比较控制组、仅改阻力和四种加速间隔。once 的冷却长于本回合，every 在每次合格入滑时可增速，其余两组以 120 或 180 帧为间隔。strafe 和 repeat 分别控制初跳与后续腾空阶段的方向输入。仅作假设对照。
+
+## 强制动作顺序测试
+
+python -B -S -m tools.skill_chain > skill.csv 从静止出发，按顺序要求地面起跳、接墙、蹬墙、空中再跳、首次落地、滑跳、再次落地。随后再观察六帧，检查持续接地、足底覆盖至少一半，且从蹬墙开始没有停速。只检查动作和接触，未设置到达特定目标的额外奖励。
+
+python -B -S -m tools.skill_chain --steer > steer.csv 只在完整城区测试。lag 是蹬墙后等待多少完整帧才发出首条侧向指令，period 是此后两次侧向决策间隔。仅当离墙方向速度超过 20 时向墙侧加速，落地撤销。其他输入仍按 60 Hz 定时。该策略使用已知墙面方向和模拟速度，不能作为未知地图策略的效能证据。
+
+python -B -S -m tools.skill_timing > timing.csv 再检查 24 组与原网格不同的动作时间。每组三套参数、四个方向，对比不修正与等待 5、6、7 帧再修正，侧向指令按 20 Hz 更新。此处每行是开发用模拟轨迹，不代表独立实机样本。
