@@ -176,3 +176,7 @@ python -B -S -m unittest discover -s tests -p test_thin_barrier.py 用解析平�
 ## 直线加速实验
 
 用 dataclasses.replace(PUBLIC, straight_accel=3000.) 建立临时参数对象，可传给 tools.motion_bench.maneuver 的第二个参数。只影响直线满幅起步，沿用 260 的平跑目标和原制动。默认值仍为 1200。3000 是根据过去少量起步片段筛选的候选，未做独立实机验证。
+
+## 分开检查空中与墙面冲量
+
+可用 dataclasses.replace 设置 air_takeoff、kick_normal、kick_vertical、horizontal_cap、held_kick_min。部分样本提示空中重置 240、蹬墙向外 205、向上 230 值得测试。水平上限 500 和已贴墙起跳最低速度 150 仅供敏感性检查。初次接墙仍需 180。未开启这些选项时所有命名设置沿用原值。

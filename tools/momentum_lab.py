@@ -25,7 +25,7 @@ def wall(scene,velocity=240,side=-1,sign=1,detach=None,physics=PUBLIC,normal_axi
     if (type(normal_axis) is not int or normal_axis not in (0,1)
             or type(side) is not int or type(sign) is not int
             or side not in (-1,1) or sign not in (-1,1)
-            or type(velocity) not in (int,float) or not 0<=velocity<=MAX_SPEED):
+            or type(velocity) not in (int,float) or not 0<=velocity<=physics.horizontal_cap):
         raise ValueError("invalid wall setup")
     if detach is not None and (type(detach) is not int or not 1<=detach<=WALL_TICKS):
         raise ValueError("invalid kick time")
@@ -44,9 +44,9 @@ def wall(scene,velocity=240,side=-1,sign=1,detach=None,physics=PUBLIC,normal_axi
             # Predict both components from the initial condition. Tangent gain
             # precedes the normal impulse, then the whole XY vector is capped.
             tangent=max(velocity,min(physics.wall_speed,velocity+t*physics.wall_accel/HZ))
-            vx,vy=kick(dx*tangent,dy*tangent,nx,ny,175)
-            scale=min(1.,MAX_SPEED/hypot(vx,vy))
-            expected=vx*scale,vy*scale,TAKEOFF-physics.gravity/HZ
+            vx,vy=kick(dx*tangent,dy*tangent,nx,ny,physics.kick_normal)
+            scale=min(1.,physics.horizontal_cap/hypot(vx,vy))
+            expected=vx*scale,vy*scale,physics.kick_vertical-physics.gravity/HZ
             if max(abs(a-b) for a,b in zip(s.vel,expected,strict=True))>1e-8:
                 raise ValueError("wall kick mismatch")
             result["kick_velocity"]=s.vel

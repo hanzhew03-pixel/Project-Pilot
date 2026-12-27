@@ -104,6 +104,10 @@ class Physics:
     # Optional straight-line start hypothesis. Braking and turns keep their old rate.
     straight_accel: float = 1200.
     air_takeoff: float = TAKEOFF
+    kick_normal: float = 175.
+    kick_vertical: float = TAKEOFF
+    horizontal_cap: float = MAX_SPEED
+    held_kick_min: float = WALL_MIN
 
     def __post_init__(self):
         if not (all(type(x) in (float,int) for x in
@@ -111,6 +115,10 @@ class Physics:
                      self.wall_speed,self.slide_in,self.slide_out,self.slide_drag,self.slide_boost))
                 and type(self.straight_accel) in (float,int) and 0 < self.straight_accel <= 5000
                 and type(self.air_takeoff) in (float,int) and 0 < self.air_takeoff <= 5000
+                and type(self.horizontal_cap) in (float,int) and MAX_SPEED <= self.horizontal_cap <= 720
+                and type(self.kick_normal) in (float,int) and 0 < self.kick_normal <= self.horizontal_cap
+                and type(self.kick_vertical) in (float,int) and 0 < self.kick_vertical <= 5000
+                and type(self.held_kick_min) in (float,int) and 0 < self.held_kick_min <= WALL_MIN
                 and 0 <= self.slide_boost <= MAX_SPEED
                 and type(self.slide_cooldown_ticks) is int and 0 <= self.slide_cooldown_ticks <= LIMIT
                 and 0 < self.ground_takeoff <= 5000
@@ -186,8 +194,8 @@ def _motion(s, a, crouch, boxes, physics):
             # Optional hypothesis. On landing the first grounded step owns
             # the impulse. A held slide cannot retrigger on cooldown expiry.
             if (physics.slide_boost and (not s.sliding or s.landing_slide)
-                    and s.tick >= next_boost and s.speed < MAX_SPEED):
-                gain = min(physics.slide_boost, MAX_SPEED-s.speed)
+                    and s.tick >= next_boost and s.speed < physics.horizontal_cap):
+                gain = min(physics.slide_boost, physics.horizontal_cap-s.speed)
                 vx,vy = vx*(1+gain/s.speed),vy*(1+gain/s.speed)
                 next_boost = s.tick + physics.slide_cooldown_ticks
                 events.append("slide_boost")
@@ -212,7 +220,8 @@ def _motion(s, a, crouch, boxes, physics):
             axis, sign, _ = face
             tangent = 1 - axis
             vt = s.vel[tangent]
-            if (abs(vt) >= WALL_MIN and wish[tangent] * vt > 0
+            threshold=physics.held_kick_min if jump and face==s.wall else WALL_MIN
+            if (abs(vt) >= threshold and wish[tangent] * vt > 0
                     and wish[axis] * sign <= 1e-9 and s.wall_ticks < WALL_TICKS):
                 grace = 0
                 on_wall = True
@@ -225,7 +234,7 @@ def _motion(s, a, crouch, boxes, physics):
                         physics.wall_speed, abs(vt) + physics.wall_accel * DT)
                 kick = 0.
                 if jump:
-                    vz, kick = TAKEOFF, sign * 175.
+                    vz, kick = physics.kick_vertical, sign * physics.kick_normal
                     wall, ticks = None, 0
                     events.append("wall_jump")
                 else:
@@ -247,7 +256,7 @@ def _motion(s, a, crouch, boxes, physics):
             elif jump and air_jump:
                 vz, air_jump = physics.air_takeoff, False
                 events.append("air_jump")
-    vx, vy = _limit(vx, vy, MAX_SPEED)
+    vx, vy = _limit(vx, vy, physics.horizontal_cap)
     dz, vz = free_flight(0., vz, DT, gravity=gravity)
     p, v = _move(s.pos, (vx * DT, vy * DT, dz), (vx, vy, vz), boxes)
     grounded = v[2] == 0 and _supported(p, boxes)
@@ -282,7 +291,7 @@ class Arena(Lane):
         self.trial = trial
         super().__init__(trial.course)
         if spatial is not None and (spatial.boxes != self.course.boxes
-                or spatial.reach < MAX_SPEED*DT):
+                or spatial.reach < physics.horizontal_cap*DT):
             raise ValueError("spatial index mismatch")
         self.spatial = spatial
 

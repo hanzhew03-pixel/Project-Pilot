@@ -6,7 +6,7 @@ import unittest
 GROUPS = {
     "motion": """boost_screen contact_heights flight_compare jump_audit jump_batch
         jump_compare jump_field jump_phase jump_energy control_history flight_clock straight_accel ground_history
-        mixed_audit air_reset reset_forecast
+        mixed_audit air_reset reset_forecast kick_history kick_options
         physics_confidence motion_gate flight_metrics physics_screen pilot_sim urban_arena
         roof_drill roof_curriculum roof_stress sweep_reference sweep_comparison motion_bench
         urban_boundaries urban_hop_robustness action_tape wall_contact momentum_lab wall_approach

@@ -16,7 +16,7 @@ TESTS="""action_tape wall_contact momentum_lab wall_approach breakwater motion_b
 cadence landing_stats transfer_vectors decision_sweep hop_clock roof_channel corner_contact corner_guard
 roof_challenge roof_pairs landing_panel support_window launch_panel route_confirmation stream_panel air_delivery
 kick_limits floor_offsets spawn_offset field_batch field_codec field_replay wall_chain wall_exit
-alley_pass alley_link alley_bias thin_barrier straight_accel""".split()
+alley_pass alley_link alley_bias thin_barrier straight_accel kick_options""".split()
 
 
 def build(destination):
