@@ -59,7 +59,15 @@ def _precompute_tri_sat(tri):
     low = np.minimum(np.minimum(p0, p1), p2)
     high = np.maximum(np.maximum(p0, p1), p2)
     abs_axes = np.abs(axes)
-    return axes, abs_axes, low, high, valid, deg
+    face_n = np.ascontiguousarray(axes[:, 3])
+    face_cross = np.ascontiguousarray(np.column_stack((fx, fy, fz)))
+    v0_c = np.ascontiguousarray(v0)
+    e0_c = np.ascontiguousarray(e0)
+    e2_neg = np.ascontiguousarray(v2 - v0)
+    return (
+        axes, abs_axes, low, high, valid, deg,
+        face_n, face_cross, v0_c, e0_c, e2_neg,
+    )
 
 
 def _sat_precomputed(center, delta, half, axes, abs_axes, low, high, valid, deg):
@@ -126,6 +134,107 @@ def _sat_precomputed_min(center, delta, half, axes, abs_axes, low, high, valid, 
     return tj, axes[j, col] * sign, j
 
 
+def _ray_batch_triangles_min(center, deltas, deg, face_n, face_cross, v0, e0, e2_neg,
+                             axes, abs_axes, low, high, valid, sat_parent_idx=None):
+    """Exact multi-ray fan from a shared origin via 3 BLAS matmuls + SAT boundary fallback.
+
+    Uses scalar triple product identities so tv, q = tv x e0, e2_neg x tv, and
+    t_num = e2_neg . q are computed ONCE per triangle and shared across all M rays:
+      det   = d . (e2_neg x e0) = d . (-face_cross)
+      u_num = d . (e2_neg x tv)
+      v_num = d . q
+      t_val = t_num / det
+    Any coplanar, grazing-edge, or endpoint-boundary pair falls back to exact 13-axis SAT.
+    """
+    m = len(deltas)
+    # Per-triangle terms shared across all M rays (shape (K, 3) and (K,)):
+    tv = center - v0
+    qx = tv[:, 1] * e0[:, 2] - tv[:, 2] * e0[:, 1]
+    qy = tv[:, 2] * e0[:, 0] - tv[:, 0] * e0[:, 2]
+    qz = tv[:, 0] * e0[:, 1] - tv[:, 1] * e0[:, 0]
+    q = np.column_stack((qx, qy, qz))
+    t_num = e2_neg[:, 0] * qx + e2_neg[:, 1] * qy + e2_neg[:, 2] * qz
+    # e2_neg x tv
+    ux = e2_neg[:, 1] * tv[:, 2] - e2_neg[:, 2] * tv[:, 1]
+    uy = e2_neg[:, 2] * tv[:, 0] - e2_neg[:, 0] * tv[:, 2]
+    uz = e2_neg[:, 0] * tv[:, 1] - e2_neg[:, 1] * tv[:, 0]
+    u_vec = np.column_stack((ux, uy, uz))
+
+    # Three (M, 3) @ (3, K) -> (M, K) BLAS matmuls for all M rays at once!
+    det = -(deltas @ face_cross.T)
+    u_num = deltas @ u_vec.T
+    v_num = deltas @ q.T
+
+    d_len = np.sqrt((deltas * deltas).sum(1))[:, None]
+    det_eps = 1e-6 * d_len + 1e-12
+    not_deg = ~deg[None, :]
+    good_det = not_deg & (np.abs(det) > det_eps)
+    safe_det = np.where(good_det, det, 1.0)
+    inv_det = np.where(good_det, 1.0 / safe_det, 0.0)
+    u = u_num * inv_det
+    v = v_num * inv_det
+    t_val = t_num[None, :] * inv_det
+    w = 1.0 - u - v
+
+    margin = 1e-4
+    interior = (
+        good_det
+        & (u > margin) & (v > margin) & (w > margin)
+        & (t_val > margin) & (t_val < 1.0 - margin)
+    )
+    t_int = np.where(interior, t_val, np.inf)
+    best_js = t_int.argmin(1)
+    best_ts = t_int[np.arange(m), best_js]
+
+    t_cap = np.where(np.isfinite(best_ts), best_ts + margin, 1.0 + margin)[:, None]
+    band = (
+        good_det
+        & (~interior)
+        & (u >= -margin) & (v >= -margin) & (w >= -margin)
+        & (t_val >= -margin) & (t_val <= t_cap)
+    )
+    # A near-coplanar ray (~good_det) can ONLY reach a triangle plane within t in [0,1]
+    # if |tv . face_n| <= |d . face_n| + EPS. Reject parallel planes far from origin!
+    coplanar_cand = not_deg & (~good_det)
+    if coplanar_cand.any():
+        plane_dist = np.abs((tv * face_n).sum(1))[None, :]
+        d_dot_n = np.abs(deltas @ face_n.T)
+        coplanar_cand &= (plane_dist <= d_dot_n + 1e-6)
+    need_sat = coplanar_cand | band
+    any_sat = need_sat.any(1)
+
+    zero_h = None
+    out = []
+    for r in range(m):
+        bt = float(best_ts[r])
+        if math.isfinite(bt):
+            bj = int(best_js[r])
+            fn = face_n[bj]
+            s_val = float(fn @ deltas[r])
+            sign = -1.0 if s_val > 0.0 else (1.0 if s_val < 0.0 else 0.0)
+            bn = fn * sign
+        else:
+            bj = -1
+            bn = None
+        if any_sat[r]:
+            sat_local = np.flatnonzero(need_sat[r])
+            sat_sel = sat_local if sat_parent_idx is None else sat_parent_idx[sat_local]
+            if zero_h is None:
+                zero_h = np.zeros(3, dtype=np.float64)
+            tj, nj, j_sub = _sat_precomputed_min(
+                center, deltas[r], zero_h,
+                axes[sat_sel], abs_axes[sat_sel], low[sat_sel], high[sat_sel], valid[sat_sel], deg[sat_local],
+            )
+            if j_sub >= 0:
+                j_orig = int(sat_local[j_sub])
+                if tj < bt - 1e-15 or (abs(tj - bt) <= 1e-15 and (bj < 0 or j_orig < bj)):
+                    bt = tj
+                    bn = nj
+                    bj = j_orig
+        out.append((bt, bn, bj))
+    return out
+
+
 def obb(p):
     # Only rotation (dimensionless) comes from the OBB record.
     return np.array(p['center_hu']), np.array(p['size_hu'])/2, np.array(p['obb_m']['axes_columns'])
@@ -164,6 +273,43 @@ class Grid:
         self._sat_cache_limit = 4096
         self._span_cache = OrderedDict()
         self._span_cache_limit = 4096
+        # Pre-pack contiguous AABB arrays per cell for small/medium scenes, or lazily
+        # cache hot cells for 748k-triangle scenes to eliminate repeated fancy-indexing.
+        if len(tri) <= 32768:
+            self._cells_packed = {
+                k: (idx, self._lo0[idx], self._hi0[idx], self._lo1[idx], self._hi1[idx], self._lo2[idx], self._hi2[idx])
+                for k, idx in self.cells.items()
+            }
+            self._cell_pack_lru = None
+        else:
+            self._cells_packed = None
+            self._cell_pack_lru = OrderedDict()
+            self._cell_pack_limit = 4096
+
+    def _pack_ids(self, idx):
+        return (idx, self._lo0[idx], self._hi0[idx], self._lo1[idx], self._hi1[idx], self._lo2[idx], self._hi2[idx])
+
+    def _get_cell_packed(self, key):
+        if self._cells_packed is not None:
+            return self._cells_packed.get(key)
+        packed = self._cell_pack_lru.get(key)
+        if packed is not None:
+            self._cell_pack_lru.move_to_end(key)
+            return packed
+        idx = self.cells.get(key)
+        if idx is None:
+            return None
+        packed = self._pack_ids(idx)
+        self._cell_pack_lru[key] = packed
+        if len(self._cell_pack_lru) > self._cell_pack_limit:
+            self._cell_pack_lru.popitem(last=False)
+        return packed
+
+    def _filter_packed(self, packed, lx, ly, lz, hx, hy, hz):
+        idx, lo0, hi0, lo1, hi1, lo2, hi2 = packed
+        # Filter Z first (tightest for horizontal rays and multi-story scenes), then X/Y.
+        mask = (lo2 <= hz) & (hi2 >= lz) & (lo0 <= hx) & (hi0 >= lx) & (lo1 <= hy) & (hi1 >= ly)
+        return idx[mask] if mask.any() else _EMPTY_I
 
     def query(self, lo, hi):
         bmin, bmax = self._bmin, self._bmax
@@ -180,47 +326,41 @@ class Grid:
         y = math.floor(ly * inv)
         X = math.floor(hx * inv)
         Y = math.floor(hy * inv)
-        cells = self.cells
         if x == X and y == Y:
-            idx = cells.get(x + 65536 * y)
-            if idx is None:
+            packed = self._get_cell_packed(x + 65536 * y)
+            if packed is None:
                 return _EMPTY_I
-        else:
-            span_key = (x, y, X, Y)
-            idx = self._span_cache.get(span_key)
-            if idx is not None:
-                self._span_cache.move_to_end(span_key)
-                if len(idx) == 0:
-                    return _EMPTY_I
-            else:
-                parts = []
-                for j in range(y, Y + 1):
-                    row_off = 65536 * j
-                    for i in range(x, X + 1):
-                        bucket = cells.get(i + row_off)
-                        if bucket is not None:
-                            parts.append(bucket)
-                if not parts:
-                    idx = _EMPTY_I
-                elif len(parts) == 1:
-                    idx = parts[0]
-                else:
-                    idx = np.unique(np.concatenate(parts))
-                self._span_cache[span_key] = idx
-                if len(self._span_cache) > self._span_cache_limit:
-                    self._span_cache.popitem(last=False)
-                if len(idx) == 0:
-                    return _EMPTY_I
-        mask = (
-            (self._lo0[idx] <= hx) & (self._hi0[idx] >= lx)
-            & (self._lo1[idx] <= hy) & (self._hi1[idx] >= ly)
-            & (self._lo2[idx] <= hz) & (self._hi2[idx] >= lz)
-        )
-        return idx[mask]
+            return self._filter_packed(packed, lx, ly, lz, hx, hy, hz)
+        span_key = (x, y, X, Y)
+        packed = self._span_cache.get(span_key)
+        if packed is not None:
+            self._span_cache.move_to_end(span_key)
+            if packed is _EMPTY_I:
+                return _EMPTY_I
+            return self._filter_packed(packed, lx, ly, lz, hx, hy, hz)
+        cells = self.cells
+        parts = []
+        for j in range(y, Y + 1):
+            row_off = 65536 * j
+            for i in range(x, X + 1):
+                bucket = cells.get(i + row_off)
+                if bucket is not None:
+                    parts.append(bucket)
+        if not parts:
+            self._span_cache[span_key] = _EMPTY_I
+            if len(self._span_cache) > self._span_cache_limit:
+                self._span_cache.popitem(last=False)
+            return _EMPTY_I
+        idx = parts[0] if len(parts) == 1 else np.unique(np.concatenate(parts))
+        packed = self._pack_ids(idx)
+        self._span_cache[span_key] = packed
+        if len(self._span_cache) > self._span_cache_limit:
+            self._span_cache.popitem(last=False)
+        return self._filter_packed(packed, lx, ly, lz, hx, hy, hz)
 
     def _get_sat(self, tri, idx):
         if self._sat_full is not None:
-            axes, abs_axes, low, high, valid, deg = self._sat_full
+            axes, abs_axes, low, high, valid, deg = self._sat_full[:6]
             return axes[idx], abs_axes[idx], low[idx], high[idx], valid[idx], deg[idx]
         key = idx.tobytes()
         cached = self._sat_cache.get(key)
@@ -235,11 +375,29 @@ class Grid:
 
     def trace_triangles(self, tri, idx, center, delta, half):
         """Run exact SAT against queried triangle indices using precomputed/cached axes."""
-        return _sat_precomputed(center, delta, half, *self._get_sat(tri, idx))
+        sat_data = self._get_sat(tri, idx)
+        return _sat_precomputed(center, delta, half, *sat_data[:6])
 
     def trace_triangles_min(self, tri, idx, center, delta, half):
         """Run exact SAT and compute the contact normal only for the earliest hit."""
-        return _sat_precomputed_min(center, delta, half, *self._get_sat(tri, idx))
+        return _sat_precomputed_min(center, delta, half, *self._get_sat(tri, idx)[:6])
+
+    def trace_ray_batch_min(self, tri, idx, center, deltas):
+        """Trace M rays sharing origin `center` against candidate triangles `idx`."""
+        if self._sat_full is not None:
+            axes, abs_axes, low, high, valid, deg, face_n, face_cross, v0, e0, e2_neg = self._sat_full
+            return _ray_batch_triangles_min(
+                center, deltas,
+                deg[idx], face_n[idx], face_cross[idx], v0[idx], e0[idx], e2_neg[idx],
+                axes, abs_axes, low, high, valid, sat_parent_idx=idx,
+            )
+        sat_data = self._get_sat(tri, idx)
+        axes, abs_axes, low, high, valid, deg, face_n, face_cross, v0, e0, e2_neg = sat_data
+        return _ray_batch_triangles_min(
+            center, deltas,
+            deg, face_n, face_cross, v0, e0, e2_neg,
+            axes, abs_axes, low, high, valid,
+        )
 
 
 def sat(center, delta, half, axes, low, high,rounded=False):
@@ -271,7 +429,7 @@ def sat(center, delta, half, axes, low, high,rounded=False):
 
 
 def triangles(tri, center, delta, half):
-    axes, abs_axes, low, high, valid, deg = _precompute_tri_sat(tri)
+    axes, abs_axes, low, high, valid, deg = _precompute_tri_sat(tri)[:6]
     return _sat_precomputed(center, delta, half, axes, abs_axes, low, high, valid, deg)
 
 
@@ -469,9 +627,9 @@ class Geometry:
 
     def trace(self, origin, delta, half=(0,0,0), mode='off', layer_only=False):
         """Return (fraction, contact normal, layer, original id) or None."""
-        c = np.asarray(origin, dtype=np.float64)
-        d = np.asarray(delta, dtype=np.float64)
-        h = np.asarray(half, dtype=np.float64)
+        c = origin if (isinstance(origin, np.ndarray) and origin.dtype == np.float64 and origin.shape == (3,)) else np.asarray(origin, dtype=np.float64)
+        d = delta if (isinstance(delta, np.ndarray) and delta.dtype == np.float64 and delta.shape == (3,)) else np.asarray(delta, dtype=np.float64)
+        h = half if (isinstance(half, np.ndarray) and half.dtype == np.float64 and half.shape == (3,)) else np.asarray(half, dtype=np.float64)
         if c.shape != (3,) or d.shape != (3,) or h.shape != (3,):
             raise ValueError('invalid sweep')
         c0, c1, c2 = float(c[0]), float(c[1]), float(c[2])
@@ -481,8 +639,9 @@ class Geometry:
                 and math.isfinite(d0) and math.isfinite(d1) and math.isfinite(d2)
                 and math.isfinite(h0) and math.isfinite(h1) and math.isfinite(h2)) or h0 < 0.0 or h1 < 0.0 or h2 < 0.0:
             raise ValueError('invalid sweep')
+        is_cal = (mode == 'calibrated')
         # Match capsule bottom support in the two surveyed strips only.
-        if mode=='calibrated' and not layer_only and 0<h0==h1<=h2:
+        if is_cal and not layer_only and 0<h0==h1<=h2:
             for q in getattr(self,'ramp_sections',()):
                 if not (q['x'][0]<=c0<=q['x'][1] and q['y'][0]<=c1<=q['y'][1]):continue
                 grade=q['grade']
@@ -502,19 +661,19 @@ class Geometry:
               (c1 if c1 > e1 else e1) + h1 + EPS,
               (c2 if c2 > e2 else e2) + h2 + EPS)
         hit = None
-        profile=getattr(self,'soffit',None) if mode=='calibrated' and not layer_only else None
+        profile=getattr(self,'soffit',None) if is_cal and not layer_only else None
         local=profile.contact(c,d,h) if profile else None
         if local and local[0] is not None:
             hit=(float(local[0]),local[1],'soffit',profile.patch)
         if not layer_only:
             regions=()
-            if mode=='calibrated' and 0<h0==h1<=h2:
+            if is_cal and 0<h0==h1<=h2:
                 cs = getattr(self,'cylinder_sections',())
                 if cs:
                     lo_a, hi_a = np.array(lo), np.array(hi)
                     regions=[q for q in cs if (hi_a>=q['bounds'][0]).all() and (lo_a<=q['bounds'][1]).all()]
             padding=max((q['padding'] for q in regions),default=0.)
-            pad=getattr(self,'vertical_probes',None) if mode=='calibrated' else None
+            pad=getattr(self,'vertical_probes',None) if is_cal else None
             if not (pad and d2<0 and d0==0.0 and d1==0.0 and 0<h0==h1==h2<=pad['max_half']
                     and c2-h2>pad['z']+pad['padding'] and lo[2]<=pad['z']+pad['padding']):
                 pad=None
@@ -570,6 +729,68 @@ class Geometry:
                 if math.isfinite(float(t[j])) and (not hit or t[j]<hit[0]-EPS):
                     hit = float(t[j]),n[j],'clip',int(ids[use][j])
         return hit
+
+    def trace_rays_batch(self, origin, deltas, mode='off', layer_only=False):
+        """Batch zero-extent raycast from a shared origin, matching [trace(origin, d, (0,0,0), mode)]."""
+        c = origin if (isinstance(origin, np.ndarray) and origin.dtype == np.float64 and origin.shape == (3,)) else np.asarray(origin, dtype=np.float64)
+        ds = deltas if (isinstance(deltas, np.ndarray) and deltas.dtype == np.float64 and deltas.ndim == 2 and deltas.shape[1] == 3) else np.asarray(deltas, dtype=np.float64)
+        if c.shape != (3,) or ds.ndim != 2 or ds.shape[1] != 3 or not (np.isfinite(c).all() and np.isfinite(ds).all()):
+            raise ValueError('invalid ray batch')
+        m = len(ds)
+        if m == 0:
+            return []
+        zero_h = np.zeros(3, dtype=np.float64)
+        is_cal = (mode == 'calibrated')
+        profile = getattr(self, 'soffit', None) if is_cal and not layer_only else None
+        if profile is not None:
+            return [self.trace(c, ds[r], zero_h, mode, layer_only) for r in range(m)]
+
+        hits = [None] * m
+        ends = c[None, :] + ds
+        lo_all = (
+            float(min(c[0], ends[:, 0].min())) - EPS,
+            float(min(c[1], ends[:, 1].min())) - EPS,
+            float(min(c[2], ends[:, 2].min())) - EPS,
+        )
+        hi_all = (
+            float(max(c[0], ends[:, 0].max())) + EPS,
+            float(max(c[1], ends[:, 1].max())) + EPS,
+            float(max(c[2], ends[:, 2].max())) + EPS,
+        )
+        if not layer_only:
+            idx = self.grid.query(lo_all, hi_all)
+            if len(idx) > 2048:
+                return [self.trace(c, ds[r], zero_h, mode, layer_only) for r in range(m)]
+            if len(idx):
+                batch_res = self.grid.trace_ray_batch_min(self.tri, idx, c, ds)
+                sids = self.source_ids
+                for r, (tj, nj, j) in enumerate(batch_res):
+                    if j >= 0:
+                        hits[r] = (tj, nj, 'tri', int(sids[idx[j]]))
+        layer = self.layers[mode]
+        if layer is not None:
+            ids, p, e, rot, l, b = layer
+            lo_a, hi_a = np.array(lo_all), np.array(hi_all)
+            cand = ((l <= hi_a) & (b >= lo_a)).all(1)
+            if cand.any():
+                c_ids, c_p, c_e, c_r, c_l, c_b = ids[cand], p[cand], e[cand], rot[cand], l[cand], b[cand]
+                bevel_ids = self.bevel if (is_cal and getattr(self, 'bevel', ())) else ()
+                for r in range(m):
+                    er = ends[r]
+                    r_lo = np.minimum(c, er) - EPS
+                    r_hi = np.maximum(c, er) + EPS
+                    use = ((c_l <= r_hi) & (c_b >= r_lo)).all(1)
+                    if not use.any():
+                        continue
+                    t, n = boxes(c_p[use], c_e[use], c_r[use], c, ds[r], zero_h)
+                    if bevel_ids:
+                        mask = np.isin(c_ids[use], bevel_ids)
+                        if mask.any():
+                            t[mask], n[mask] = bevel_sweep(c_p[use][mask], c_e[use][mask], c, ds[r], zero_h)
+                    j = int(t.argmin())
+                    if math.isfinite(float(t[j])) and (hits[r] is None or t[j] < hits[r][0] - EPS):
+                        hits[r] = (float(t[j]), n[j], 'clip', int(c_ids[use][j]))
+        return hits
 
 
 def capsule_overlap(g,feet,radius,height):

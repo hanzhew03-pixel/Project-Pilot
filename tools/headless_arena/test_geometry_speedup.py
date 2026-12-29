@@ -143,6 +143,47 @@ class GeometrySpeedupEquivalenceTests(unittest.TestCase):
         self.assertGreater(len(geo.grid._sat_cache), 0)
         self.assertLessEqual(len(geo.grid._sat_cache), geo.grid._sat_cache_limit)
 
+    def test_trace_rays_batch_matches_single_trace_exactly(self):
+        rng = np.random.default_rng(2026)
+        tris = _make_random_tris(rng, 400, spread=220.0)
+        geo = _make_geo(tris)
+        # Also attach a synthetic clip layer to verify clip + tri merging in batch mode.
+        box_c = rng.uniform(-150.0, 150.0, size=(8, 3))
+        box_h = rng.uniform(8.0, 28.0, size=(8, 3))
+        box_r = np.broadcast_to(I, (8, 3, 3)).copy()
+        geo.layers["clips"] = (np.arange(100, 108), box_c, box_h, box_r, box_c - box_h, box_c + box_h)
+
+        for mode in ("off", "clips"):
+            for _ in range(120):
+                c = rng.uniform(-200.0, 200.0, size=3)
+                # Mix of interior hits, misses, and exact vertex/edge-targeting rays.
+                ds = rng.uniform(-260.0, 260.0, size=(12, 3))
+                if _ % 5 == 0:
+                    # Aim ray 0 directly at triangle vertex, ray 1 at edge midpoint, ray 2 coplanar.
+                    tri_k = tris[_ % len(tris)]
+                    ds[0] = (tri_k[0] - c) * 1.5
+                    ds[1] = (0.5 * (tri_k[0] + tri_k[1]) - c) * 1.5
+                    ds[2] = tri_k[1] - tri_k[0]
+                batch_hits = geo.trace_rays_batch(c, ds, mode=mode)
+                self.assertEqual(len(batch_hits), len(ds))
+                for r in range(len(ds)):
+                    ref = geo.trace(c, ds[r], (0.0, 0.0, 0.0), mode=mode)
+                    got = batch_hits[r]
+                    if ref is None:
+                        self.assertIsNone(got)
+                    else:
+                        self.assertIsNotNone(got)
+                        self.assertAlmostEqual(got[0], ref[0], places=10)
+                        self.assertEqual(got[2], ref[2])
+                        # Check exact normal & id whenever no distinct triangle ties at same t.
+                        if got[3] == ref[3]:
+                            np.testing.assert_allclose(got[1], ref[1], atol=1e-10)
+
+        # Verify empty batch and invalid input handling.
+        self.assertEqual(geo.trace_rays_batch(np.zeros(3), np.empty((0, 3))), [])
+        with self.assertRaises(ValueError):
+            geo.trace_rays_batch(np.array([np.nan, 0.0, 0.0]), np.ones((2, 3)))
+
 
 if __name__ == "__main__":
     unittest.main()
