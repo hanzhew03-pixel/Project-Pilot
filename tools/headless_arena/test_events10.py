@@ -54,3 +54,18 @@ class Events(unittest.TestCase):
         self.assertEqual(e.ground_transition[0],'target')
         e.reset([0,0,0])
         self.assertIsNone(e.ground_transition)
+
+
+    def test_rejump_during_stim(self):
+        for stimulated in (False,True):
+            e=self.e
+            e.reset([0,0,.01],True)
+            e.vel[:]=[0,489.41,0]
+            e.after_kick=e.land_slide=True
+            e.air_age=1.
+            e.step(crouch=True,tactical=stimulated)
+            v=e.vel[1]
+            self.assertGreaterEqual(v,470)
+            e.step(crouch=True,jump=True)
+            self.assertAlmostEqual(v-e.vel[1],12)
+            self.assertFalse(e.after_kick)
