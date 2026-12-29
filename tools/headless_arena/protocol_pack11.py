@@ -1,0 +1,361 @@
+"""Canonical 10-maneuver motion-90-v1 preflight protocol pack & cadence audit.
+
+Provides:
+1. Deterministic canonical rollouts for all 10 motion-90-v1 maneuvers on a
+   self-contained test geometry (including long-window air_turn >= 0.50 s and
+   oblique 25 deg first-contact vs sustained wall-push collision diagnostics).
+2. Observation-cadence quantization audit at 60 Hz (stride=1), 20 Hz (stride=3,
+   D-050 target), and 10 Hz (stride=6, Report 113 script clock) both with and
+   without engine callback timestamps, identifying which maneuvers cannot pass
+   the 90% threshold from frame-only polling alone.
+3. Ready-to-freeze 46-session manifest + balanced maneuver-order schedule
+   (strictly frozen=False, reviewed=False until Codex & owner sign off).
+"""
+import argparse
+import json
+import math
+from pathlib import Path
+import sys
+import numpy as np
+
+_HERE = Path(__file__).resolve().parent
+_REPO = _HERE.parents[1]
+for p in (str(_HERE), str(_REPO)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+from geometry import Geometry, Grid  # noqa: E402
+from motion import Arena  # noqa: E402
+import gate_extract11 as gx  # noqa: E402
+from tools import motion_gate  # noqa: E402
+
+DEV_EXCLUDED_COHORTS = (
+    "report_056",
+    "report_075",
+    "edges9",
+    "span9",
+    "ten9",
+    "return9",
+    "report_113_dev",
+)
+
+MANEUVER_ORDER = tuple(motion_gate.REQUIRED.keys())
+
+
+def build_preflight_world():
+    """Minimal floor + tall vertical wall at x=100 for deterministic 10-maneuver audits."""
+    tris = [
+        np.array([[-500, -500, 0], [500, -500, 0], [500, 1400, 0]], float),
+        np.array([[-500, -500, 0], [500, 1400, 0], [-500, 1400, 0]], float),
+        np.array([[100, -500, 0], [100, -500, 420], [100, 1400, 420]], float),
+        np.array([[100, -500, 0], [100, 1400, 420], [100, 1400, 0]], float),
+    ]
+    arr = np.asarray(tris, float)
+    arr.flags.writeable = False
+    g = Geometry.__new__(Geometry)
+    g.tri = arr
+    g.grid = Grid(arr)
+    g.source_ids = np.arange(len(arr), dtype=np.int32)
+    g.layers = {"off": None}
+    g.bounds = np.array([arr.min((0, 1)), arr.max((0, 1))], float)
+    return g
+
+
+def build_canonical_10_rollouts(arena=None):
+    """Run all 10 motion-90-v1 maneuvers on Arena and return {skill: list[TraceSample]}."""
+    a = Arena(build_preflight_world(), mode="off") if arena is None else arena
+    traces = {}
+
+    # 1. sprint: rest -> steady 260 HU/s over 0.40 s (24 ticks @ 60 Hz)
+    traces["sprint"] = gx.record_arena_rollout(
+        a, [dict(direction=(1, 0), sprint=True) for _ in range(24)],
+        start_feet=(-300.0, 0.0, 0.0),
+    )
+
+    # 2. brake: full 260 -> 0 HU/s stop over 0.35 s (21 ticks)
+    traces["brake"] = gx.record_arena_rollout(
+        a, [dict(direction=(0, 0)) for _ in range(21)],
+        start_feet=(-300.0, 0.0, 0.0), start_vel=(260.0, 0.0, 0.0),
+    )
+
+    # 3. freefall: drop from z=180 HU to ground
+    traces["freefall"] = gx.record_arena_rollout(
+        a, [dict(direction=(0, 0)) for _ in range(60)],
+        start_feet=(-300.0, 0.0, 180.0), start_vel=(0.0, 0.0, 0.0),
+    )
+
+    # 4. jump: single standing jump through landing
+    traces["jump"] = gx.record_arena_rollout(
+        a, [dict(direction=(0, 0), jump=True)] + [dict(direction=(0, 0)) for _ in range(90)],
+        start_feet=(-300.0, 0.0, 0.0),
+    )
+
+    # 5. double_jump: jump + mid-air double jump at 0.30 s through landing
+    traces["double_jump"] = gx.record_arena_rollout(
+        a,
+        [dict(direction=(0, 0), jump=True)]
+        + [dict(direction=(0, 0)) for _ in range(18)]
+        + [dict(direction=(0, 0), jump=True)]
+        + [dict(direction=(0, 0)) for _ in range(120)],
+        start_feet=(-300.0, 0.0, 0.0),
+    )
+
+    # 6. air_turn: long-window (0.50 s = 30 ticks) continuous A (left strafe, right=-1) + 0->+90 deg left yaw sweep
+    #    per Report 114 recommendation (jitter relative half-span <= 7.8% < 10%!)
+    n_turn = 30
+    air_steps = [dict(direction=(1, 0), sprint=True, jump=True, view_yaw=0.0)]
+    for k in range(1, n_turn + 1):
+        yaw = 90.0 * (k / n_turn)
+        air_steps.append(dict(direction=(0, -1), view_yaw=yaw))
+    tr_air_full = gx.record_arena_rollout(
+        a, air_steps, start_feet=(-300.0, 0.0, 0.0), start_vel=(260.0, 0.0, 0.0),
+    )
+    # Airborne window starting after takeoff tick, shifted so t[0] = 0.0
+    t_off = tr_air_full[2].t
+    traces["air_turn"] = [
+        gx.TraceSample(
+            t=s.t - t_off, pos=s.pos, vel=s.vel, grounded=s.grounded,
+            crouched=s.crouched, sliding=s.sliding, wall_normal=s.wall_normal,
+            events=s.events, ground_transition=s.ground_transition, impact=s.impact,
+        )
+        for s in tr_air_full[2:]
+    ]
+
+    # 7. slide: flat sprint entry into sustained slide + clean stand exit
+    traces["slide"] = gx.record_arena_rollout(
+        a,
+        [dict(direction=(1, 0), sprint=True, crouch=True) for _ in range(30)]
+        + [dict(direction=(1, 0), sprint=True, crouch=False) for _ in range(6)],
+        start_feet=(-350.0, 0.0, 0.0), start_vel=(260.0, 0.0, 0.0),
+    )
+
+    # 8. wall_run: sustained 0.50 s run along x=100 wall moving +Y
+    traces["wall_run"] = gx.record_arena_rollout(
+        a,
+        [dict(direction=(0, 1), sprint=True, wall_side=(1, 0, 0)) for _ in range(30)],
+        start_feet=(82.0, 0.0, 60.0), start_vel=(0.0, 300.0, 20.0),
+    )
+
+    # 9. wall_kick: brief wallrun followed by kick jump through landing
+    traces["wall_kick"] = gx.record_arena_rollout(
+        a,
+        [dict(direction=(0, 1), sprint=True, wall_side=(1, 0, 0)) for _ in range(6)]
+        + [dict(direction=(0, 1), sprint=True, wall_side=(1, 0, 0), jump=True)]
+        + [dict(direction=(0, 0)) for _ in range(85)],
+        start_feet=(82.0, 0.0, 60.0), start_vel=(0.0, 300.0, 0.0),
+    )
+
+    # 10. collision: Report 113 25-degree oblique impact into x=100 wall (~473 ms contact)
+    ang = math.radians(25.0)
+    traces["collision"] = gx.record_arena_rollout(
+        a,
+        [dict(direction=(1, 0), sprint=True, view_yaw=25.0) for _ in range(36)],
+        start_feet=(-28.0, 0.0, 0.0),
+        start_vel=(260.0 * math.cos(ang), 260.0 * math.sin(ang), 0.0),
+    )
+    return traces
+
+
+def downsample_trace(samples, stride, *, preserve_callbacks=False):
+    """Downsample a 60 Hz trace to 60/stride Hz, simulating real-game polling cadence.
+
+    When preserve_callbacks=False, sub-step ground_transition and impact exact
+    timestamps are stripped and only events landing in the collapsed interval are
+    aggregated onto the next polled sample (matching docs/MOTION_V2.md frame polling).
+    """
+    if type(stride) is not int or stride < 1:
+        raise ValueError("stride must be a positive int")
+    if stride == 1 and preserve_callbacks:
+        return list(samples)
+
+    out = [
+        gx.TraceSample(
+            t=samples[0].t,
+            pos=samples[0].pos,
+            vel=samples[0].vel,
+            grounded=samples[0].grounded,
+            crouched=samples[0].crouched,
+            sliding=samples[0].sliding,
+            wall_normal=samples[0].wall_normal,
+            events=samples[0].events,
+            ground_transition=samples[0].ground_transition if preserve_callbacks else None,
+            impact=samples[0].impact if preserve_callbacks else None,
+        )
+    ]
+    n = len(samples)
+    i = stride
+    while i < n:
+        win = samples[i - stride + 1:i + 1]
+        s = samples[i]
+        evs = []
+        gt = None
+        imp = None
+        t_prev = out[-1].t
+        for w in win:
+            for e in w.events:
+                if e not in evs:
+                    evs.append(e)
+            if preserve_callbacks:
+                if gt is None and w.ground_transition is not None:
+                    # Express sub-step transition relative to previous polled sample t_prev
+                    idx_w = samples.index(w)
+                    abs_t = samples[idx_w - 1].t + float(w.ground_transition[1])
+                    gt = (w.ground_transition[0], abs_t - t_prev)
+                if imp is None and w.impact is not None:
+                    idx_w = samples.index(w)
+                    abs_t = samples[idx_w - 1].t + float(w.impact["time"])
+                    imp = dict(w.impact)
+                    imp["time"] = abs_t - t_prev
+        out.append(
+            gx.TraceSample(
+                t=s.t,
+                pos=s.pos,
+                vel=s.vel,
+                grounded=s.grounded,
+                crouched=s.crouched,
+                sliding=s.sliding,
+                wall_normal=s.wall_normal,
+                events=tuple(evs),
+                ground_transition=gt,
+                impact=imp,
+            )
+        )
+        i += stride
+    return out
+
+
+def audit_sampling_cadence(reference_traces, *, stride, preserve_callbacks=False):
+    """Compare 60/stride Hz downsampled extraction against exact 60 Hz reference."""
+    hz = round(60.0 / stride, 2)
+    results = {}
+    passing = 0
+    for skill in MANEUVER_ORDER:
+        ds = downsample_trace(reference_traces[skill], stride, preserve_callbacks=preserve_callbacks)
+        # Rule 2 of docs/MOTION_GATE.md: real and sim share the exact observation window [t0, t_end].
+        if skill in ("air_turn", "wall_run"):
+            ref_slice = [s for s in reference_traces[skill] if s.t <= ds[-1].t + 1e-9]
+        else:
+            ref_slice = reference_traces[skill]
+        ref_ext = gx.EXTRACTORS[skill](ref_slice)
+        try:
+            ds_ext = gx.EXTRACTORS[skill](ds)
+            comp = gx.pair_with_direction_check(ref_ext, ds_ext)
+            passed = bool(comp["event_match"] and comp["direction_ok"] and comp["score"] >= 0.90)
+            if passed:
+                passing += 1
+            results[skill] = {
+                "passed_90": passed,
+                "score": round(comp["score"], 4),
+                "direction_ok": comp["direction_ok"],
+                "event_match": comp["event_match"],
+                "ref": {k: round(v, 4) for k, v in ref_ext.record.items() if k != "events"},
+                "polled": {k: round(v, 4) for k, v in ds_ext.record.items() if k != "events"},
+                "error": None,
+            }
+        except ValueError as exc:
+            results[skill] = {
+                "passed_90": False,
+                "score": 0.0,
+                "direction_ok": False,
+                "event_match": False,
+                "ref": {k: round(v, 4) for k, v in ref_ext.record.items() if k != "events"},
+                "polled": None,
+                "error": str(exc),
+            }
+    return {
+        "hz": hz,
+        "stride": stride,
+        "preserve_callbacks": bool(preserve_callbacks),
+        "passing_maneuvers": passing,
+        "total_maneuvers": len(MANEUVER_ORDER),
+        "maneuvers": results,
+    }
+
+
+def audit_oblique_collision_separation(arena=None):
+    """Quantify Report 113 25-degree first-contact vs sustained wall-push tangent speed."""
+    a = Arena(build_preflight_world(), mode="off") if arena is None else arena
+    ang = math.radians(25.0)
+    a.reset([-28.0, 0.0, 0.0])
+    a.vel[:] = [260.0 * math.cos(ang), 260.0 * math.sin(ang), 0.0]
+    first_contact_tangent = None
+    post_contact_tangents = []
+    for _ in range(36):
+        a.step((1, 0), sprint=True, view_yaw=25.0)
+        if a.last_impact is not None and first_contact_tangent is None:
+            first_contact_tangent = float(np.linalg.norm(a.last_impact["tangent"][:2]))
+            post_contact_tangents.append(float(abs(a.vel[1])))
+        elif first_contact_tangent is not None:
+            post_contact_tangents.append(float(abs(a.vel[1])))
+    if first_contact_tangent is None or not post_contact_tangents:
+        raise RuntimeError("expected oblique wall impact")
+    sustained = float(post_contact_tangents[-1])
+    rel_diff = abs(sustained - first_contact_tangent) / first_contact_tangent
+    return {
+        "first_contact_tangent_hu_s": round(first_contact_tangent, 4),
+        "sustained_push_tangent_hu_s": round(sustained, 4),
+        "relative_gap": round(rel_diff, 4),
+    }
+
+
+def generate_46_session_template(revision, *, seed=20261229, extra_excluded=()):
+    """Generate an unfrozen, unreviewed 46-session motion-90-v1 manifest + order schedule.
+
+    Always emits frozen=False, reviewed=False so human + Codex sign-off is required
+    before tools/motion_gate.py will ever accept real data against this manifest.
+    """
+    excluded = list(dict.fromkeys([*DEV_EXCLUDED_COHORTS, *extra_excluded]))
+    sessions = [f"s{i:02d}" for i in range(motion_gate.TRIALS)]
+    manifest = {
+        "protocol": motion_gate.VERSION,
+        "revision": str(revision),
+        "sessions": sessions,
+        "excluded": excluded,
+        "frozen": False,
+        "reviewed": False,
+    }
+    rng = np.random.default_rng(seed)
+    schedule = []
+    for idx, sid in enumerate(sessions):
+        if idx % 3 == 0:
+            order = list(MANEUVER_ORDER)
+            mode = "forward"
+        elif idx % 3 == 1:
+            order = list(reversed(MANEUVER_ORDER))
+            mode = "reverse"
+        else:
+            order = list(MANEUVER_ORDER)
+            rng.shuffle(order)
+            mode = "shuffled"
+        schedule.append({"session": sid, "order_mode": mode, "maneuvers": order})
+    return {"manifest": manifest, "schedule": schedule}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--revision", default="pending-freeze")
+    args = parser.parse_args(argv)
+    traces = build_canonical_10_rollouts()
+    report = {
+        "protocol": motion_gate.VERSION,
+        "cadence_audits": [
+            audit_sampling_cadence(traces, stride=1, preserve_callbacks=True),
+            audit_sampling_cadence(traces, stride=3, preserve_callbacks=False),
+            audit_sampling_cadence(traces, stride=3, preserve_callbacks=True),
+            audit_sampling_cadence(traces, stride=6, preserve_callbacks=False),
+            audit_sampling_cadence(traces, stride=6, preserve_callbacks=True),
+        ],
+        "oblique_collision_25deg": audit_oblique_collision_separation(),
+        "manifest_template_summary": {
+            "sessions": motion_gate.TRIALS,
+            "excluded_count": len(DEV_EXCLUDED_COHORTS),
+            "frozen": False,
+            "reviewed": False,
+        },
+    }
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
