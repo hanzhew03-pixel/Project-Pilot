@@ -422,6 +422,24 @@ class WallrunSubstepTests(unittest.TestCase):
         self.assertAlmostEqual(env.wall_transition["time"], 0.005, places=9)
         self.assertIsNone(env.wall_normal)
 
+    def test_wall_substep_exact_frame_timeout_boundary_150_and_175(self):
+        # Match Codex 719e27b exact-frame floating-point boundary protection for both
+        # 1.50 s (90 frames) and 1.75 s (105 frames) on both default and wall_substep paths.
+        for cfg_path in (CONFIG, CANDIDATE):
+            for limit in (1.5, 1.75):
+                env = Arena(_tall_wall_world(), cfg_path, mode="off")
+                env.cfg["wall_limit"] = limit
+                env.reset([83.96, 0.0, 75.0])
+                env.vel[:] = [0.0, 230.0, 10.0]
+                env.wall_age = sum(1.0 / 60.0 for _ in range(round(limit * 60) - 1))
+                with self.subTest(cfg=cfg_path.name, limit=limit):
+                    env.step((1, 0), sprint=True, view_yaw=70.0, view_pitch=0.0, wall_side=(1, 0, 0))
+                    self.assertIsNotNone(env.wall_normal)
+                    env.step((1, 0), sprint=True, view_yaw=70.0, view_pitch=0.0, wall_side=(1, 0, 0))
+                    self.assertIsNone(env.wall_normal)
+                    self.assertNotIn("wall", env.events)
+                    self.assertEqual(env.wall_transition["kind"], "limit")
+
     def test_verified_wall_kick_and_inward_direction_preserved(self):
         # Kick physics (including kick_inward) must match baseline identically.
         for yaw in (90.0, 75.0, 60.0):

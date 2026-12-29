@@ -324,10 +324,12 @@ class Arena:
                 if hit and hit[1]@previous>0:
                     wall=hit
                     break
-        if not wall or self.wall_age>=c['wall_limit']:
+        # A full number of 60 Hz steps can accumulate just below the limit.
+        wall_expired = self.wall_age >= c['wall_limit'] - 1e-12
+        if not wall or wall_expired:
             if previous is not None:
                 self.wall_transition=dict(
-                    kind='limit' if self.wall_age>=c['wall_limit'] else 'detach',
+                    kind='limit' if wall_expired else 'detach',
                     time=0.,normal=previous.copy(),pre_feet=feet_step_start.copy(),
                     pre_vel=self.vel.copy(),contact_feet=self.feet.copy(),
                     contact_vel=self.vel.copy(),wall_age=float(self.wall_age))
@@ -422,7 +424,7 @@ class Arena:
         drive=grounded and mag and not jump and not crouch and launch is not None
         if not drive:
             self.starting=None
-        if wall and self.wall_age<c['wall_limit']:
+        if wall and not wall_expired:
             self.flight_clock=None
             tangent=np.cross(Z,wall[1])
             tangent/=np.linalg.norm(tangent)
