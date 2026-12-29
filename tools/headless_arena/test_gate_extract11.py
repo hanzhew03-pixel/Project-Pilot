@@ -223,6 +223,56 @@ class GateExtractTests(unittest.TestCase):
         score, match = motion_gate.trial_score("collision", col.record, col.record)
         self.assertEqual((score, match), (1.0, True))
 
+    def test_reversed_callbacks_wall_touch_and_missing_button_timing_rejected(self):
+        # 1. Reversed callback timestamp (e.g. jump/leave stamped earlier than prior sample)
+        rev = [
+            gx.TraceSample(0.2167, (41.9, 0, 0), (260, 0, 0), True),
+            gx.TraceSample(0.2161, (45.5, 0, 0), (260, 0, 297.95), False, events=("jump",)),
+            gx.TraceSample(0.3167, (67.2, 0, 22.8), (260, 0, 247.8), False),
+        ]
+        order = gx.classify_callback_order(rev)
+        self.assertFalse(order["monotonic"])
+        self.assertEqual(order["reversed_indices"], [1])
+        with self.assertRaisesRegex(ValueError, "reversed"):
+            gx.extract_jump(rev)
+
+        # 2. Northstar wall_touch sets grounded=True while wall_running=True -> MUST NOT
+        #    be misclassified as ordinary floor landing in jump, freefall, or wall_kick!
+        jump_to_wall = [
+            gx.TraceSample(0.0, (0, 0, 0), (200, 140, 0), True),
+            gx.TraceSample(0.05, (10, 7, 14), (200, 140, 260), False, events=("jump",)),
+            gx.TraceSample(0.08, (14, 11, 20), (200, 140, 240), False),
+            gx.TraceSample(0.10, (17, 14, 24), (0, 155, 200), True, wall_normal=(-1, 0, 0), events=("wall_touch",)),
+        ]
+        with self.assertRaisesRegex(ValueError, "wall_touch"):
+            gx.extract_jump(jump_to_wall)
+        with self.assertRaisesRegex(ValueError, "wall_touch"):
+            gx.extract_freefall(jump_to_wall[1:])
+
+        # Wall-kick that touches an opposite wall (grounded=True + wall_touch) before floor landing
+        # must continue to actual floor landing rather than stopping early on wall_touch.
+        kick_then_wall_then_floor = [
+            gx.TraceSample(0.00, (84, 0, 60), (0, 300, 0), True, wall_normal=(-1, 0, 0), events=("wall",)),
+            gx.TraceSample(0.05, (74, 19, 71), (-205, 380, 200), False, events=("kick",)),
+            gx.TraceSample(0.15, (53, 57, 88), (-205, 380, 140), True, wall_normal=(1, 0, 0), events=("wall_touch",)),
+            gx.TraceSample(0.45, (0, 171, 0), (-205, 380, 0), True, events=("ground",)),
+        ]
+        wk = gx.extract_wall_kick(kick_then_wall_then_floor)
+        self.assertGreater(wk.record["range"], 150.0)
+
+        # 3. Missing button/start transition timing fails closed when require_start_timing=True,
+        #    and malformed None ground_transition / impact times are rejected at TraceSample construction.
+        no_btn = [
+            gx.TraceSample(0.0, (0, 0, 0), (0, 0, 0), True),
+            gx.TraceSample(0.1, (12, 0, 0), (260, 0, 0), True),
+        ]
+        with self.assertRaisesRegex(ValueError, "missing sprint button"):
+            gx.extract_sprint(no_btn, require_start_timing=True)
+        with self.assertRaises(ValueError):
+            gx.TraceSample(0.1, (0, 0, 0), (0, 0, 0), True, ground_transition=("target", None))
+        with self.assertRaises(ValueError):
+            gx.TraceSample(0.1, (0, 0, 0), (0, 0, 0), True, impact={"time": None})
+
 
 if __name__ == "__main__":
     unittest.main()
