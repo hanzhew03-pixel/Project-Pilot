@@ -37,6 +37,7 @@ DEV_EXCLUDED_COHORTS = (
     "ten9",
     "return9",
     "report_113_dev",
+    "pr2_development_ab",
 )
 
 MANEUVER_ORDER = tuple(motion_gate.REQUIRED.keys())

@@ -75,7 +75,8 @@ class StimGateTests(unittest.TestCase):
 
 
 class V2AdapterTests(unittest.TestCase):
-    def _v2_row(self, seq, t, pos, vel, grounded, *, events=(), crouch_down=None, sliding=None):
+    def _v2_row(self, seq, t, pos, vel, grounded, *, events=(), crouch_down=None,
+                jump_down=None, sliding=None, wall_running=False, channels=None):
         return json.dumps({
             "version": 2,
             "run_id": "demo_r1",
@@ -87,16 +88,16 @@ class V2AdapterTests(unittest.TestCase):
             "position": list(pos),
             "velocity": list(vel),
             "grounded": grounded,
-            "wall_running": False,
+            "wall_running": wall_running,
             "forward": 1,
             "right": 0,
             "yaw_deg": 0.0,
             "pitch_deg": 0.0,
-            "jump_down": None,
+            "jump_down": jump_down,
             "crouch_down": crouch_down,
             "crouched": bool(crouch_down) if crouch_down is not None else False,
             "sliding": sliding,
-            "channels": ["jump", "double_jump", "land"],
+            "channels": ["jump", "double_jump", "land"] if channels is None else list(channels),
             "events": list(events),
         })
 
@@ -133,6 +134,62 @@ class V2AdapterTests(unittest.TestCase):
         samples, _ = v2a.v2_lines_to_trace(tight, max_gap_s=0.125)
         self.assertFalse(samples[0].sliding)
         self.assertFalse(samples[1].sliding)
+
+    def test_reversed_callbacks_wall_land_reclassification_and_missing_buttons(self):
+        # 1. Reversed callback timestamp (event time_s earlier than prev row time_s) fails closed.
+        reversed_cb = [
+            self._v2_row(0, 1.00, (0, 0, 0), (260, 0, 0), True),
+            self._v2_row(1, 1.05, (13, 0, 12), (260, 0, 260), False,
+                         events=[{"id": 0, "kind": "jump", "time_s": 0.99}]),
+        ]
+        with self.assertRaises(ValueError):
+            v2a.v2_lines_to_trace(reversed_cb, max_gap_s=0.125)
+
+        # 2. Northstar wall contact sets wall_running=True + grounded=True + land event:
+        #    MUST be reclassified as 'wall_touch' (NEVER 'ground') and rejected by extract_jump!
+        wall_land = [
+            self._v2_row(0, 1.00, (0, 0, 0), (200, 140, 0), True),
+            self._v2_row(1, 1.05, (10, 7, 14), (200, 140, 260), False,
+                         events=[{"id": 0, "kind": "jump", "time_s": 1.01}]),
+            self._v2_row(2, 1.10, (17, 14, 24), (0, 155, 200), True, wall_running=True,
+                         events=[{"id": 1, "kind": "land", "time_s": 1.09}]),
+        ]
+        samples, meta = v2a.v2_lines_to_trace(wall_land, max_gap_s=0.125, wall_normal_hint=(-1, 0, 0))
+        self.assertEqual(meta["wall_touch_reclassified"], 1)
+        self.assertEqual(samples[2].events, ("wall_touch",))
+        self.assertFalse(gx._is_floor_grounded(samples[2]))
+        with self.assertRaisesRegex(ValueError, "wall_touch"):
+            gx.extract_jump(samples)
+
+        # Ambiguous null wall_running while grounded=True fails closed.
+        ambig = [
+            self._v2_row(0, 1.00, (0, 0, 0), (260, 0, 0), True, wall_running=None),
+            self._v2_row(1, 1.05, (13, 0, 0), (260, 0, 0), True, wall_running=None),
+        ]
+        with self.assertRaisesRegex(ValueError, "wall_running is null"):
+            v2a.v2_lines_to_trace(ambig, max_gap_s=0.125)
+
+        # 3. Missing button channels / states reported in metadata and fail closed when required.
+        missing_btn = [
+            self._v2_row(0, 1.00, (0, 0, 0), (0, 0, 0), True, jump_down=None, crouch_down=None),
+            self._v2_row(1, 1.05, (13, 0, 0), (260, 0, 0), True, jump_down=None, crouch_down=None),
+        ]
+        _, meta_mb = v2a.v2_lines_to_trace(missing_btn, max_gap_s=0.125)
+        self.assertEqual(meta_mb["missing_button_fields"]["jump_down_null"], 2)
+        self.assertFalse(meta_mb["missing_button_fields"]["has_jump_press_channel"])
+        with self.assertRaisesRegex(ValueError, "missing button timing"):
+            v2a.v2_lines_to_trace(missing_btn, max_gap_s=0.125, require_button_channels=True)
+
+        # 4. Stim combo ignores intermediate wall_touch (grounded=True + wall_normal) and only
+        #    accepts genuine floor landing!
+        kick_wall_only = [
+            gx.TraceSample(0.00, (0, 0, 60), (0, 489, 0), False, events=("kick",)),
+            gx.TraceSample(0.05, (17, 24, 55), (0, 480, 0), True, wall_normal=(-1, 0, 0), events=("wall_touch",)),
+            gx.TraceSample(0.10, (17, 48, 50), (0, 470, 200), False, events=("jump",)),
+            gx.TraceSample(0.15, (17, 72, 60), (0, 460, 160), False),
+        ]
+        with self.assertRaisesRegex(ValueError, "landing contact not observed"):
+            sg.extract_stim_rejump_combo(kick_wall_only, with_stim=True)
 
 
 if __name__ == "__main__":

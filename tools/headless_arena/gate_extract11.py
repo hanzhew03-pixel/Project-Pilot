@@ -56,6 +56,19 @@ class TraceSample:
         v = tuple(float(x) for x in _vec3(self.vel, "vel"))
         if type(self.grounded) is not bool or type(self.crouched) is not bool or type(self.sliding) is not bool:
             raise ValueError("grounded, crouched, sliding must be strict bools")
+        if self.ground_transition is not None:
+            if (not isinstance(self.ground_transition, (tuple, list))
+                    or len(self.ground_transition) != 2
+                    or self.ground_transition[0] not in ("target", "stop")
+                    or not _finite_real(self.ground_transition[1])
+                    or float(self.ground_transition[1]) < 0.0):
+                raise ValueError("ground_transition must be ('target'|'stop', finite_nonneg_sub_t)")
+            gt = (str(self.ground_transition[0]), float(self.ground_transition[1]))
+        else:
+            gt = None
+        if self.impact is not None:
+            if not isinstance(self.impact, dict) or not _finite_real(self.impact.get("time")) or float(self.impact["time"]) < 0.0:
+                raise ValueError("impact must be a dict with finite non-negative 'time'")
         wn = None
         if self.wall_normal is not None:
             wn = tuple(float(x) for x in _vec3(self.wall_normal, "wall_normal"))
@@ -65,6 +78,7 @@ class TraceSample:
         object.__setattr__(self, "vel", v)
         object.__setattr__(self, "wall_normal", wn)
         object.__setattr__(self, "events", evs)
+        object.__setattr__(self, "ground_transition", gt)
 
 
 @dataclass(frozen=True)
@@ -76,15 +90,54 @@ class ExtractedManeuver:
     direction: dict
 
 
+def _is_wall_contact(sample):
+    """True when sample is on a wall or represents a wall_touch contact callback."""
+    return (
+        sample.wall_normal is not None
+        or "wall" in sample.events
+        or "wall_touch" in sample.events
+    )
+
+
+def _is_floor_grounded(sample):
+    """True ONLY for floor contact; excludes wallrun/wall_touch where engine sets grounded=True."""
+    return bool(sample.grounded and not _is_wall_contact(sample))
+
+
+def classify_callback_order(samples):
+    """Inspect timestamp ordering without mutating or auto-reordering raw samples."""
+    if not isinstance(samples, (list, tuple)):
+        raise ValueError("samples must be a list or tuple")
+    reversed_indices = []
+    duplicate_indices = []
+    prev_t = None
+    for i, s in enumerate(samples):
+        if not isinstance(s, TraceSample):
+            raise TypeError("all samples must be TraceSample instances")
+        if prev_t is not None:
+            if s.t < prev_t:
+                reversed_indices.append(i)
+            elif s.t == prev_t:
+                duplicate_indices.append(i)
+        prev_t = s.t
+    return {
+        "monotonic": not reversed_indices and not duplicate_indices,
+        "reversed_indices": reversed_indices,
+        "duplicate_indices": duplicate_indices,
+    }
+
+
 def _validate_trace(samples, min_len=2):
     if not isinstance(samples, (list, tuple)) or len(samples) < min_len:
         raise ValueError(f"trace requires at least {min_len} samples")
     prev_t = -1.0
-    for s in samples:
+    for i, s in enumerate(samples):
         if not isinstance(s, TraceSample):
             raise TypeError("all samples must be TraceSample instances")
-        if s.t <= prev_t:
-            raise ValueError("trace timestamps must be strictly increasing")
+        if s.t < prev_t:
+            raise ValueError(f"reversed callback/sample timestamp at index {i}: {s.t} < {prev_t}")
+        if s.t == prev_t:
+            raise ValueError(f"duplicate timestamp at index {i}: {s.t}")
         prev_t = s.t
     return samples
 
@@ -120,11 +173,11 @@ def _normalize_events(raw_events):
     return out
 
 
-def extract_sprint(samples, *, target_speed=None, target_frac=0.99):
+def extract_sprint(samples, *, target_speed=None, target_frac=0.99, require_start_timing=False):
     """Extract sprint: speed, accel_time, distance, events=['run']."""
     _validate_trace(samples, 2)
-    if not samples[0].grounded:
-        raise ValueError("sprint must start grounded")
+    if not _is_floor_grounded(samples[0]):
+        raise ValueError("sprint must start floor-grounded")
     speeds = [_speed_xy(s.vel) for s in samples]
     peak = max(speeds)
     if peak <= 1e-6:
@@ -133,11 +186,16 @@ def extract_sprint(samples, *, target_speed=None, target_frac=0.99):
 
     # Prefer exact sub-step ground_transition=('target', dt_in_step) if recorded.
     accel_time = None
+    has_explicit_timing = False
     for i in range(1, len(samples)):
         gt = samples[i].ground_transition
         if gt is not None and gt[0] == "target":
             accel_time = (samples[i - 1].t - samples[0].t) + float(gt[1])
+            has_explicit_timing = True
             break
+    if require_start_timing and not has_explicit_timing:
+        if not any(("axis_rise" in s.events or "button_down" in s.events or "run" in s.events) for s in samples):
+            raise ValueError("missing sprint button/start transition timing")
     if accel_time is None:
         thresh = ref * float(target_frac)
         for i in range(1, len(samples)):
@@ -214,11 +272,13 @@ def extract_brake(samples, *, stop_eps=1e-3):
 def extract_freefall(samples):
     """Extract freefall: gravity, duration, impact_speed, events=['fall', 'impact']."""
     _validate_trace(samples, 3)
-    if samples[0].grounded:
+    if _is_floor_grounded(samples[0]) or _is_wall_contact(samples[0]):
         raise ValueError("freefall must start airborne")
     land_idx = None
     for i in range(1, len(samples)):
-        if samples[i].grounded:
+        if _is_wall_contact(samples[i]):
+            raise ValueError("freefall interrupted by wall contact (wall_touch is not floor landing)")
+        if _is_floor_grounded(samples[i]):
             land_idx = i
             break
     if land_idx is None:
@@ -231,7 +291,7 @@ def extract_freefall(samples):
 
     # Estimate pre-impact vertical speed: if pre-landing sample is falling, extrapolate
     # by last airborne acceleration step if available, otherwise use pre.vel[2].
-    if land_idx >= 2 and not samples[land_idx - 2].grounded:
+    if land_idx >= 2 and not _is_floor_grounded(samples[land_idx - 2]) and not _is_wall_contact(samples[land_idx - 2]):
         dt_prev = pre.t - samples[land_idx - 2].t
         g_local = (samples[land_idx - 2].vel[2] - pre.vel[2]) / dt_prev
         vz_impact = pre.vel[2] - g_local * (land.t - pre.t)
@@ -261,16 +321,18 @@ def extract_jump(samples):
     _validate_trace(samples, 3)
     takeoff_idx = None
     for i in range(len(samples)):
-        if "jump" in samples[i].events or (i > 0 and samples[i - 1].grounded and not samples[i].grounded and samples[i].vel[2] > 0.0):
+        if "jump" in samples[i].events or (i > 0 and _is_floor_grounded(samples[i - 1]) and not _is_floor_grounded(samples[i]) and not _is_wall_contact(samples[i]) and samples[i].vel[2] > 0.0):
             takeoff_idx = i
             break
     if takeoff_idx is None:
         raise ValueError("jump takeoff event not observed")
-    z0 = samples[max(0, takeoff_idx - 1)].pos[2] if samples[max(0, takeoff_idx - 1)].grounded else samples[takeoff_idx].pos[2]
-    t0 = samples[max(0, takeoff_idx - 1)].t if takeoff_idx > 0 and samples[takeoff_idx - 1].grounded else samples[takeoff_idx].t
+    z0 = samples[max(0, takeoff_idx - 1)].pos[2] if _is_floor_grounded(samples[max(0, takeoff_idx - 1)]) else samples[takeoff_idx].pos[2]
+    t0 = samples[max(0, takeoff_idx - 1)].t if takeoff_idx > 0 and _is_floor_grounded(samples[takeoff_idx - 1]) else samples[takeoff_idx].t
     land_idx = None
     for i in range(takeoff_idx + 1, len(samples)):
-        if samples[i].grounded:
+        if _is_wall_contact(samples[i]):
+            raise ValueError("jump interrupted by wall contact (wall_touch is not floor landing)")
+        if _is_floor_grounded(samples[i]):
             land_idx = i
             break
     if land_idx is None:
@@ -302,22 +364,24 @@ def extract_double_jump(samples):
     takeoff_idx = None
     double_idx = None
     for i, s in enumerate(samples):
-        if takeoff_idx is None and ("jump" in s.events or (i > 0 and samples[i - 1].grounded and not s.grounded and s.vel[2] > 0.0)):
+        if takeoff_idx is None and ("jump" in s.events or (i > 0 and _is_floor_grounded(samples[i - 1]) and not _is_floor_grounded(s) and not _is_wall_contact(s) and s.vel[2] > 0.0)):
             takeoff_idx = i
-        elif takeoff_idx is not None and double_idx is None and ("double" in s.events or (i > takeoff_idx and not s.grounded and s.vel[2] > samples[i - 1].vel[2] + 50.0)):
+        elif takeoff_idx is not None and double_idx is None and ("double" in s.events or (i > takeoff_idx and not _is_floor_grounded(s) and not _is_wall_contact(s) and s.vel[2] > samples[i - 1].vel[2] + 50.0)):
             double_idx = i
     if takeoff_idx is None or double_idx is None:
         raise ValueError("double_jump requires both jump and double events")
     land_idx = None
     for i in range(double_idx + 1, len(samples)):
-        if samples[i].grounded:
+        if _is_wall_contact(samples[i]):
+            raise ValueError("double_jump interrupted by wall contact (wall_touch is not floor landing)")
+        if _is_floor_grounded(samples[i]):
             land_idx = i
             break
     if land_idx is None:
         raise ValueError("double_jump landing contact not observed")
 
-    z0 = samples[max(0, takeoff_idx - 1)].pos[2] if samples[max(0, takeoff_idx - 1)].grounded else samples[takeoff_idx].pos[2]
-    t0 = samples[max(0, takeoff_idx - 1)].t if takeoff_idx > 0 and samples[takeoff_idx - 1].grounded else samples[takeoff_idx].t
+    z0 = samples[max(0, takeoff_idx - 1)].pos[2] if _is_floor_grounded(samples[max(0, takeoff_idx - 1)]) else samples[takeoff_idx].pos[2]
+    t0 = samples[max(0, takeoff_idx - 1)].t if takeoff_idx > 0 and _is_floor_grounded(samples[takeoff_idx - 1]) else samples[takeoff_idx].t
     vz_before = samples[double_idx - 1].vel[2]
     vz_after = samples[double_idx].vel[2]
     # Add back step gravity if post-step sample available so second_impulse reflects true jump impulse.
@@ -349,8 +413,8 @@ def extract_double_jump(samples):
 def extract_air_turn(samples):
     """Extract air_turn: turn_degrees, lateral_distance, exit_speed, events=['turn']."""
     _validate_trace(samples, 2)
-    if any(s.grounded for s in samples):
-        raise ValueError("air_turn window must remain airborne")
+    if any(_is_floor_grounded(s) or _is_wall_contact(s) for s in samples):
+        raise ValueError("air_turn window must remain airborne without floor or wall contact")
     v0_hat = _unit_xy(samples[0].vel)
     v1_hat = _unit_xy(samples[-1].vel)
     cross = v0_hat[0] * v1_hat[1] - v0_hat[1] * v1_hat[0]
@@ -471,14 +535,14 @@ def extract_wall_kick(samples):
 
     end_idx = len(samples) - 1
     for i in range(kick_idx + 1, len(samples)):
-        if samples[i].grounded:
+        if _is_floor_grounded(samples[i]):
             end_idx = i
             break
 
     v_kick = samples[kick_idx].vel
     outward_signed = v_kick[0] * n_xy[0] + v_kick[1] * n_xy[1]
     # Add back step gravity if airborne on next sample to recover launch upward speed
-    if kick_idx + 1 < len(samples) and not samples[kick_idx + 1].grounded:
+    if kick_idx + 1 < len(samples) and not _is_floor_grounded(samples[kick_idx + 1]) and not _is_wall_contact(samples[kick_idx + 1]):
         dt_k = samples[kick_idx + 1].t - samples[kick_idx].t
         g_est = max(0.0, (samples[kick_idx].vel[2] - samples[kick_idx + 1].vel[2]) / dt_k)
         upward_signed = v_kick[2] + g_est * (samples[kick_idx].t - samples[kick_idx - 1].t)
