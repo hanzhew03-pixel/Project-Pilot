@@ -67,7 +67,13 @@ def _worker_loop(remote, parent_remote, spec):
     """Top-level spawn-safe worker hosting one PilotArenaEnv."""
     parent_remote.close()
     from .env import PilotArenaEnv
-    env = PilotArenaEnv(**spec)
+    from .routes import make_course
+
+    env_kwargs = dict(spec)
+    course_seed = env_kwargs.pop("course_seed", None)
+    if course_seed is not None and isinstance(env_kwargs.get("course"), str):
+        env_kwargs["course"] = make_course(env_kwargs["course"], seed=int(course_seed))
+    env = PilotArenaEnv(**env_kwargs)
     try:
         while True:
             cmd, payload = remote.recv()
