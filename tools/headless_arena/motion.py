@@ -279,7 +279,9 @@ class Arena:
                 if hit and hit[1]@previous>0:
                     wall=hit
                     break
-        if not wall or self.wall_age>=c['wall_limit']:
+        # A full number of 60 Hz steps can accumulate just below the limit.
+        wall_expired = self.wall_age >= c['wall_limit'] - 1e-12
+        if not wall or wall_expired:
             self.wall_normal=None
             self.turning=False
         mag=np.linalg.norm(wish)
@@ -365,7 +367,7 @@ class Arena:
         drive=grounded and mag and not jump and not crouch and launch is not None
         if not drive:
             self.starting=None
-        if wall and self.wall_age<c['wall_limit']:
+        if wall and not wall_expired:
             self.flight_clock=None
             tangent=np.cross(Z,wall[1])
             tangent/=np.linalg.norm(tangent)

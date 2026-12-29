@@ -6,7 +6,7 @@
   "jump": 297.95,
   "wall_speed": 380,
   "wall_decay": 3.5714285714285716,
-  "wall_limit": 1.5,
+  "wall_limit": 1.75,
   "wall_reach": 9,
   "wall_normal_z": 0.15,
   "sv_friction": 4,
@@ -37,7 +37,7 @@
   "alternatives": {
     "crouch": 105,
     "jump": 300,
-    "wall_limit": 1.75
+    "wall_limit": 1.5
   },
   "brake_model": "effective",
   "brake_decel": 1500,
