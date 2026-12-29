@@ -27,15 +27,23 @@ class LocalGeometrySensor:
         self._rel_cos_sin = tuple(
             (math.cos(math.radians(a)), math.sin(math.radians(a))) for a in self.angles_deg
         )
+        self._rel_cos = np.array([c for c, _ in self._rel_cos_sin], dtype=np.float64)
+        self._rel_sin = np.array([s for _, s in self._rel_cos_sin], dtype=np.float64)
         self._fwd_idx = next((i for i, a in enumerate(self.angles_deg) if abs(a) < 1e-9), None)
         self._zero_half = (0.0, 0.0, 0.0)
         self._up_delta = np.array([0.0, 0.0, self.overhead_range], dtype=float)
         self._down_delta = np.array([0.0, 0.0, -self.ground_probe_range], dtype=float)
+        # Preallocated buffer for shared-origin batch raycast:
+        # [0..n_fan-1] horizontal fan rays, [n_fan] overhead ray, [n_fan+1] underfoot ray.
+        n_fan = len(self.angles_deg)
+        self._shared_deltas = np.zeros((n_fan + 2, 3), dtype=np.float64)
+        self._shared_deltas[n_fan, 2] = self.overhead_range
+        self._shared_deltas[n_fan + 1, 2] = -self.ground_probe_range
         # 2 values per horizontal ray (distance, runnable_wall_flag)
         # + 1 low forward hurdle ray (z=16 HU, detects knee-high obstacles)
         # + 3 overhead/clearance (head_clearance, forward_head_clearance, can_stand)
         # + 3 ground probes (underfoot, ahead_near, ahead_far)
-        self.dim = len(self.angles_deg) * 2 + 7
+        self.dim = n_fan * 2 + 7
 
     def read(self, arena, yaw_deg, *, can_stand=None):
         """Return a float32 sensor vector of length self.dim."""
@@ -52,13 +60,33 @@ class LocalGeometrySensor:
         zero_half = self._zero_half
 
         out = np.empty(self.dim, dtype=np.float32)
+        n_fan = len(self._rel_cos_sin)
+        batch_fn = getattr(geo, "trace_rays_batch", None)
+        if batch_fn is not None:
+            ds = self._shared_deltas
+            # cos(yaw + rel) = cy*cr - sy*sr, sin(yaw + rel) = sy*cr + cy*sr
+            ds[:n_fan, 0] = (cy * self._rel_cos - sy * self._rel_sin) * self.max_range
+            ds[:n_fan, 1] = (sy * self._rel_cos + cy * self._rel_sin) * self.max_range
+            shared_hits = batch_fn(origin, ds, mode)
+            fan_hits = shared_hits[:n_fan]
+            hit_up = shared_hits[n_fan]
+            hit_dn0 = shared_hits[n_fan + 1]
+        else:
+            fan_hits = [
+                geo.trace(
+                    origin,
+                    ((cy * cr - sy * sr) * self.max_range, (sy * cr + cy * sr) * self.max_range, 0.0),
+                    zero_half,
+                    mode,
+                )
+                for cr, sr in self._rel_cos_sin
+            ]
+            hit_up = geo.trace(origin, self._up_delta, zero_half, mode)
+            hit_dn0 = geo.trace(origin, self._down_delta, zero_half, mode)
+
         idx = 0
         fwd_hit_dist = None
-        for i, (cr, sr) in enumerate(self._rel_cos_sin):
-            # cos(yaw + rel) = cy*cr - sy*sr, sin(yaw + rel) = sy*cr + cy*sr
-            dx = (cy * cr - sy * sr) * self.max_range
-            dy = (sy * cr + cy * sr) * self.max_range
-            hit = geo.trace(origin, (dx, dy, 0.0), zero_half, mode)
+        for i, hit in enumerate(fan_hits):
             if hit is None:
                 out[idx] = 1.0
                 out[idx + 1] = 0.0
@@ -85,7 +113,6 @@ class LocalGeometrySensor:
 
         # Overhead clearance at current feet and 48 HU ahead (detects low soffits).
         up_delta = self._up_delta
-        hit_up = geo.trace(origin, up_delta, zero_half, mode)
         out[idx] = 1.0 if hit_up is None else float(hit_up[0])
         if _fwd_blocked(48.0):
             out[idx + 1] = 0.0
@@ -99,12 +126,13 @@ class LocalGeometrySensor:
 
         # Downward ground probes: underfoot (0 HU), near (56 HU), far (128 HU).
         down_delta = self._down_delta
-        for dist in (0.0, 56.0, 128.0):
-            if dist > 0.0 and _fwd_blocked(dist):
+        out[idx] = 1.0 if hit_dn0 is None else float(hit_dn0[0])
+        idx += 1
+        for dist in (56.0, 128.0):
+            if _fwd_blocked(dist):
                 out[idx] = 1.0  # obstructed horizontally -> treat ground probe as unconfirmed
             else:
-                p = origin if dist == 0.0 else (origin + fwd * dist)
-                hit_dn = geo.trace(p, down_delta, zero_half, mode)
+                hit_dn = geo.trace(origin + fwd * dist, down_delta, zero_half, mode)
                 out[idx] = 1.0 if hit_dn is None else float(hit_dn[0])
             idx += 1
         return out

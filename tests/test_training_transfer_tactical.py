@@ -129,6 +129,31 @@ class TestTransferEvalD031(unittest.TestCase):
         self.assertAlmostEqual(res2["forgetting_vs_prior"]["completion_rate_delta"], 0.5, places=4)
         self.assertGreater(res2["forgetting_vs_prior"]["mean_speed_xy_delta"], 0.0)
 
+    def test_sensor_batch_ray_hook_matches_single_ray_fallback(self):
+        from training.sensors import LocalGeometrySensor
+
+        bundle = make_unseen_course("unseen_rooftop_zigzag", seed=0)
+        env = PilotArenaEnv(bundle)
+        env.reset(seed=0)
+        geo = env.arena.geo
+        sensor = LocalGeometrySensor()
+        ref = sensor.read(env.arena, yaw_deg=17.5)
+
+        calls = []
+
+        def _fake_batch(origin, deltas, mode="off"):
+            calls.append(len(deltas))
+            return [geo.trace(origin, d, (0.0, 0.0, 0.0), mode) for d in deltas]
+
+        geo.trace_rays_batch = _fake_batch
+        try:
+            got = sensor.read(env.arena, yaw_deg=17.5)
+        finally:
+            delattr(geo, "trace_rays_batch")
+
+        self.assertEqual(calls, [len(sensor.angles_deg) + 2])
+        np.testing.assert_allclose(got, ref, atol=1e-6)
+
 
 if __name__ == "__main__":
     unittest.main()
