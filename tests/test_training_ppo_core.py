@@ -153,6 +153,55 @@ class TestPPOCoreMath(unittest.TestCase):
         after_vloss = float(0.5 * np.mean((after_vals - buf.returns.reshape(-1)) ** 2))
         self.assertLess(after_vloss, before_vloss)
 
+    def test_clipped_value_loss_analytical_gradients_and_lr_annealing(self):
+        policy = FactorizedMLPPolicy(6, (3, 2), hidden_sizes=(6,), seed=21)
+        for i in range(len(policy.hidden_sizes)):
+            policy.weights[i] = policy.weights[i].astype(np.float64)
+            policy.biases[i] = policy.biases[i].astype(np.float64)
+            policy.ln_gammas[i] = policy.ln_gammas[i].astype(np.float64)
+            policy.ln_betas[i] = policy.ln_betas[i].astype(np.float64)
+        policy.actor_w = policy.actor_w.astype(np.float64)
+        policy.actor_b = policy.actor_b.astype(np.float64)
+        policy.value_w = policy.value_w.astype(np.float64)
+        policy.value_b = policy.value_b.astype(np.float64)
+
+        rng = np.random.default_rng(77)
+        bsz = 6
+        obs = rng.normal(size=(bsz, 6))
+        acts = np.column_stack([rng.integers(0, k, size=bsz) for k in policy.action_nvec])
+        init_lp, _, init_v = policy.log_prob_and_value(obs, acts)
+        old_lp = init_lp.astype(np.float64)
+        # Exercise BOTH unclipped (within +/-0.2) and clipped (|V - old_v| > 0.2 with loss_clipped > loss_unclipped)
+        old_v = init_v.astype(np.float64) + np.array([0.05, -0.05, -0.5, 0.5, -0.45, 0.45])
+        ret = init_v.astype(np.float64) + np.array([0.4, -0.4, 0.1, -0.1, -1.0, 1.0])
+        adv = np.array([0.5, -0.5, 0.3, -0.3, 0.2, -0.2], dtype=np.float64)
+        cfg = PPOConfig(clip_eps=0.2, value_clip_eps=0.2, value_coef=0.5, entropy_coef=0.02, lr_end_scale=0.2)
+
+        _, _, grads = ppo_loss_and_grads(policy, obs, acts, old_lp, adv, ret, cfg, old_values=old_v, dtype=np.float64)
+        eps = 1e-6
+        for name, param in _iter_policy_params(policy):
+            g_ana = grads[name]
+            it = np.nditer(param, flags=["multi_index"])
+            while not it.finished:
+                idx = it.multi_index
+                orig = float(param[idx])
+                param[idx] = orig + eps
+                lp_p, _, _ = ppo_loss_and_grads(policy, obs, acts, old_lp, adv, ret, cfg, old_values=old_v, dtype=np.float64)
+                param[idx] = orig - eps
+                lp_m, _, _ = ppo_loss_and_grads(policy, obs, acts, old_lp, adv, ret, cfg, old_values=old_v, dtype=np.float64)
+                param[idx] = orig
+                g_num = (lp_p - lp_m) / (2.0 * eps)
+                diff = abs(float(g_ana[idx]) - g_num)
+                denom = max(1.0, abs(float(g_ana[idx])), abs(g_num))
+                self.assertLess(diff / denom, 1e-6, f"clipped value grad mismatch in {name}{idx}")
+                it.iternext()
+
+        # Verify linear LR annealing
+        upd = PPOUpdater(FactorizedMLPPolicy(6, (3, 2), hidden_sizes=(6,), seed=0), cfg)
+        self.assertAlmostEqual(upd.set_progress(0.0), cfg.learning_rate, places=9)
+        self.assertAlmostEqual(upd.set_progress(0.5), cfg.learning_rate * 0.6, places=9)
+        self.assertAlmostEqual(upd.set_progress(1.0), cfg.learning_rate * 0.2, places=9)
+
     def test_adam_optimizer_does_not_corrupt_weights_on_nan_grad(self):
         policy = FactorizedMLPPolicy(6, (2, 2), hidden_sizes=(8,), seed=1)
         opt = AdamOptimizer(policy)

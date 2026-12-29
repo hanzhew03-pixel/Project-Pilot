@@ -9,8 +9,13 @@ from .env import CORE_OBS_DIM
 from .spaces import PilotAction
 
 
-def scripted_pilot_policy(obs, *, max_yaw_delta=18.0):
-    """Feedback baseline steering toward active waypoint using obs only."""
+def scripted_pilot_policy(obs, *, max_yaw_delta=18.0, use_stim=False):
+    """Feedback baseline steering toward active waypoint using obs only.
+
+    Handles both 47-dim (base) and 49-dim (allow_tactical=True) observations cleanly
+    without shifting sensor indices. Opt-in use_stim=True triggers Stim when ready
+    on open high-speed legs (D-043).
+    """
     grounded = obs[7] > 0.5
     wall_running = obs[10] > 0.5
     wall_side_sign = float(obs[11])
@@ -30,9 +35,20 @@ def scripted_pilot_policy(obs, *, max_yaw_delta=18.0):
     forward = 1.0
     right = 0.0
     wall_intent = "auto"
+    tactical = False
 
-    if len(obs) >= CORE_OBS_DIM + 21:
-        s = obs[CORE_OBS_DIM:]
+    has_tactical_obs = len(obs) in (CORE_OBS_DIM + 2, CORE_OBS_DIM + 2 + 21)
+    has_sensors = len(obs) in (CORE_OBS_DIM + 21, CORE_OBS_DIM + 2 + 21)
+
+    if use_stim and has_tactical_obs:
+        stim_active = float(obs[CORE_OBS_DIM])
+        cooldown_frac = float(obs[CORE_OBS_DIM + 1])
+        if stim_active < 0.5 and cooldown_frac <= 1e-6 and dist_norm > 0.30:
+            tactical = True
+
+    if has_sensors:
+        # LocalGeometrySensor always occupies the trailing 21 dims (safe with or without 2 tactical dims).
+        s = obs[-21:]
         # Angles: (-90, -60, -30, 0, +30, +60, +90), 2 floats each: (dist, runnable_wall)
         right_wall_dist, right_wall_run = float(s[0]), float(s[1])
         fwd_dist = float(s[6])
@@ -55,19 +71,19 @@ def scripted_pilot_policy(obs, *, max_yaw_delta=18.0):
                 wall_intent = "left"
             elif right_wall_run > 0.5 and right_wall_dist < 0.6:
                 wall_intent = "right"
-        # On a wall over a chasm: kick off cleanly before wall_limit or when aligned!
+        # On a wall over a chasm: kick off cleanly before wall_limit or when aiming off the wall toward target!
         elif wall_running and ground_under > 0.50:
             wall_age_norm = float(obs[12])
-            if wall_age_norm > 0.68 or (
-                dist_norm < 0.70 and (
-                    (wall_side_sign < 0.0 and sin_b > 0.15)
-                    or (wall_side_sign > 0.0 and sin_b < -0.15)
-                )
-            ):
+            v_right_norm = float(obs[1])
+            aiming_away_from_wall = (
+                (wall_side_sign < 0.0 and (sin_b > 0.15 or v_right_norm < -0.22))
+                or (wall_side_sign > 0.0 and (sin_b < -0.15 or v_right_norm > 0.22))
+            )
+            if wall_age_norm > 0.68 or (dist_norm < 0.78 and aiming_away_from_wall):
                 jump = True
                 yaw_delta = max(-max_yaw_delta, min(max_yaw_delta, bearing_deg * 0.85))
-        # Airborne over chasm with double jump available -> save double jump for real descent!
-        elif not grounded and not wall_running and double_avail and float(obs[3]) < -0.60 and ground_under > 0.75:
+        # Airborne over true chasm (no floor within 160 HU probe -> ground_under >= 0.95): save double jump!
+        elif not grounded and not wall_running and double_avail and float(obs[3]) < -0.60 and ground_under > 0.95:
             jump = True
 
     return PilotAction(
@@ -78,4 +94,5 @@ def scripted_pilot_policy(obs, *, max_yaw_delta=18.0):
         crouch=crouch,
         sprint=sprint,
         wall_intent=wall_intent,
+        tactical=tactical,
     )

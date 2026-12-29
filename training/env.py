@@ -39,9 +39,11 @@ class PilotArenaEnv:
 
     def __init__(self, course=None, *, config_path=CONFIG, decision_ticks=3,
                  enable_sensors=True, sensor=None, reward_cfg=None,
-                 action_codec=None, route_sampler=None):
+                 action_codec=None, route_sampler=None, allow_tactical=False):
         if type(decision_ticks) is not int or decision_ticks < 1:
             raise ValueError("decision_ticks must be a positive int")
+        if type(allow_tactical) is not bool:
+            raise ValueError("allow_tactical must be a strict bool")
         if course is None:
             course = make_course("flat_sprint")
         elif isinstance(course, str):
@@ -53,16 +55,24 @@ class PilotArenaEnv:
         self.config_path = Path(config_path)
         self.decision_ticks = decision_ticks
         self.enable_sensors = bool(enable_sensors)
+        self.allow_tactical = allow_tactical
         self.sensor = (LocalGeometrySensor() if sensor is None else sensor) if self.enable_sensors else None
         self.reward_cfg = RewardConfig() if reward_cfg is None else reward_cfg
-        self.action_codec = ActionCodec() if action_codec is None else action_codec
+        self.action_codec = (
+            ActionCodec(allow_tactical=allow_tactical) if action_codec is None else action_codec
+        )
+        if self.action_codec.allow_tactical != allow_tactical:
+            raise ValueError("action_codec.allow_tactical must match env allow_tactical")
         self.route_sampler = route_sampler
 
         self.arena = Arena(course.geometry, config=self.config_path, mode=course.clip_mode)
+        if allow_tactical and "combat_tactical" not in self.arena.cfg:
+            raise ValueError("allow_tactical=True requires combat_tactical in physics config")
         self.route = course.route
         self.referee = RouteReferee(self.route, self.reward_cfg, sprint_speed=self.arena.cfg["sprint"])
 
-        obs_dim = CORE_OBS_DIM + (self.sensor.dim if self.sensor is not None else 0)
+        tactical_dims = 2 if allow_tactical else 0
+        obs_dim = CORE_OBS_DIM + tactical_dims + (self.sensor.dim if self.sensor is not None else 0)
         self.observation_space = Box(-np.inf, np.inf, shape=(obs_dim,), dtype=np.float32)
         self.action_space = self.action_codec.space
 
@@ -170,9 +180,18 @@ class PilotArenaEnv:
             max(-4.0, min(4.0, float(d2[2]) / norm_d)),
         ], dtype=np.float32)
 
-        if self.sensor is None:
-            return core
-        return np.concatenate((core, self.sensor.read(a, self.yaw_deg, can_stand=self._can_stand)))
+        parts = [core]
+        if self.allow_tactical:
+            ability = c["combat_tactical"]
+            stim_active = 1.0 if a.tactical.active(ability, "speed_time") else 0.0
+            if a.tactical.age is None:
+                cooldown_frac = 0.0
+            else:
+                cooldown_frac = max(0.0, min(1.0, 1.0 - float(a.tactical.age) / float(ability["ready_time"])))
+            parts.append(np.array([stim_active, cooldown_frac], dtype=np.float32))
+        if self.sensor is not None:
+            parts.append(self.sensor.read(a, self.yaw_deg, can_stand=self._can_stand))
+        return parts[0] if len(parts) == 1 else np.concatenate(parts)
 
     def reset(self, *, seed=None, route=None):
         """Reset episode state and return (obs, info)."""
@@ -219,6 +238,7 @@ class PilotArenaEnv:
             # Pulse jump cleanly on first sub-tick; hold false on subsequent sub-ticks
             # if we want each decision step to be able to trigger fresh jump edges.
             tick_jump = act.jump if tick == 0 else False
+            tick_tactical = (act.tactical if tick == 0 else False) if self.allow_tactical else False
             self.arena.step(
                 (act.forward, act.right),
                 sprint=act.sprint,
@@ -227,6 +247,7 @@ class PilotArenaEnv:
                 wall_side=wall_side,
                 view_yaw=self.yaw_deg,
                 view_pitch=0.0,
+                tactical=tick_tactical,
             )
             if self.arena.events:
                 events.extend(self.arena.events)

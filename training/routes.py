@@ -242,21 +242,22 @@ def make_course(name="flat_sprint", *, seed=0):
         return CourseBundle(geo, route)
 
     if name == "double_wall":
-        # Alternating left wall then right wall across a 680 HU chasm.
+        # Alternating left wall (y=80, feet at y=64) then right wall (y=-80, feet at y=-64)
+        # across a 680 HU chasm (128 HU lateral span matches 205 HU/s outward wall-kick arc).
         geo = _build_synthetic_geometry([
             ([-120, -180, -32], [200, 180, 0]),
-            ([880, -180, -32], [1320, 180, 0]),
-            ([140, 96, 0], [560, 128, 280]),
-            ([500, -128, 0], [920, -96, 280]),
+            ([880, -180, -32], [1480, 240, 0]),
+            ([120, 80, 0], [560, 112, 280]),
+            ([460, -112, 0], [920, -80, 280]),
         ])
         route = RouteSpec(
             name="double_wall",
-            spawn=(0.0, 40.0, 0.0),
+            spawn=(0.0, 56.0, 0.0),
             spawn_yaw=0.0,
             waypoints=(
-                Waypoint("wall1", (380.0, 68.0, 48.0), radius_xy=72.0, radius_z=110.0),
-                Waypoint("wall2", (720.0, -68.0, 48.0), radius_xy=72.0, radius_z=110.0),
-                Waypoint("finish", (1080.0, 0.0, 0.0), radius_xy=72.0, radius_z=80.0, require_ground=True),
+                Waypoint("wall1", (360.0, 64.0, 48.0), radius_xy=72.0, radius_z=110.0),
+                Waypoint("wall2", (720.0, -64.0, 48.0), radius_xy=72.0, radius_z=110.0),
+                Waypoint("finish", (1160.0, 100.0, 0.0), radius_xy=96.0, radius_z=80.0, require_ground=True),
             ),
             time_limit=20.0,
             min_wallruns=2,
@@ -283,6 +284,29 @@ def make_course(name="flat_sprint", *, seed=0):
             pool, spawn=(0.0, 0.0, 24.0), spawn_yaw=0.0, map_span=1200.0,
             count=5, seed=seed, num_orders=1, time_limit=45.0,
         )[0]
+        return CourseBundle(geo, route)
+
+    if name == "stim_combo_lane":
+        # D-043 paired Stim vs no-Stim speed/traversal lane:
+        # sprint run-up -> 500 HU chasm with runnable left wall -> landing pad with low soffit slide -> long sprint finish.
+        geo = _build_synthetic_geometry([
+            ([-120, -180, -32], [320, 180, 0]),
+            ([820, -240, -32], [1860, 180, 0]),
+            ([200, 80, 0], [900, 112, 260]),
+            ([1180, -240, 54], [1340, 180, 110]),
+        ])
+        route = RouteSpec(
+            name="stim_combo_lane",
+            spawn=(0.0, 56.0, 0.0),
+            spawn_yaw=0.0,
+            waypoints=(
+                Waypoint("wall_apex", (560.0, 56.0, 48.0), radius_xy=68.0, radius_z=96.0),
+                Waypoint("post_landing", (1020.0, -40.0, 0.0), radius_xy=80.0, radius_z=80.0, require_ground=True),
+                Waypoint("post_slide_goal", (1660.0, -40.0, 0.0), radius_xy=72.0, radius_z=72.0, require_ground=True),
+            ),
+            time_limit=22.0,
+            min_wallruns=1,
+        )
         return CourseBundle(geo, route)
 
     raise ValueError(f"unknown synthetic course: {name!r}")

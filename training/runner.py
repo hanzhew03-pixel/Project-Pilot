@@ -27,7 +27,7 @@ from .policy import FactorizedMLPPolicy
 from .ppo_core import PPOConfig, PPOUpdater
 from .rollout import RolloutBuffer
 from .routes import make_course
-from .vec_env import SyncVecEnv
+from .vec_env import SubprocVecEnv, SyncVecEnv
 
 
 @dataclass(frozen=True)
@@ -43,6 +43,10 @@ class ExperimentSpec:
     eval_every_updates: int = 2
     decision_ticks: int = 3
     enable_sensors: bool = True
+    allow_tactical: bool = False
+    use_subproc: bool = False
+    config_path: str = None
+    init_checkpoint: str = None
     hidden_sizes: tuple = (128, 128)
     gamma: float = 0.99
     gae_lambda: float = 0.95
@@ -70,24 +74,56 @@ class GatedExperimentRunner:
         )
 
         scheduler = CurriculumScheduler(DEFAULT_CURRICULUM, seed=self.spec.seed)
-        course_name = scheduler.current_stage.course_name
-        seeds = scheduler.current_stage.train_seeds
-        env_fns = [
-            (lambda cn=course_name, s=int(seeds[i % len(seeds)]): PilotArenaEnv(
-                make_course(cn, seed=s),
-                decision_ticks=self.spec.decision_ticks,
-                enable_sensors=self.spec.enable_sensors,
-            ))
-            for i in range(self.spec.num_envs)
-        ]
-        vec = SyncVecEnv(env_fns)
-        policy = FactorizedMLPPolicy(
-            vec.observation_space.shape[0],
-            vec.action_space.nvec,
-            hidden_sizes=self.spec.hidden_sizes,
-            seed=self.spec.seed,
-        )
+
+        def _build_vec_for_stage():
+            stage = scheduler.current_stage
+            seeds = stage.train_seeds
+            env_specs = []
+            for i in range(self.spec.num_envs):
+                # When promoted past stage 0 with >= 2 envs, reserve last slot for D-026 anti-forgetting replay.
+                if scheduler.current_index > 0 and self.spec.num_envs >= 2 and i == self.spec.num_envs - 1:
+                    _, r_course, r_seed = scheduler.sample_training_spec()
+                    cn, sd = r_course, r_seed
+                else:
+                    cn, sd = stage.course_name, int(seeds[i % len(seeds)])
+                sp = {
+                    "course": cn,
+                    "course_seed": sd,
+                    "decision_ticks": self.spec.decision_ticks,
+                    "enable_sensors": self.spec.enable_sensors,
+                    "allow_tactical": self.spec.allow_tactical,
+                }
+                if self.spec.config_path is not None:
+                    sp["config_path"] = str(self.spec.config_path)
+                env_specs.append(sp)
+            if self.spec.use_subproc:
+                return SubprocVecEnv(env_specs)
+            env_fns = []
+            for sp in env_specs:
+                def _make(sp=sp):
+                    kw = dict(sp)
+                    c_seed = kw.pop("course_seed")
+                    c_name = kw.pop("course")
+                    return PilotArenaEnv(make_course(c_name, seed=c_seed), **kw)
+                env_fns.append(_make)
+            return SyncVecEnv(env_fns)
+
+        vec = _build_vec_for_stage()
+        if self.spec.init_checkpoint is not None:
+            policy = FactorizedMLPPolicy.load_npz(Path(self.spec.init_checkpoint))
+            if (policy.obs_dim != vec.observation_space.shape[0]
+                    or tuple(policy.action_nvec) != tuple(int(x) for x in vec.action_space.nvec)):
+                vec.close()
+                raise TrainingGateError("init_checkpoint observation/action dimensions do not match env")
+        else:
+            policy = FactorizedMLPPolicy(
+                vec.observation_space.shape[0],
+                vec.action_space.nvec,
+                hidden_sizes=self.spec.hidden_sizes,
+                seed=self.spec.seed,
+            )
         if policy.parameter_count() > 100_000_000:
+            vec.close()
             raise TrainingGateError("policy exceeds D-023 100M parameter budget")
 
         buf = RolloutBuffer(
@@ -112,27 +148,32 @@ class GatedExperimentRunner:
         obs, _ = vec.reset(seed=self.spec.seed)
         env_steps = 0
         updates = 0
+        stage_promotions = 0
         t_start = time.perf_counter()
         last_update_stats = {}
         last_eval = None
+        best_eval_key = None
+        best_eval_summary = None
+        best_checkpoint_saved = False
         stop_reason = "completed"
+
+        def _policy_is_finite():
+            for arr in (*policy.weights, *policy.biases, *policy.ln_gammas, *policy.ln_betas,
+                        policy.actor_w, policy.actor_b, policy.value_w, policy.value_b):
+                if not np.isfinite(arr).all():
+                    return False
+            return True
 
         try:
             while env_steps < stop_cond.max_env_steps:
+                updater.set_progress(env_steps / max(float(stop_cond.max_env_steps), 1.0))
                 buf.reset()
                 steps_this_rollout = min(
                     self.spec.rollout_horizon,
                     max(1, (stop_cond.max_env_steps - env_steps + self.spec.num_envs - 1) // self.spec.num_envs),
                 )
                 for _ in range(steps_this_rollout):
-                    acts = np.empty((self.spec.num_envs, len(policy.action_nvec)), dtype=np.int64)
-                    lps = np.empty(self.spec.num_envs, dtype=np.float32)
-                    vals = np.empty(self.spec.num_envs, dtype=np.float32)
-                    for e in range(self.spec.num_envs):
-                        a, lp, v = policy.act(obs[e], rng=rng, deterministic=False)
-                        acts[e] = a
-                        lps[e] = lp
-                        vals[e] = v
+                    acts, lps, vals = policy.act_batch(obs, rng=rng, deterministic=False)
                     next_obs, rews, terms, truncs, _ = vec.step(acts)
                     dones = np.logical_or(terms, truncs)
                     buf.add(obs, acts, lps, rews, dones, vals)
@@ -159,20 +200,46 @@ class GatedExperimentRunner:
                         decision_ticks=self.spec.decision_ticks,
                         enable_sensors=self.spec.enable_sensors,
                         parameter_count=policy.parameter_count(),
+                        config_path=self.spec.config_path,
+                        allow_tactical=self.spec.allow_tactical,
                     )
                     edec = monitor.check_eval(env_steps=env_steps, completion_rate=last_eval["completion_rate"])
+                    # D-029/D-016: preserve best known-good checkpoint before any future regression or anomaly.
+                    ev_key = (
+                        float(last_eval["completion_rate"]),
+                        -float(last_eval.get("mean_penalized_time_s", 1e9)),
+                        float(last_eval.get("mean_speed_xy", 0.0)),
+                    )
+                    if (best_eval_key is None or ev_key > best_eval_key) and _policy_is_finite():
+                        best_eval_key = ev_key
+                        best_eval_summary = {
+                            "update": updates,
+                            "env_steps": env_steps,
+                            "completion_rate": float(last_eval["completion_rate"]),
+                            "mean_penalized_time_s": last_eval.get("mean_penalized_time_s"),
+                            "mean_speed_xy": last_eval.get("mean_speed_xy"),
+                        }
+                        if self.checkpoint_dir is not None:
+                            self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+                            policy.save_npz(self.checkpoint_dir / f"{self.spec.experiment_id}_best.npz")
+                            best_checkpoint_saved = True
                     if edec.should_stop:
                         stop_reason = edec.reason
                         break
-                    scheduler.maybe_promote(
+                    if scheduler.maybe_promote(
                         completion_rate=last_eval["completion_rate"],
                         mean_speed_xy=last_eval["mean_speed_xy"],
-                    )
+                    ):
+                        stage_promotions += 1
+                        vec.close()
+                        vec = _build_vec_for_stage()
+                        obs, _ = vec.reset(seed=self.spec.seed + stage_promotions * 1000)
         finally:
             vec.close()
 
         checkpoint_saved = False
-        if self.checkpoint_dir is not None:
+        latest_finite = _policy_is_finite()
+        if self.checkpoint_dir is not None and latest_finite:
             self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
             policy.save_npz(self.checkpoint_dir / f"{self.spec.experiment_id}_latest.npz")
             checkpoint_saved = True
@@ -182,6 +249,12 @@ class GatedExperimentRunner:
             "stop_reason": stop_reason,
             "parameter_count": policy.parameter_count(),
             "stage_reached": scheduler.current_stage.name,
+            "stage_promotions": stage_promotions,
+            "warmstarted_from_checkpoint": self.spec.init_checkpoint is not None,
+            "use_subproc": bool(self.spec.use_subproc),
+            "best_checkpoint_saved": best_checkpoint_saved,
+            "latest_weights_finite": latest_finite,
+            "best_eval": best_eval_summary,
             "gate_joint_passes": gate_result["joint_passes"],
             "last_update": last_update_stats,
             "last_eval_completion_rate": None if last_eval is None else last_eval["completion_rate"],
@@ -196,7 +269,11 @@ class GatedExperimentRunner:
                 "num_envs": self.spec.num_envs,
                 "rollout_horizon": self.spec.rollout_horizon,
                 "learning_rate": self.spec.ppo.learning_rate,
+                "lr_end_scale": self.spec.ppo.lr_end_scale,
                 "clip_eps": self.spec.ppo.clip_eps,
+                "value_clip_eps": self.spec.ppo.value_clip_eps,
+                "allow_tactical": bool(self.spec.allow_tactical),
+                "config_name": None if self.spec.config_path is None else Path(self.spec.config_path).name,
             },
             key_metrics=key_metrics,
             first_anomaly=monitor.first_anomaly,
@@ -205,6 +282,7 @@ class GatedExperimentRunner:
         return {
             "report": report,
             "checkpoint_saved": checkpoint_saved,
+            "best_checkpoint_saved": best_checkpoint_saved,
             "policy": policy,
         }
 

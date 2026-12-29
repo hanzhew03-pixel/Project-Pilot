@@ -21,12 +21,14 @@
 | `training/ppo_core.py` | `ppo_loss_and_grads` / `AdamOptimizer` / `PPOUpdater`：纯 NumPy 精确反传 PPO 内核（经浮点中心差分校验，零 PyTorch 依赖，默认不启动训练） |
 | `training/bc_core.py` | `bc_loss_and_grads` / `BCUpdater`：D-037/D-038 纯 NumPy 多头交叉熵行为克隆热启动内核（仅更新策略头与隐层，保持价值头不变） |
 | `training/runner.py` | `GatedExperimentRunner`：串联双锁门控、课程、Rollout、PPO、D-016 熔断、评估与脱敏报告的受控运行器（默认 `--dry-run-check` 硬阻断返回码 2） |
+| `training/movement_metrics.py` | `analyze_movement_episode`：D-024/D-026/D-029 最快连续 1 秒均速、125 ms 缺口分段、逐动作 0.5 s 保速率与 1.0 s 恢复时长、滑铲跳与兔子跳连跳计数 |
+| `training/transfer_eval.py` | `make_unseen_course` / `evaluate_transfer_and_forgetting`：D-031 3 套独立盲测几何路线、跨图迁移与原图遗忘差值评估（支持 D-043 可选 `allow_tactical=True` 兴奋剂扩展） |
 | `training/benchmark.py` | 离线基线与吞吐基准 CLI |
 
 ## 快速离线验证
 
 ```powershell
-python -B -m unittest tests.test_training_arena tests.test_training_policy_eval tests.test_training_ppo_core tests.test_training_bc_runner -v
+python -B -m unittest tests.test_training_arena tests.test_training_policy_eval tests.test_training_ppo_core tests.test_training_bc_runner tests.test_training_transfer_tactical tests.test_motion_gate -v
 python -B -m training.benchmark --workers 4 --steps 200
 python -B -m training.eval_harness --seed 0
 python -B -m training.runner --dry-run-check
