@@ -71,6 +71,43 @@ class ABReplayHarnessTests(unittest.TestCase):
         self.assertAlmostEqual(r175["duration"], 1.75, places=3)
         self.assertGreater(r175["distance"], r150["distance"] + 80.0)
 
+    def test_traces0e5_wall_and_turn_replay_expose_post_idle_and_spatial_zy(self):
+        # Synthetic 0e5d8e8-schema wall trial verifying entry, release_vz_post_idle, and spatial z(y).
+        wall_trial = {
+            "trial_id": 1,
+            "action": "wall",
+            "origin_seq": 1,
+            "t_host_release_s": 0.80,
+            "wall_normal_inferred": [-1, 0, 0],
+            "pre_contact_sample": {
+                "seq": 1,
+                "t_engine_s": 0.20,
+                "pos_hu": [0.0, 0.0, 0.0],
+                "vel_hu_s": [217.5, 142.5, 272.9],
+                "yaw_engine_deg": 64.0,
+            },
+            "samples": [
+                {"seq": 0, "t_engine_s": 0.0, "pos_hu": [-50.0, 0.0, 0.0], "vel_hu_s": [0.0, 0.0, 0.0],
+                 "event_kind": "sample", "is_wall_running": False, "yaw_engine_deg": 0.0},
+                {"seq": 1, "t_engine_s": 0.20, "pos_hu": [0.0, 0.0, 0.0], "vel_hu_s": [217.5, 142.5, 272.9],
+                 "event_kind": "leave", "is_wall_running": False, "yaw_engine_deg": 64.0},
+                {"seq": 2, "t_engine_s": 0.50, "pos_hu": [17.16, 80.0, 44.0], "vel_hu_s": [0.0, 290.0, 15.0],
+                 "event_kind": "sample", "is_wall_running": True, "yaw_engine_deg": 85.0},
+            ],
+            "engine_edges": [
+                {"event_kind": "wall_start", "t_engine_s": 0.278, "pos_hu": [16.9, 11.0, 19.7], "vel_hu_s": [217.5, 142.5, 225.4]},
+                {"event_kind": "key_release", "t_engine_s": 0.80, "pos_hu": [17.16, 175.0, 38.0], "vel_hu_s": [0.0, 355.0, -42.0]},
+            ],
+        }
+        ev = ab.evaluate_traces0e5_bundle([wall_trial], cfg_a=CONFIG, cfg_b=CANDIDATE)
+        self.assertEqual(ev["config_b"]["wall"]["trials"], 1)
+        self.assertEqual(ev["config_b"]["wall"]["spatial_zy_samples"], 1)
+        self.assertIsNotNone(ev["config_b"]["wall"]["mae"]["spatial_zy"])
+        self.assertLess(ev["config_b"]["wall"]["mae"]["entry_z"], ev["config_a"]["wall"]["mae"]["entry_z"])
+        # Verify post-idle vertical velocity shifts downward relative to contact_vel on candidate release.
+        sim_b = ab.replay_traces0e5_wall(wall_trial, CANDIDATE)
+        self.assertLess(sim_b["release_vz_post_idle"], sim_b["release_vz_contact"])
+
 
 if __name__ == "__main__":
     unittest.main()
