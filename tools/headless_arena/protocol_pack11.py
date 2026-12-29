@@ -27,6 +27,7 @@ for p in (str(_HERE), str(_REPO)):
 from geometry import Geometry, Grid  # noqa: E402
 from motion import Arena  # noqa: E402
 import gate_extract11 as gx  # noqa: E402
+import v2_adapter11 as v2a  # noqa: E402
 from tools import motion_gate  # noqa: E402
 
 DEV_EXCLUDED_COHORTS = (
@@ -332,6 +333,139 @@ def generate_46_session_template(revision, *, seed=20261229, extra_excluded=()):
     return {"manifest": manifest, "schedule": schedule}
 
 
+def audit_v2_schema_coverage(reference_traces=None):
+    """Audit which motion-90-v1 maneuvers survive strict MOTION_V2.md -> v2_adapter11 -> gate_extract11.
+
+    Serializes canonical rollouts using ONLY official tools/check_motion.py channels
+    (never inventing undocumented event names) so protocol gaps surface before capture.
+    """
+    traces = build_canonical_10_rollouts() if reference_traces is None else reference_traces
+    channels = ["jump", "double_jump", "land", "wall_start", "wall_end", "jump_press", "slide_start", "slide_end"]
+    ev_to_v2 = {
+        "jump": ("jump",),
+        "double": ("double_jump",),
+        "ground": ("land",),
+        "wall": ("wall_start",),
+        "slide": ("slide_start",),
+        "kick": ("wall_end", "jump"),
+    }
+    coverage = {}
+    ready_count = 0
+    for skill in MANEUVER_ORDER:
+        samples = traces[skill]
+        ref_ext = gx.EXTRACTORS[skill](samples)
+        lines = []
+        ev_id = 0
+        for seq, s in enumerate(samples):
+            evs = []
+            if seq > 0:
+                for e in s.events:
+                    for kind in ev_to_v2.get(e, ()):
+                        evs.append({"id": ev_id, "kind": kind, "time_s": round(s.t, 6)})
+                        ev_id += 1
+            row = {
+                "version": 2,
+                "run_id": f"preflight_{skill}",
+                "session": "preflight_s00",
+                "source": "server",
+                "map": "mp_angel_city",
+                "seq": seq,
+                "time_s": round(s.t, 6),
+                "position": list(s.pos),
+                "velocity": list(s.vel),
+                "grounded": s.grounded,
+                "wall_running": s.wall_normal is not None,
+                "forward": 1.0,
+                "right": 0.0,
+                "yaw_deg": 0.0,
+                "pitch_deg": 0.0,
+                "jump_down": False,
+                "crouch_down": s.crouched,
+                "crouched": s.crouched,
+                "sliding": s.sliding,
+                "channels": channels,
+                "events": evs,
+            }
+            lines.append(json.dumps(row))
+        wn_hint = (-1.0, 0.0, 0.0) if skill in ("wall_run", "wall_kick") else None
+        try:
+            adapted, _ = v2a.v2_lines_to_trace(lines, wall_normal_hint=wn_hint, require_button_channels=True)
+            ad_ext = gx.EXTRACTORS[skill](adapted)
+            comp = gx.pair_with_direction_check(ref_ext, ad_ext)
+            ok = bool(comp["event_match"] and comp["direction_ok"] and comp["score"] >= 0.90)
+            if ok:
+                ready_count += 1
+            coverage[skill] = {
+                "v2_ready": ok,
+                "score": round(comp["score"], 4),
+                "gap": None if ok else "score_or_event_below_90",
+            }
+        except ValueError as exc:
+            coverage[skill] = {
+                "v2_ready": False,
+                "score": 0.0,
+                "gap": str(exc),
+            }
+    return {
+        "ready_maneuvers": ready_count,
+        "total_maneuvers": len(MANEUVER_ORDER),
+        "schema_gaps": [k for k, v in coverage.items() if not v["v2_ready"]],
+        "maneuvers": coverage,
+    }
+
+
+def run_synthetic_gate_rehearsal(revision="rehearsal_v1", *, passing_sessions=45):
+    """In-memory synthetic 46-session motion-90-v1 contract rehearsal (NEVER real evidence).
+
+    Proves build_session_row() -> tools.motion_gate.evaluate() end-to-end schema parity
+    for both failing (<45/46) and passing (>=45/46) counts.
+    """
+    if type(passing_sessions) is not int or not (0 <= passing_sessions <= motion_gate.TRIALS):
+        raise ValueError("passing_sessions must be an int in [0, 46]")
+    traces = build_canonical_10_rollouts()
+    tpl = generate_46_session_template(revision)
+    manifest = dict(tpl["manifest"], frozen=True, reviewed=True)
+    # Build one failing sim trace (half sprint speed) for non-passing sessions.
+    bad_traces = dict(traces)
+    bad_traces["sprint"] = [
+        gx.TraceSample(
+            t=s.t,
+            pos=(s.pos[0] * 0.5, s.pos[1], s.pos[2]),
+            vel=(s.vel[0] * 0.5, s.vel[1], s.vel[2]),
+            grounded=s.grounded,
+            crouched=s.crouched,
+            sliding=s.sliding,
+            wall_normal=s.wall_normal,
+            events=s.events,
+            ground_transition=s.ground_transition,
+            impact=s.impact,
+        )
+        for s in traces["sprint"]
+    ]
+    rows = []
+    for idx, sid in enumerate(manifest["sessions"]):
+        sim_use = traces if idx < passing_sessions else bad_traces
+        row, audit = gx.build_session_row(
+            sid,
+            f"synthetic_rehearsal_src_{idx:02d}",
+            revision,
+            traces,
+            sim_use,
+            origin="heldout_real",
+            independent=True,
+        )
+        if not audit["all_directions_ok"]:
+            raise RuntimeError(f"unexpected direction mismatch in synthetic rehearsal: {audit}")
+        rows.append(row)
+    result = motion_gate.evaluate(manifest, rows)
+    return {
+        "synthetic_rehearsal_only": True,
+        "manifest": manifest,
+        "rows": rows,
+        "gate_result": result,
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--revision", default="pending-freeze")
@@ -346,6 +480,7 @@ def main(argv=None):
             audit_sampling_cadence(traces, stride=6, preserve_callbacks=False),
             audit_sampling_cadence(traces, stride=6, preserve_callbacks=True),
         ],
+        "v2_schema_coverage": audit_v2_schema_coverage(traces),
         "oblique_collision_25deg": audit_oblique_collision_separation(),
         "manifest_template_summary": {
             "sessions": motion_gate.TRIALS,

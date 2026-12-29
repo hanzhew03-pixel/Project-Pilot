@@ -50,6 +50,31 @@ class ProtocolPackTests(unittest.TestCase):
         modes = {item["order_mode"] for item in tpl["schedule"]}
         self.assertEqual(modes, {"forward", "reverse", "shuffled"})
 
+    def test_v2_schema_coverage_passes_9_of_10_and_flags_collision_impact_gap(self):
+        cov = pp.audit_v2_schema_coverage()
+        self.assertEqual(cov["ready_maneuvers"], 9)
+        self.assertEqual(cov["total_maneuvers"], 10)
+        # MOTION_V2.md has no wall-impact callback; audit MUST explicitly flag collision rather than faking it.
+        self.assertEqual(cov["schema_gaps"], ["collision"])
+        self.assertTrue(cov["maneuvers"]["wall_kick"]["v2_ready"])
+
+    def test_synthetic_46_session_rehearsal_matches_44_blocked_45_eligible_and_rejects_dev_cohort(self):
+        r44 = pp.run_synthetic_gate_rehearsal("rehearsal_44", passing_sessions=44)
+        self.assertEqual(r44["gate_result"]["status"], "blocked")
+        self.assertEqual(r44["gate_result"]["joint_passes"], 44)
+        self.assertLess(r44["gate_result"]["joint_lower95"], 0.90)
+
+        r45 = pp.run_synthetic_gate_rehearsal("rehearsal_45", passing_sessions=45)
+        self.assertEqual(r45["gate_result"]["status"], "eligible_for_review")
+        self.assertEqual(r45["gate_result"]["joint_passes"], 45)
+        self.assertGreaterEqual(r45["gate_result"]["joint_lower95"], 0.90)
+
+        # Dev cohort contamination (pr2_development_ab) MUST fail closed in motion_gate.evaluate!
+        contaminated = [dict(row) for row in r45["rows"]]
+        contaminated[0]["source_id"] = "pr2_development_ab"
+        with self.assertRaises(ValueError):
+            motion_gate.evaluate(r45["manifest"], contaminated)
+
 
 if __name__ == "__main__":
     unittest.main()

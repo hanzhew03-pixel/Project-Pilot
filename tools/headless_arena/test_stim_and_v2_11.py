@@ -191,6 +191,38 @@ class V2AdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "landing contact not observed"):
             sg.extract_stim_rejump_combo(kick_wall_only, with_stim=True)
 
+    def test_v2_wall_end_plus_jump_maps_to_kick_while_plain_wall_end_does_not(self):
+        ch = ["jump", "double_jump", "land", "wall_start", "wall_end"]
+        # Explicit wall_end + jump while leaving wall -> 'kick' -> extracts via extract_wall_kick
+        kick_lines = [
+            self._v2_row(0, 1.00, (84, 0, 60), (0, 300, 10), False, wall_running=True, channels=ch),
+            self._v2_row(1, 1.05, (84, 15, 60), (0, 310, 5), False, wall_running=True, channels=ch),
+            self._v2_row(2, 1.10, (74, 31, 71), (-205, 310, 200), False, wall_running=False, channels=ch,
+                         events=[{"id": 0, "kind": "wall_end", "time_s": 1.08},
+                                 {"id": 1, "kind": "jump", "time_s": 1.08}]),
+            self._v2_row(3, 1.15, (64, 46, 80), (-205, 310, 170), False, wall_running=False, channels=ch),
+            self._v2_row(4, 1.25, (43, 77, 0), (-205, 310, 0), True, wall_running=False, channels=ch,
+                         events=[{"id": 2, "kind": "land", "time_s": 1.24}]),
+        ]
+        samples, meta = v2a.v2_lines_to_trace(kick_lines, max_gap_s=0.125, wall_normal_hint=(-1, 0, 0))
+        self.assertEqual(meta["wall_kick_detected"], 1)
+        self.assertEqual(samples[2].events, ("kick",))
+        self.assertEqual(len(meta["event_times_rel"]), 3)
+        self.assertAlmostEqual(meta["event_times_rel"][0]["t_rel"], 0.08, places=6)
+        ext = gx.extract_wall_kick(samples)
+        self.assertEqual(ext.record["events"], ["wall", "kick"])
+        self.assertAlmostEqual(ext.record["outward_speed"], 205.0, places=3)
+
+        # Plain wall_end without jump callback -> NO 'kick' fabricated
+        drop_lines = [
+            self._v2_row(0, 1.00, (84, 0, 60), (0, 300, 10), False, wall_running=True, channels=ch),
+            self._v2_row(1, 1.05, (74, 15, 58), (-70, 300, -10), False, wall_running=False, channels=ch,
+                         events=[{"id": 0, "kind": "wall_end", "time_s": 1.04}]),
+        ]
+        d_samples, d_meta = v2a.v2_lines_to_trace(drop_lines, max_gap_s=0.125, wall_normal_hint=(-1, 0, 0))
+        self.assertEqual(d_meta["wall_kick_detected"], 0)
+        self.assertNotIn("kick", d_samples[1].events)
+
 
 if __name__ == "__main__":
     unittest.main()
