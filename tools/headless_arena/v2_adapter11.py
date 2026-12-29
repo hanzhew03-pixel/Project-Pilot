@@ -47,11 +47,14 @@ def v2_lines_to_trace(lines, *, max_gap_s=0.125, wall_normal_hint=None,
     jump_down_null = 0
     crouch_down_null = 0
     wall_touch_reclassified = 0
+    wall_kick_detected = 0
+    event_times_rel = []
 
     samples = []
     t0 = float(rows[0]["time_s"])
     prev_t = None
-    for row in rows:
+    prev_wall_running = False
+    for seq_idx, row in enumerate(rows):
         t_rel = float(row["time_s"]) - t0
         if prev_t is not None:
             dt = t_rel - prev_t
@@ -93,13 +96,29 @@ def v2_lines_to_trace(lines, *, max_gap_s=0.125, wall_normal_hint=None,
                 wn = (0.0, 0.0, 0.0)
 
         mapped_events = []
+        raw_kinds = {ev.get("kind") for ev in raw_events}
+        is_explicit_wall_kick = (
+            prev_wall_running is True
+            and wall_running is False
+            and "wall_end" in raw_kinds
+            and "jump" in raw_kinds
+        )
         for ev in raw_events:
             kind = ev.get("kind")
+            event_times_rel.append({
+                "seq": seq_idx,
+                "kind": str(kind),
+                "t_rel": round(float(ev["time_s"]) - t0, 6),
+            })
             if kind == "land" and wall_running is True:
                 # Northstar reports wall_touch / land with wall_running=True and grounded=True.
                 # Never misclassify wall contact as an ordinary floor landing!
                 mapped_events.append("wall_touch")
                 wall_touch_reclassified += 1
+            elif kind == "jump" and is_explicit_wall_kick:
+                # Northstar v2 emits explicit wall_end + jump callbacks on wall kick (no separate kick channel).
+                mapped_events.append("kick")
+                wall_kick_detected += 1
             elif kind in V2_EVENT_MAP:
                 mapped_events.append(V2_EVENT_MAP[kind])
 
@@ -115,6 +134,7 @@ def v2_lines_to_trace(lines, *, max_gap_s=0.125, wall_normal_hint=None,
                 events=tuple(mapped_events),
             )
         )
+        prev_wall_running = (wall_running is True)
 
     meta = {
         "run_id": rows[0]["run_id"],
@@ -125,6 +145,8 @@ def v2_lines_to_trace(lines, *, max_gap_s=0.125, wall_normal_hint=None,
         "samples": len(samples),
         "duration_s": round(samples[-1].t - samples[0].t, 6),
         "wall_touch_reclassified": wall_touch_reclassified,
+        "wall_kick_detected": wall_kick_detected,
+        "event_times_rel": event_times_rel,
         "missing_button_fields": {
             "jump_down_null": jump_down_null,
             "crouch_down_null": crouch_down_null,
