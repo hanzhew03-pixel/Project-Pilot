@@ -160,14 +160,7 @@ class GatedExperimentRunner:
                     max(1, (stop_cond.max_env_steps - env_steps + self.spec.num_envs - 1) // self.spec.num_envs),
                 )
                 for _ in range(steps_this_rollout):
-                    acts = np.empty((self.spec.num_envs, len(policy.action_nvec)), dtype=np.int64)
-                    lps = np.empty(self.spec.num_envs, dtype=np.float32)
-                    vals = np.empty(self.spec.num_envs, dtype=np.float32)
-                    for e in range(self.spec.num_envs):
-                        a, lp, v = policy.act(obs[e], rng=rng, deterministic=False)
-                        acts[e] = a
-                        lps[e] = lp
-                        vals[e] = v
+                    acts, lps, vals = policy.act_batch(obs, rng=rng, deterministic=False)
                     next_obs, rews, terms, truncs, _ = vec.step(acts)
                     dones = np.logical_or(terms, truncs)
                     buf.add(obs, acts, lps, rews, dones, vals)
@@ -194,6 +187,7 @@ class GatedExperimentRunner:
                         decision_ticks=self.spec.decision_ticks,
                         enable_sensors=self.spec.enable_sensors,
                         parameter_count=policy.parameter_count(),
+                        config_path=self.spec.config_path,
                     )
                     edec = monitor.check_eval(env_steps=env_steps, completion_rate=last_eval["completion_rate"])
                     if edec.should_stop:
@@ -239,6 +233,7 @@ class GatedExperimentRunner:
                 "rollout_horizon": self.spec.rollout_horizon,
                 "learning_rate": self.spec.ppo.learning_rate,
                 "clip_eps": self.spec.ppo.clip_eps,
+                "config_name": None if self.spec.config_path is None else Path(self.spec.config_path).name,
             },
             key_metrics=key_metrics,
             first_anomaly=monitor.first_anomaly,

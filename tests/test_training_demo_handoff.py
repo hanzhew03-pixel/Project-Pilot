@@ -141,6 +141,124 @@ class TestDemoCollectorAndRunnerHandoff(unittest.TestCase):
             runner_mod.DEFAULT_CURRICULUM = orig_default
             runner_mod.evaluate_policy = orig_eval
 
+    def test_act_batch_matches_single_act_log_prob_and_zero_prob_edges(self):
+        pol = FactorizedMLPPolicy(16, (3, 4, 2), hidden_sizes=(24, 24), seed=7)
+        rng = np.random.default_rng(123)
+        obs = rng.normal(size=(12, 16)).astype(np.float32)
+
+        # Deterministic batch == per-sample single act
+        acts_b, lps_b, vals_b = pol.act_batch(obs, deterministic=True)
+        for i in range(obs.shape[0]):
+            a1, lp1, v1 = pol.act(obs[i], deterministic=True)
+            np.testing.assert_array_equal(acts_b[i], a1)
+            self.assertAlmostEqual(float(lps_b[i]), lp1, places=5)
+            self.assertAlmostEqual(float(vals_b[i]), v1, places=5)
+
+        # Stochastic batch log_probs & values match log_prob_and_value exactly
+        acts_s, lps_s, vals_s = pol.act_batch(obs, rng=np.random.default_rng(9), deterministic=False)
+        lp_ref, _, val_ref = pol.log_prob_and_value(obs, acts_s)
+        np.testing.assert_allclose(lps_s, lp_ref, atol=1e-5)
+        np.testing.assert_allclose(vals_s, val_ref, atol=1e-5)
+
+        # Extreme logits (exact 0-probability categories at start/middle/end) never sampled
+        pol_edge = FactorizedMLPPolicy(4, (3, 3, 2), hidden_sizes=(8,), seed=0)
+        pol_edge.actor_w[:] = 0.0
+        pol_edge.actor_b[:] = np.array([-1e4, 0.0, -1e4, 0.0, -1e4, 0.0, -1e4, 0.0], dtype=np.float32)
+        obs_many = np.zeros((2000, 4), dtype=np.float32)
+        acts_edge, _, _ = pol_edge.act_batch(obs_many, rng=np.random.default_rng(42), deterministic=False)
+        self.assertTrue(np.all(acts_edge[:, 0] == 1))
+        self.assertTrue(np.all(acts_edge[:, 1] != 1))
+        p_head1_0 = float(np.mean(acts_edge[:, 1] == 0))
+        self.assertGreater(p_head1_0, 0.44)
+        self.assertLess(p_head1_0, 0.56)
+        self.assertTrue(np.all(acts_edge[:, 2] == 1))
+
+    def test_config_path_forwarded_across_eval_transfer_and_runner(self):
+        import json
+        from training.env import CONFIG
+        from training.baselines import scripted_pilot_policy
+        from training.eval_harness import evaluate_policy
+        from training.transfer_eval import evaluate_transfer_and_forgetting
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base_cfg = json.loads(Path(CONFIG).read_text(encoding="utf-8"))
+            base_cfg["sprint"] = 215.0
+            custom_cfg = Path(tmp) / "custom_sprint_215.json"
+            custom_cfg.write_text(json.dumps(base_cfg), encoding="utf-8")
+
+            res_default = evaluate_policy(
+                scripted_pilot_policy,
+                label="default_cfg",
+                is_scripted_baseline=True,
+                suite=(("flat_sprint", 0),),
+            )
+            res_custom = evaluate_policy(
+                scripted_pilot_policy,
+                label="custom_cfg",
+                is_scripted_baseline=True,
+                suite=(("flat_sprint", 0),),
+                config_path=custom_cfg,
+            )
+            self.assertLess(res_custom["mean_speed_xy"], res_default["mean_speed_xy"] - 20.0)
+
+            tr_default = evaluate_transfer_and_forgetting(
+                scripted_pilot_policy,
+                label="tr_default",
+                is_scripted_baseline=True,
+                seen_suite=(("flat_sprint", 0),),
+                unseen_suite=(("unseen_rooftop_zigzag", 0),),
+            )
+            tr_custom = evaluate_transfer_and_forgetting(
+                scripted_pilot_policy,
+                label="tr_custom",
+                is_scripted_baseline=True,
+                seen_suite=(("flat_sprint", 0),),
+                unseen_suite=(("unseen_rooftop_zigzag", 0),),
+                config_path=custom_cfg,
+            )
+            self.assertLess(tr_custom["seen"]["mean_speed_xy"], tr_default["seen"]["mean_speed_xy"] - 20.0)
+
+            # Runner forwards config_path to eval and sanitizes path to basename in report
+            seen_eval_paths = []
+            from training import runner as runner_mod
+            orig_eval = runner_mod.evaluate_policy
+
+            def _spy_eval(*a, **kw):
+                seen_eval_paths.append(kw.get("config_path"))
+                return orig_eval(*a, **kw)
+
+            runner_mod.evaluate_policy = _spy_eval
+            try:
+                signoff = TrainingSignoff(
+                    experiment_id="cfg_parity_test",
+                    approved_revision="rev-cfg",
+                    seed=0,
+                    baseline_label="scripted_baseline",
+                    max_env_steps=64,
+                    max_wall_seconds=30.0,
+                    owner_approved=True,
+                    codex_approved=True,
+                )
+                spec = ExperimentSpec(
+                    experiment_id="cfg_parity_test",
+                    revision="rev-cfg",
+                    seed=0,
+                    num_envs=2,
+                    rollout_horizon=8,
+                    total_env_steps=32,
+                    eval_every_updates=1,
+                    config_path=str(custom_cfg),
+                    hidden_sizes=(16, 16),
+                    ppo=PPOConfig(epochs=1, minibatch_size=8),
+                    stop_conditions=D016StopConditions(max_env_steps=64, max_wall_seconds=30.0),
+                )
+                out = GatedExperimentRunner(spec).run(_synthetic_gate_payload(revision="rev-cfg"), signoff)
+                self.assertEqual(seen_eval_paths, [str(custom_cfg)])
+                self.assertEqual(out["report"]["config_diff"]["config_name"], "custom_sprint_215.json")
+                self.assertNotIn(str(tmp), json.dumps(out["report"]))
+            finally:
+                runner_mod.evaluate_policy = orig_eval
+
 
 if __name__ == "__main__":
     unittest.main()

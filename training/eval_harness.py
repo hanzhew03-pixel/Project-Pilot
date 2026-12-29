@@ -27,7 +27,8 @@ DEFAULT_EVAL_SUITE = (
 
 def evaluate_policy(policy_fn, *, label, is_scripted_baseline,
                     suite=DEFAULT_EVAL_SUITE, decision_ticks=3,
-                    enable_sensors=True, parameter_count=None):
+                    enable_sensors=True, parameter_count=None,
+                    config_path=None):
     """Evaluate one policy across fixed and D-033 random-order courses."""
     if type(is_scripted_baseline) is not bool:
         raise ValueError("is_scripted_baseline must be a strict bool")
@@ -36,7 +37,10 @@ def evaluate_policy(policy_fn, *, label, is_scripted_baseline,
     infer_ms = []
     for course_name, seed in suite:
         bundle = make_course(course_name, seed=seed)
-        env = PilotArenaEnv(bundle, decision_ticks=decision_ticks, enable_sensors=enable_sensors)
+        env_kwargs = dict(decision_ticks=decision_ticks, enable_sensors=enable_sensors)
+        if config_path is not None:
+            env_kwargs["config_path"] = config_path
+        env = PilotArenaEnv(bundle, **env_kwargs)
         obs, _ = env.reset(seed=seed)
         total_reward = 0.0
         while True:
@@ -89,7 +93,8 @@ def evaluate_policy(policy_fn, *, label, is_scripted_baseline,
     }
 
 
-def compare_policies(entries, *, suite=DEFAULT_EVAL_SUITE, decision_ticks=3, enable_sensors=True):
+def compare_policies(entries, *, suite=DEFAULT_EVAL_SUITE, decision_ticks=3,
+                     enable_sensors=True, config_path=None):
     """Run paired evaluation of multiple policies on the exact same suite."""
     return [
         evaluate_policy(
@@ -100,6 +105,7 @@ def compare_policies(entries, *, suite=DEFAULT_EVAL_SUITE, decision_ticks=3, ena
             decision_ticks=decision_ticks,
             enable_sensors=enable_sensors,
             parameter_count=entry.get("parameter_count"),
+            config_path=config_path,
         )
         for entry in entries
     ]

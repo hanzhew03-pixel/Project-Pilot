@@ -115,6 +115,43 @@ class FactorizedMLPPolicy:
             log_prob += float(head_lp[choice])
         return action, float(log_prob), float(value)
 
+    def act_batch(self, obs_batch, *, rng=None, deterministic=False):
+        """Vectorized action selection for a 2D batch of observations (B, obs_dim).
+
+        Runs a single batched forward pass and vectorized inverse-CDF categorical
+        sampling per head, avoiding per-env Python loops during parallel rollouts.
+        Returns (actions [B, n_heads int64], log_probs [B float32], values [B float32]).
+        """
+        x = np.asarray(obs_batch, dtype=np.float32)
+        if x.ndim != 2:
+            raise ValueError("act_batch() expects a 2D (B, obs_dim) observation batch")
+        bsz = x.shape[0]
+        if bsz == 0:
+            raise ValueError("act_batch() received an empty batch")
+        if not deterministic and rng is None:
+            raise ValueError("rng is required when deterministic=False")
+
+        logits, values = self.forward(x)
+        n_heads = len(self.action_nvec)
+        actions = np.empty((bsz, n_heads), dtype=np.int64)
+        log_probs = np.zeros(bsz, dtype=np.float32)
+        batch_idx = np.arange(bsz)
+        u_all = None if deterministic else rng.random((bsz, n_heads))
+
+        for i, (lo, hi) in enumerate(self._slices):
+            head_lp = _log_softmax(logits[:, lo:hi])
+            if deterministic:
+                choice = np.argmax(head_lp, axis=-1).astype(np.int64, copy=False)
+            else:
+                probs = np.exp(head_lp.astype(np.float64))
+                probs /= probs.sum(axis=-1, keepdims=True)
+                cdf = np.cumsum(probs, axis=-1)
+                cdf[:, -1] = 2.0
+                choice = (cdf <= u_all[:, i:i + 1]).sum(axis=-1).astype(np.int64, copy=False)
+            actions[:, i] = choice
+            log_probs += head_lp[batch_idx, choice]
+        return actions, log_probs, values.astype(np.float32, copy=False)
+
     def log_prob_and_value(self, obs_batch, action_batch):
         """Evaluate joint log_prob, entropy, and value on a batch of (obs, actions)."""
         obs = np.asarray(obs_batch, dtype=np.float32)

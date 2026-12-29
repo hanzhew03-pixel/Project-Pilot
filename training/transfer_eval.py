@@ -84,16 +84,19 @@ UNSEEN_BLIND_SUITE = (
 
 
 def _run_suite_with_diagnostics(policy_fn, suite, *, loader, decision_ticks=3,
-                                enable_sensors=True, allow_tactical=False):
+                                enable_sensors=True, allow_tactical=False,
+                                config_path=None):
     episodes = []
     for cname, seed in suite:
         bundle = loader(cname, seed=seed)
-        env = PilotArenaEnv(
-            bundle,
+        env_kwargs = dict(
             decision_ticks=decision_ticks,
             enable_sensors=enable_sensors,
             allow_tactical=allow_tactical,
         )
+        if config_path is not None:
+            env_kwargs["config_path"] = config_path
+        env = PilotArenaEnv(bundle, **env_kwargs)
         obs, _ = env.reset(seed=seed)
         records = [
             StepRecord(
@@ -160,17 +163,20 @@ def evaluate_transfer_and_forgetting(policy_fn, *, label, is_scripted_baseline,
                                      seen_suite=(("flat_sprint", 0), ("slide_hurdle", 0), ("wall_corridor", 0)),
                                      unseen_suite=UNSEEN_BLIND_SUITE,
                                      prior_seen_summary=None,
-                                     decision_ticks=3, enable_sensors=True, allow_tactical=False):
+                                     decision_ticks=3, enable_sensors=True, allow_tactical=False,
+                                     config_path=None):
     """Run D-031 paired seen vs blind-unseen evaluation and compute forgetting delta."""
     if type(is_scripted_baseline) is not bool:
         raise ValueError("is_scripted_baseline must be a strict bool")
     seen_res = _run_suite_with_diagnostics(
         policy_fn, seen_suite, loader=make_course,
-        decision_ticks=decision_ticks, enable_sensors=enable_sensors, allow_tactical=allow_tactical,
+        decision_ticks=decision_ticks, enable_sensors=enable_sensors,
+        allow_tactical=allow_tactical, config_path=config_path,
     )
     unseen_res = _run_suite_with_diagnostics(
         policy_fn, unseen_suite, loader=make_unseen_course,
-        decision_ticks=decision_ticks, enable_sensors=enable_sensors, allow_tactical=allow_tactical,
+        decision_ticks=decision_ticks, enable_sensors=enable_sensors,
+        allow_tactical=allow_tactical, config_path=config_path,
     )
     forgetting = None
     if prior_seen_summary is not None:
