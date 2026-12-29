@@ -78,8 +78,11 @@ class SubstepConfigTests(unittest.TestCase):
         ):
             self.assertEqual(cand[key], base[key], f"verified constant changed: {key}")
         self.assertEqual(cand["air_substep"]["rate"], 144)
+        self.assertEqual(cand["air_substep"]["yaw_mode"], "hold")
+        self.assertTrue(cand["air_substep"]["standing_lurch"])
         self.assertEqual(cand["wall_substep"]["rate"], 144)
         self.assertTrue(cand["wall_substep"]["midstep_entry"])
+        self.assertEqual(cand["wall_substep"]["idle_vertical"], "gravity")
 
     def test_invalid_substep_configs_rejected(self):
         base = json.loads(CANDIDATE.read_bytes())
@@ -88,6 +91,7 @@ class SubstepConfigTests(unittest.TestCase):
             ("air_substep", {"rate": 144, "input_delay": -0.01, "yaw_mode": "linear"}),
             ("air_substep", {"rate": 144, "input_delay": True, "yaw_mode": "linear"}),
             ("air_substep", {"rate": 144, "input_delay": 0.0, "yaw_mode": "spline"}),
+            ("air_substep", {"rate": 144, "input_delay": 0.0, "standing_lurch": 1}),
             ("air_substep", {"rate": 144, "delay_bounds": [0.056, 0.014]}),
             ("wall_substep", {"rate": -144, "midstep_entry": True}),
             ("wall_substep", {"rate": 144, "midstep_entry": 1}),
@@ -105,20 +109,50 @@ class SubstepConfigTests(unittest.TestCase):
 
 class CausalInputScheduleTests(unittest.TestCase):
     def test_strict_causality_no_future_leak(self):
-        base_samples = [(0.0, (1, 0), 0.0), (0.1, (1, 0), 30.0), (0.2, (1, 0), 60.0)]
-        alt_samples = [(0.0, (1, 0), 0.0), (0.1, (1, 0), 30.0), (0.2, (0, -1), 150.0)]
-        s1 = substep11.CausalInputSchedule(base_samples, delay=0.04, yaw_mode="linear")
-        s2 = substep11.CausalInputSchedule(alt_samples, delay=0.04, yaw_mode="linear")
-        # For t <= 0.14, t_eff <= 0.10, so sample at t=0.2 cannot affect output.
-        for t in (0.0, 0.02, 0.04, 0.08, 0.10, 0.139999):
-            self.assertEqual(s1.sample(t), s2.sample(t))
+        # 1. Adjacent right-endpoint regression (Codex PR #2 review counterexample):
+        #    at t=0.07 with delay=0.04 (t_eff=0.03), sample at t=0.10 lies in the future!
+        def sample_edge(yaw, mode):
+            rows = [(0.0, (1, 0), 0.0), (0.1, (1, 0), yaw)]
+            return substep11.CausalInputSchedule(rows, delay=0.04, yaw_mode=mode).sample(0.07)[1]
 
-    def test_shortest_arc_yaw_wrapping(self):
-        sched = substep11.CausalInputSchedule(
-            [(0.0, (1, 0), 170.0), (0.1, (1, 0), -170.0)],
-            delay=0.0, yaw_mode="linear",
+        self.assertEqual(sample_edge(90.0, "hold"), sample_edge(-90.0, "hold"))
+        self.assertEqual(sample_edge(90.0, "hold"), 0.0)
+        self.assertEqual(sample_edge(90.0, "linear"), sample_edge(-90.0, "linear"))
+        self.assertEqual(sample_edge(90.0, "linear"), 0.0)
+
+        # 2. Zero-delay observation stream never leaks adjacent future endpoint.
+        s0a = substep11.CausalInputSchedule([(0.0, (1, 0), 0.0), (0.1, (1, 0), 90.0)], delay=0.0, yaw_mode="linear")
+        s0b = substep11.CausalInputSchedule([(0.0, (1, 0), 0.0), (0.1, (1, 0), -90.0)], delay=0.0, yaw_mode="linear")
+        for t in (0.0, 0.02, 0.05, 0.099999):
+            self.assertEqual(s0a.sample(t), s0b.sample(t))
+            self.assertEqual(s0a.sample(t)[1], 0.0)
+
+        # 3. Hold mode is strictly effective-time causal (<= t - delay) even if a sample
+        #    has arrived between t_eff and t.
+        sh1 = substep11.CausalInputSchedule([(0.0, (1, 0), 0.0), (0.05, (1, 0), 90.0)], delay=0.04, yaw_mode="hold")
+        sh2 = substep11.CausalInputSchedule([(0.0, (1, 0), 0.0), (0.05, (1, 0), -90.0)], delay=0.04, yaw_mode="hold")
+        self.assertEqual(sh1.sample(0.07), sh2.sample(0.07))
+        self.assertEqual(sh1.sample(0.07)[1], 0.0)
+
+        # 4. Buffered wall-clock linear mode interpolates ONLY when BOTH endpoints <= t.
+        sb = substep11.CausalInputSchedule([(0.0, (1, 0), 0.0), (0.05, (1, 0), 50.0), (0.2, (1, 0), 150.0)],
+                                           delay=0.04, yaw_mode="linear")
+        # At t=0.07 (t_eff=0.03), both 0.0 and 0.05 are <= 0.07 -> interpolates to 30.0.
+        self.assertAlmostEqual(sb.sample(0.07)[1], 30.0, places=9)
+        # At t=0.14 (t_eff=0.10), right endpoint 0.2 > 0.14 -> holds 50.0 without peeking!
+        self.assertEqual(sb.sample(0.14)[1], 50.0)
+
+    def test_planned_schedule_separated_from_causal_stream(self):
+        # PlannedInputSchedule explicitly interpolates pre-given command targets.
+        planned = substep11.PlannedInputSchedule(
+            [(0.0, (1, 0), 0.0), (0.1, (1, 0), 90.0)], delay=0.04, yaw_mode="linear",
         )
-        direction, yaw = sched.sample(0.05)
+        self.assertAlmostEqual(planned.sample(0.07)[1], 27.0, places=9)
+        # Shortest-arc wrapping across +-180 deg.
+        wrap = substep11.PlannedInputSchedule(
+            [(0.0, (1, 0), 170.0), (0.1, (1, 0), -170.0)], delay=0.0, yaw_mode="linear",
+        )
+        direction, yaw = wrap.sample(0.05)
         self.assertEqual(direction, (1.0, 0.0))
         self.assertAlmostEqual(math.remainder(yaw - 180.0, 360.0), 0.0, places=9)
 
@@ -154,8 +188,10 @@ class AirSteeringSubstepTests(unittest.TestCase):
             ("A-ramp d=20ms", [(0.0, (0, -1), 0.0), (0.5, (0, -1), 75.0)], 0.020),
             ("step-hold d=14ms", [(0.0, (0, -1), 0.0), (0.5, (0, -1), 0.0)], 0.014),
         ]:
-            mode = "hold" if "hold" in label else "linear"
-            sched = substep11.CausalInputSchedule(samples, delay=delay, yaw_mode=mode)
+            if "hold" in label:
+                sched = substep11.CausalInputSchedule(samples, delay=delay, yaw_mode="hold")
+            else:
+                sched = substep11.PlannedInputSchedule(samples, delay=delay, yaw_mode="linear")
             ref_pos, ref_vel = _native_144_air((260.0, 0.0), 0.5, self.cfg, sched)
             res = substep11.simulate_air_turn((260.0, 0.0), 0.5, self.cfg, sched, rate=144, coarse_hz=60)
             with self.subTest(label=label):
@@ -165,15 +201,15 @@ class AirSteeringSubstepTests(unittest.TestCase):
 
     def test_60hz_vs_144hz_and_causal_delay_sensitivity(self):
         samples = [(0.0, (1, 0), 0.0), (0.4, (1, 0), 120.0)]
-        sched0 = substep11.CausalInputSchedule(samples, delay=0.0, yaw_mode="linear")
+        sched0 = substep11.PlannedInputSchedule(samples, delay=0.0, yaw_mode="linear")
         r60 = substep11.simulate_air_turn((260.0, 0.0), 0.4, self.cfg, sched0, rate=60, coarse_hz=60)
         r144 = substep11.simulate_air_turn((260.0, 0.0), 0.4, self.cfg, sched0, rate=144, coarse_hz=60)
         # On a W continuous ramp, coarse 60 Hz discretization differs measurably from 144 Hz.
         self.assertGreater(abs(r60["lateral_distance"] - r144["lateral_distance"]), 0.05)
 
         def run_with_delay(d):
-            s = substep11.CausalInputSchedule(samples, delay=d, yaw_mode="linear",
-                                              pre_direction=(1, 0), pre_yaw=0.0)
+            s = substep11.PlannedInputSchedule(samples, delay=d, yaw_mode="linear",
+                                               pre_direction=(1, 0), pre_yaw=0.0)
             return substep11.simulate_air_turn((260.0, 0.0), 0.4, self.cfg, s, rate=144, coarse_hz=60)
 
         env = substep11.delay_envelope(run_with_delay, delay_bounds=(0.014, 0.056), nominal_delay=0.035)
@@ -188,27 +224,76 @@ class AirSteeringSubstepTests(unittest.TestCase):
         self.assertGreater(lat["relative_half_span"], 0.10)  # Short ramp exceeds 10% gate!
 
     def test_arena_air_substep_matches_standalone_and_preserves_double_jump(self):
-        # Compare Arena(CANDIDATE) continuous yaw ramp against standalone simulate_air_turn.
-        env = Arena(world(), CANDIDATE, mode="off")
-        env.reset([-200, 0, 0])
-        env.vel[0] = 260.0
-        # Takeoff on tick 0 with view_yaw=0, then 24 airborne ticks (0.40s) ramping 0 -> 120 deg.
-        env.step((1, 0), sprint=True, jump=True, view_yaw=0.0)
-        x0, y0 = env.feet[0], env.feet[1]
-        v0 = env.vel[:2].copy()
-        for k in range(1, 25):
-            env.step((1, 0), view_yaw=120.0 * k / 24.0)
-        sched = substep11.CausalInputSchedule(
-            [(0.0, (1, 0), 0.0), (0.4, (1, 0), 120.0)], delay=0.0, yaw_mode="linear",
-        )
-        ref = substep11.simulate_air_turn(v0, 0.4, self.cfg, sched, rate=144, coarse_hz=60)
-        np.testing.assert_allclose(env.feet[:2] - np.array([x0, y0]), ref["final_pos"], atol=1e-10)
-        np.testing.assert_allclose(env.vel[:2], ref["final_vel"], atol=1e-10)
+        # Verify explicit yaw_mode='linear' pre-planned full-step ramp matches PlannedInputSchedule.
+        linear_cfg = json.loads(CANDIDATE.read_bytes())
+        linear_cfg["air_substep"]["yaw_mode"] = "linear"
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "linear.json"
+            p.write_text(json.dumps(linear_cfg), encoding="utf-8")
+            env = Arena(world(), p, mode="off")
+            env.reset([-200, 0, 0])
+            env.vel[0] = 260.0
+            # Takeoff on tick 0 with view_yaw=0, then 24 airborne ticks (0.40s) ramping 0 -> 120 deg.
+            env.step((1, 0), sprint=True, jump=True, view_yaw=0.0)
+            x0, y0 = env.feet[0], env.feet[1]
+            v0 = env.vel[:2].copy()
+            for k in range(1, 25):
+                env.step((1, 0), view_yaw=120.0 * k / 24.0)
+            sched = substep11.PlannedInputSchedule(
+                [(0.0, (1, 0), 0.0), (0.4, (1, 0), 120.0)], delay=0.0, yaw_mode="linear",
+            )
+            ref = substep11.simulate_air_turn(v0, 0.4, self.cfg, sched, rate=144, coarse_hz=60)
+            np.testing.assert_allclose(env.feet[:2] - np.array([x0, y0]), ref["final_pos"], atol=1e-10)
+            np.testing.assert_allclose(env.vel[:2], ref["final_vel"], atol=1e-10)
 
-        # Double jump still fires cleanly with air_substep active.
-        env.step((1, 0), jump=True, view_yaw=120.0)
-        self.assertIn("double", env.events)
-        self.assertAlmostEqual(env.vel[2], self.cfg["double_up"] - self.cfg["gravity"] / 60.0)
+            # Double jump still fires cleanly with air_substep active.
+            env.step((1, 0), jump=True, view_yaw=120.0)
+            self.assertIn("double", env.events)
+            self.assertAlmostEqual(env.vel[2], self.cfg["double_up"] - self.cfg["gravity"] / 60.0)
+
+    def test_standing_side_edge_lurch_with_view_yaw_and_no_retrigger(self):
+        # Candidate enables verified air_response.turn_curve lurch on standing W->A/D edge
+        # even when view_yaw is provided (including small simultaneous mouse offset ~2.4 deg).
+        for yaw_deg, expected_y_sign in [(0.0, 1.0), (2.41, 1.0)]:
+            env = Arena(world(), CANDIDATE, mode="off")
+            env.reset([-200, 0, 0])
+            env.vel[0] = 260.0
+            env.step((1, 0), sprint=True, jump=True, view_yaw=0.0)
+            for _ in range(5):  # ~90 ms after jump
+                env.step((1, 0), view_yaw=0.0)
+            # Switch W -> A on a standing side_edge: triggers verified lurch (~158.7, +154.8).
+            env.step((0, -1), view_yaw=yaw_deg)
+            with self.subTest(yaw_deg=yaw_deg):
+                self.assertIn("lurch", env.events)
+                self.assertGreater(env.vel[1] * expected_y_sign, 150.0)
+                if yaw_deg == 0.0:
+                    self.assertAlmostEqual(env.vel[0], 158.7, places=6)
+                    self.assertAlmostEqual(env.vel[1], 154.8, places=6)
+                v_after = env.vel[:2].copy()
+                # Holding A on next step (no new side_edge) must NOT re-trigger lurch.
+                env.step((0, -1), view_yaw=yaw_deg)
+                self.assertNotIn("lurch", env.events)
+                np.testing.assert_allclose(env.vel[:2], v_after, atol=1e-6)
+
+        # Baseline CONFIG (without air_substep) remains bit-for-bit unchanged.
+        base = Arena(world(), CONFIG, mode="off")
+        base.reset([-200, 0, 0])
+        base.vel[0] = 260.0
+        base.step((1, 0), sprint=True, jump=True, view_yaw=0.0)
+        for _ in range(5):
+            base.step((1, 0), view_yaw=0.0)
+        base.step((0, -1), view_yaw=0.0)
+        self.assertNotIn("lurch", base.events)
+        self.assertLess(abs(base.vel[1]), 15.0)
+
+        # Large misalignment (> minimum_cos = 0.2 -> > 11.5 deg) does not trigger standing lurch.
+        self.assertIsNone(substep11.standing_air_lurch(
+            np.array([260.0, 0.0]), np.array(substep11.world_axis(25.0, 0, -1)), self.cfg, 0.10,
+        ))
+        # Outside turn_curve window (> 0.436 + 0.5/60) does not trigger standing lurch.
+        self.assertIsNone(substep11.standing_air_lurch(
+            np.array([260.0, 0.0]), np.array([0.0, 1.0]), self.cfg, 0.60,
+        ))
 
 
 class WallrunSubstepTests(unittest.TestCase):
@@ -313,9 +398,16 @@ class WallrunSubstepTests(unittest.TestCase):
         # Attach at t=0.
         env.step((1, 0), wall_side=(1, 0, 0), view_yaw=90.0, view_pitch=0.0)
         self.assertEqual(env.wall_transition["kind"], "entry")
-        # Release key while still on wall -> 'release' transition.
+        # Release key while still on wall -> 'release' transition records both pre-idle
+        # contact_vel and 1st-144Hz-idle-tick post_idle_vel.
+        pre_vy, pre_vz = float(env.vel[1]), float(env.vel[2])
         env.step((0, 0), wall_side=(1, 0, 0), view_yaw=90.0, view_pitch=0.0)
-        self.assertEqual(env.wall_transition["kind"], "release")
+        tr_rel = env.wall_transition
+        self.assertEqual(tr_rel["kind"], "release")
+        self.assertAlmostEqual(tr_rel["contact_vel"][2], pre_vz, places=9)
+        self.assertAlmostEqual(tr_rel["post_idle_time"], 1.0 / 144.0, places=12)
+        self.assertAlmostEqual(tr_rel["post_idle_vel"][2], pre_vz - 600.0 / 144.0, places=9)
+        self.assertAlmostEqual(tr_rel["post_idle_vel"][1], pre_vy * math.exp(-4.0 / 144.0), places=9)
         # Detach from wall -> 'detach' transition.
         env.step((0, 0), wall_side=None, view_yaw=90.0, view_pitch=0.0)
         self.assertEqual(env.wall_transition["kind"], "detach")

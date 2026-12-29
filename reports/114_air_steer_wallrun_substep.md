@@ -143,6 +143,48 @@
 
 ## 5. 验证结果
 
-- `cd tools/headless_arena && python -B -m unittest discover -v`：**83/83 通过**（原 65 项全通过无回归 + 新增 `test_substep11.py` 18 项全通过，耗时 0.329 s）。
+- `cd tools/headless_arena && python -B -m unittest discover -v`：**84/84 通过**（原 65 项全通过无回归 + 新增/扩充 `test_substep11.py` 19 项全通过，耗时 0.387 s）。
 - `python -B -m unittest tests.test_motion_gate`：**14/14 通过**。
-- 限制声明：以上全部为离线确定性单测与数值对照，未包含实机采样或 `motion-90-v1` 正式留出验收，不构成训练放行依据。
+- 限制声明：以上全部为离线确定性单测与开发批开环对照，未包含 `motion-90-v1` 46 场正式留出验收，不构成训练放行依据。
+
+---
+
+## 6. Revision 2：响应 Codex `0e5d8e8` / `78a2571` 交叉验证与机制核查
+
+根据 Codex 发布的 `0e5d8e8`（28 趟开发轨迹与 `ab.json`）及 `78a2571`（`host12.json`，4 场 14 趟真实主机键盘/鼠标流），本轮仅保留全部已验证物理常量、**不做任何参数拟合**，完成四项定位与修正：
+
+### 6.1 严格因果契约修复与预给定整步目标分离（`substep11.py` / `motion.py`）
+
+- 【已验证】复现并修复了 Codex 指出的 `CausalInputSchedule` 相邻右端点泄露（`rows=[(0.,(1,0),0.),(.1,(1,0),yaw)]`, `delay=0.04`, `t=0.07` 原先返回 `±27°`）：
+  - `CausalInputSchedule` 默认改为 `yaw_mode="hold"`，严格仅使用 $t_k \le t - \text{delay}$ 的历史样本。
+  - `CausalInputSchedule(..., yaw_mode="linear")` 增加墙钟因果闸门 `t1 <= t`：仅当区间两端点在当前时刻 $t$ 均已观测到时才允许插值；凡 $t_1 > t$（含 Codex 反例与 `delay=0`）一律保持 `y0`，彻底消除未来泄露。
+  - 新增独立类 `PlannedInputSchedule` 承载预先给定的整步指令斜坡（如 `Arena.step(..., view_yaw=y_end, view_yaw_start=y_start)`），与严格观测流契约分离。
+  - `config_candidate_substep11.json` 的 `air_substep.yaw_mode` 切换为 `"hold"`：在 `0e5d8e8` 23 趟 `SetAngles` 阶跃轨迹上直接还原每段真实 $\Delta\mathbf{v}$ 方向（0.00°），且在 `host12.json` 留出批上三项指标均优于 `"linear"`。
+
+### 6.2 站姿 `W -> A/D` 侧键冲量（`standing_air_lurch`）定位与未调参交叉验证
+
+- 【已验证（源码 + `host12.json` batch 2 诊断 + batch 1/3 留出交叉验证）】
+  - **根因**：`motion.py` 原在 `view_yaw is not None` 分支仅检查蹲姿 `dynamics6.slide_lurch`，完全绕过了 `dynamics4.air_velocity`（已验证的 `air_response.turn_curve`），导致站姿 `W -> A/D` 退化为纯 `500 HU/s²` 空中加速（`±13°` vs 实测 `±44.5°`）。此外，`batch 1/3` 中有 3 趟在切键同 60 Hz 步已收到首包鼠标（`yaw = ±2.41°`，`|\mathbf{v}\cdot\hat{\mathbf{w}}|/|\mathbf{v}| = 0.0420 > alignment_margin = 0.025`）。
+  - **修正**：在 `substep11.py` 新增 `standing_air_lurch()`，**零新增拟合参数**，原样复用已验证的 `air_response.turn_curve`、`speed_margin`、`minimum_cos`（0.2 ≈ 11.5°）及 `dynamics4` 冲量公式，并在 `motion.py` 中仅于 `air_substep.standing_lurch=True` 且站姿纯侧键上升沿 `side_edge` 时触发（默认 `physics_config.json` 保持 100% 不变）。
+  - **开环对照结果（`host12.json`，仅读初态与主机键鼠，无轨迹反馈）**：
+
+| 数据子集 | 模型 | 三项同时 ≤10% | 偏转角 MAE (°) | 侧移 MAE (HU) | 末速 MAE (HU/s) |
+|---|---|---:|---:|---:|---:|
+| `batch=2`（诊断集，4 趟无鼠标切键） | A (`physics_config.json`) | 0 / 4 | 28.3576 | 78.3346 | 25.7596 |
+| `batch=2`（诊断集，4 趟无鼠标切键） | B2 (`config_candidate_substep11.json`) | **4 / 4** | **1.7116** | **6.1109** | **1.0273** |
+| `batch=1+3`（未触碰交叉验证，8 趟） | A (`physics_config.json`) | 2 / 8 | 13.1122 | 41.0422 | 47.5016 |
+| `batch=1+3`（未触碰交叉验证，8 趟） | B2 (`config_candidate_substep11.json`) | **8 / 8** | **0.8611** | **2.8044** | **1.6988** |
+| 全部转向 `batch=1+2+3`（12 趟） | A (`physics_config.json`) | 2 / 12 | 18.1940 | 53.4730 | 40.2542 |
+| 全部转向 `batch=1+2+3`（12 趟） | B2 (`config_candidate_substep11.json`) | **12 / 12** | **1.1446** | **3.9066** | **1.4750** |
+
+- 【未知 / 未覆盖边界】`host12.json` 在切键步的视角偏角仅覆盖 `0°` 与 `±2.41°`；若起跳后先大幅转视角（如 `15°–45°`）再按侧键，真实游戏冲量锥角边界与是否按 `wish` 或 `perp` 施力仍需后续实测确认。
+
+### 6.3 `0e5d8e8` 5 趟平视直墙 `held_z` 与 `release_vz` 独立复核
+
+- 【已验证】**`held_z` 与积分方式复核**：在脱离时钟偏移的纯空间曲线 $z(y)$ 对照中，保持全部已验证 `level_wall` 常量不变，144 Hz 后步积分取得 `MAE z(y) = 0.335 HU`、`MAE peak_z = 0.318 HU`（仅占 `+28.5 HU` 爬升幅度的 **1.1%**），显著优于 144 Hz 中点积分（`0.527 HU`）和前步积分（`1.238 HU`）。`ab.json` 中 `held_z` 仅 2/5 落入 10% 的主因并非墙跑积分公式错误，而是两项边界效应叠加：
+  1. **净变化近零抵消**：`T5/T7/T10` 先爬升 `+28.7 HU`（`19 → 47.7 HU`）再回落 `-25.8 HU` 至 `21.9 HU`，净 `held_z` 仅 `2.77–3.09 HU`，10% 容差仅 `±0.28 HU`（等效松键时刻 `±4.8 ms`，小于单个 60 Hz 半步 `±8.33 ms`）。
+  2. **双时钟与入墙预接触边界**：`wall_start` 记录在撞墙前 `0.31–1.53 HU`（`1.4–7.0 ms` 弹道过渡），导致 `entry_z` 偏高 `0.37–1.65 HU`；同时 `key_release` 属于服务端周期轴回调，相对物理时钟存在 `+45–62 ms` 时滞（直接解释了 `held_time` 的 `77 ms` 差值），主机松键量化则提前 `11–35 ms`。建议正式 46 场 `wall_run` 窗避开“爬升与下落相互抵消（净 `|dz| < 5 HU`）”的临界时长。
+- 【已验证】**`release_vz` 的 `+4.17 HU/s` 恒定偏移**：`key_release` 回调记录的是进入松键态并执行首个 144 Hz 空转步（$v_z - 600/144 = -4.167\text{ HU/s}$，$v_y e^{-4/144}$）后的速度。`motion.py` 保留 `wall_transition['release']` 原有 `contact_feet`/`contact_vel`（步首松键瞬态，不破坏既有对照），同时追加 `post_idle_time`、`post_idle_feet`、`post_idle_vel`；5 趟实测对比 `post_idle_vel[2]` 使 `release_vz` MAE 由 **`4.1898 → 0.1341 HU/s`**（31× 下降）。
+- 【已验证 / 待实测机制线索】
+  - **23 趟 `W` 连续转向（`0e5d8e8`）**：按重力反推物理时钟，19 趟未饱和首步的视角生效相对时滞全部量化为 $1/144\text{ s}$ 的整数倍（`{2, 3, 5, 6, 7} / 144 s` = `13.9–48.6 ms`），分成 20 Hz 服务端快照相位簇（`2/144 s` 簇全过、`5–7/144 s` 簇全败），而非物理模型误差。
+  - **松键后空转竖速（10 样本）**：候选配置按 Codex 建议保持 `idle_vertical="gravity"`（MAE `9.80` vs `decay` `57.51 HU/s`）；离线反演观察到按切向速度时钟对齐时实测更贴近线性阻力 $dv_z/dt = -600 - k v_z$（$k \approx 1.25\text{ s}^{-1}$，时钟无关 MAE 由 `14.15 → 0.23 HU/s`），该项记为待 Codex 独立验证线索，**未写入候选配置**。

@@ -39,7 +39,8 @@ def validate(cfg):
                 or "series" not in cfg
                 or not _positive(a.get("rate"))
                 or not _nonneg(a.get("input_delay", 0.0))
-                or a.get("yaw_mode", "linear") not in ("linear", "hold")):
+                or a.get("yaw_mode", "hold") not in ("linear", "hold")
+                or type(a.get("standing_lurch", True)) is not bool):
             raise ValueError("invalid air_substep")
         if "delay_bounds" in a:
             bounds = a["delay_bounds"]
@@ -65,14 +66,24 @@ def unwrap_yaw_step(yaw0, yaw1, fraction):
 
 
 class CausalInputSchedule:
-    """Strictly causal timestamped input stream with optional response delay.
+    """Strictly causal timestamped observation stream with optional response delay.
 
-    Given timestamped input samples (t_k, direction_k, view_yaw_k) with
-    nondecreasing t_k and configured delay >= 0, sample(t) evaluates ONLY inputs
-    at timestamps <= t - delay. Never inspects simulator or measured trajectories.
+    Given timestamped input observations (t_k, direction_k, view_yaw_k) with
+    nondecreasing t_k and configured delay >= 0:
+    - yaw_mode='hold' (default): strictly effective-time causal; sample(t) uses
+      ONLY observations with t_k <= t - delay.
+    - yaw_mode='linear': strictly wall-clock causal; interpolates across [t0, t1]
+      ONLY when BOTH t0 <= t - delay AND t1 <= t (both endpoints already observed
+      at wall-clock time t). Whenever t1 > t (including delay == 0 or sparse
+      streams where the right endpoint lies in the future), holds y0 with zero
+      future leak.
+
+    For pre-given full-step command ramps whose right endpoint is a known planned
+    target (not an unobserved future sample), use PlannedInputSchedule instead.
+    Never inspects simulator or measured trajectories.
     """
 
-    def __init__(self, samples, *, delay=0.0, yaw_mode="linear",
+    def __init__(self, samples, *, delay=0.0, yaw_mode="hold",
                  pre_direction=(0.0, 0.0), pre_yaw=None):
         if not _nonneg(delay):
             raise ValueError("delay must be a finite nonnegative number")
@@ -112,8 +123,60 @@ class CausalInputSchedule:
     def start_time(self):
         return self._samples[0][0]
 
+    def _locate(self, t_eff):
+        s = self._samples
+        lo, hi = 0, len(s) - 1
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            if s[mid][0] <= t_eff:
+                lo = mid
+            else:
+                hi = mid - 1
+        return lo
+
     def sample(self, t):
-        """Return (direction, view_yaw) causally at simulation time t."""
+        """Return (direction, view_yaw) strictly causally at simulation time t."""
+        if not _is_finite_real(t):
+            raise ValueError("t must be finite")
+        t_now = float(t)
+        t_eff = t_now - self.delay
+        s = self._samples
+        if t_eff < s[0][0]:
+            return self._pre_dir, self._pre_yaw
+        if t_eff >= s[-1][0]:
+            return s[-1][1], s[-1][2]
+        lo = self._locate(t_eff)
+        t0, d0, y0 = s[lo]
+        if self.yaw_mode == "hold" or lo + 1 >= len(s):
+            return d0, y0
+        t1, _, y1 = s[lo + 1]
+        # Never peek at an endpoint that has not yet been observed at wall-clock t.
+        if t1 > t_now:
+            return d0, y0
+        if t1 <= t0:
+            return d0, y1
+        frac = (t_eff - t0) / (t1 - t0)
+        return d0, unwrap_yaw_step(y0, y1, frac)
+
+
+class PlannedInputSchedule(CausalInputSchedule):
+    """Pre-given full-step / planned command trajectory (separate from observation streams).
+
+    Use ONLY when segment endpoints [t_k, t_{k+1}] represent pre-specified command
+    targets known before integrating the step (for example Arena.step(...,
+    view_yaw=y_end, view_yaw_start=y_start) or synthetic analytical ramp tests).
+    Must NOT be used to linearly interpolate unobserved future recorded samples.
+    """
+
+    def __init__(self, samples, *, delay=0.0, yaw_mode="linear",
+                 pre_direction=(0.0, 0.0), pre_yaw=None):
+        super().__init__(
+            samples, delay=delay, yaw_mode=yaw_mode,
+            pre_direction=pre_direction, pre_yaw=pre_yaw,
+        )
+
+    def sample(self, t):
+        """Return (direction, view_yaw) along the pre-given command ramp at t - delay."""
         if not _is_finite_real(t):
             raise ValueError("t must be finite")
         t_eff = float(t) - self.delay
@@ -122,14 +185,7 @@ class CausalInputSchedule:
             return self._pre_dir, self._pre_yaw
         if t_eff >= s[-1][0]:
             return s[-1][1], s[-1][2]
-        # Binary search for latest sample index i with s[i][0] <= t_eff.
-        lo, hi = 0, len(s) - 1
-        while lo < hi:
-            mid = (lo + hi + 1) // 2
-            if s[mid][0] <= t_eff:
-                lo = mid
-            else:
-                hi = mid - 1
+        lo = self._locate(t_eff)
         t0, d0, y0 = s[lo]
         if self.yaw_mode == "hold" or lo + 1 >= len(s):
             return d0, y0
@@ -138,6 +194,32 @@ class CausalInputSchedule:
             return d0, y1
         frac = (t_eff - t0) / (t1 - t0)
         return d0, unwrap_yaw_step(y0, y1, frac)
+
+
+def standing_air_lurch(v, wish, cfg, air_age):
+    """Standing pure-lateral rising-edge lurch using verified air_response.turn_curve.
+
+    Reuses verified air_response constants (turn_curve, speed_margin, minimum_cos)
+    and exact dynamics4 velocity formula without introducing fitted parameters.
+    Returns updated 2D velocity array when triggered, else None.
+    """
+    a = cfg.get("air_response")
+    v_arr = np.asarray(v, dtype=float)
+    w_arr = np.asarray(wish, dtype=float)
+    speed = float(np.linalg.norm(v_arr))
+    if a is None or air_age is None or speed <= 1e-12 or not w_arr.any():
+        return None
+    if abs(speed - float(cfg["sprint"])) > float(a["speed_margin"]):
+        return None
+    aligned = float((v_arr @ w_arr) / speed)
+    if abs(aligned) > float(a["minimum_cos"]):
+        return None
+    knots = np.asarray(a["turn_curve"], dtype=float)
+    if float(air_age) > float(knots[-1, 0]) + 0.5 / float(cfg["hz"]):
+        return None
+    along = float(np.interp(float(air_age), knots[:, 0], knots[:, 1]))
+    across = float(np.interp(float(air_age), knots[:, 0], knots[:, 2]))
+    return v_arr * (along / speed) + w_arr * across
 
 
 @dataclass(frozen=True)

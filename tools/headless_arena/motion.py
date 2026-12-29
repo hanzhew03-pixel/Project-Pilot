@@ -215,7 +215,7 @@ class Arena:
         air_sub_cfg=c.get('air_substep')
         wall_sub_cfg=c.get('wall_substep')
         if air_sub_cfg is not None and view_yaw is not None:
-            yaw_mode=air_sub_cfg.get('yaw_mode','linear')
+            yaw_mode=air_sub_cfg.get('yaw_mode','hold')
             y_end=float(view_yaw)
             y_start=y_end if view_yaw_start is None and self._last_view_yaw is None else (
                 float(view_yaw_start) if view_yaw_start is not None else self._last_view_yaw)
@@ -492,10 +492,25 @@ class Arena:
                 gravity=c['gravity']
             elif wall_sub_cfg is not None:
                 if previous is not None and self._wall_driving and abs(target)<=1e-6:
+                    dt_idle=min(1.0/float(wall_sub_cfg['rate']),max(0.0,float(c['wall_limit'])-float(self.wall_age)))
+                    if dt_idle>1e-12:
+                        td1,zd1,vt1,vz1,_,_,_=substep11.wall_step_substep(
+                            component,vz_step_start,0.0,dt_idle,c,wall_age=self.wall_age,
+                            level=level,pitched=pitched,view_pitch=view_pitch,
+                            turning=self.turning,vertical_wall=abs(wall[1][2])<1e-6,
+                            state=None)
+                        post_idle_feet=feet_step_start+np.array([tangent[0]*td1,tangent[1]*td1,zd1])
+                        post_idle_vel=np.array([tangent[0]*vt1,tangent[1]*vt1,vz1])
+                    else:
+                        post_idle_feet=feet_step_start.copy()
+                        post_idle_vel=self.vel.copy()
                     self.wall_transition=dict(
                         kind='release',time=0.,normal=wall[1].copy(),
                         pre_feet=feet_step_start.copy(),pre_vel=self.vel.copy(),
                         contact_feet=self.feet.copy(),contact_vel=self.vel.copy(),
+                        post_idle_time=float(dt_idle),
+                        post_idle_feet=post_idle_feet,
+                        post_idle_vel=post_idle_vel,
                         wall_age=float(self.wall_age))
                 self._wall_driving=abs(target)>1e-6
                 tan_disp,z_disp,vt_end,vz_end,used_dt,hit_limit,next_wstate=substep11.wall_step_substep(
@@ -661,15 +676,21 @@ class Arena:
                 if view_yaw is not None and s5 and not second:
                     impulse=dynamics6.slide_lurch(c,self.vel[:2],wish,self.air_age) if (
                         side_edge and was_low and self.hull_low and wall_side is None) else None
+                    if (impulse is None and air_sub_cfg is not None
+                            and air_sub_cfg.get('standing_lurch',True)
+                            and side_edge and not was_low and not self.hull_low and wall_side is None):
+                        impulse=substep11.standing_air_lurch(self.vel[:2],wish,c,self.air_age)
                     if impulse is not None:
                         horizontal=impulse
                         event='lurch'
                         self._air_sub=None
                         self.vel[:2]=horizontal
                     elif air_sub_cfg is not None and self._input_log:
-                        sched=substep11.CausalInputSchedule(
+                        ymode=air_sub_cfg.get('yaw_mode','hold')
+                        sched_cls=substep11.PlannedInputSchedule if ymode=='linear' else substep11.CausalInputSchedule
+                        sched=sched_cls(
                             self._input_log,delay=air_sub_cfg.get('input_delay',0.),
-                            yaw_mode=air_sub_cfg.get('yaw_mode','linear'),
+                            yaw_mode=ymode,
                             pre_direction=self._pre_input[0],pre_yaw=self._pre_input[1])
                         disp_xy,v_end_xy,turned,self._air_sub=substep11.air_steer_substep(
                             self.vel[:2],dt,c,sched.sample,step_t0,state=self._air_sub)
