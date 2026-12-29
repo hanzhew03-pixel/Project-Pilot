@@ -13,6 +13,8 @@ from .rewards import EpisodeMetrics, RewardConfig, RouteReferee
 from .env import PilotArenaEnv
 from .vec_env import SubprocVecEnv, SyncVecEnv
 from .baselines import scripted_pilot_policy
+from .policy import FactorizedMLPPolicy
+from .rollout import RolloutBuffer
 
 __all__ = [
     "ActionCodec",
@@ -20,11 +22,13 @@ __all__ = [
     "CourseBundle",
     "Discrete",
     "EpisodeMetrics",
+    "FactorizedMLPPolicy",
     "LocalGeometrySensor",
     "MultiDiscrete",
     "PilotAction",
     "PilotArenaEnv",
     "RewardConfig",
+    "RolloutBuffer",
     "RouteReferee",
     "RouteSpec",
     "SubprocVecEnv",
