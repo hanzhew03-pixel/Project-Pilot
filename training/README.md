@@ -16,12 +16,15 @@
 | `training/policy.py` | `FactorizedMLPPolicy`：26,006 参数纯 NumPy 因子化 Actor-Critic（远低于 D-023 的 100M 预算，CPU 单步 P95 约 `0.22 ms`） |
 | `training/rollout.py` | `RolloutBuffer`：向量化 `(T, N)` 缓冲区与按回合边界清零 bootstrap 的精确 GAE 优势计算 |
 | `training/eval_harness.py` | `evaluate_policy` / `compare_policies`：D-023/D-024/D-026/D-029/D-033 配对离线评估记分卡（显式区分脚本基线与策略模型） |
+| `training/gate_guard.py` | `assert_training_authorized` / `StopMonitor`：双锁校验 `motion-90-v1`（46 场独立留出）与人工+Codex 签审、D-016 运行期熔断与脱敏报告 |
+| `training/curriculum.py` | `CurriculumScheduler` / `AngelCityRouteFactory`：D-026 五阶段移动课程、防遗忘回放比例与严格隔离的训练/评估种子工厂 |
+| `training/ppo_core.py` | `ppo_loss_and_grads` / `AdamOptimizer` / `PPOUpdater`：纯 NumPy 精确反传 PPO 内核（经浮点中心差分校验，零 PyTorch 依赖，默认不启动训练） |
 | `training/benchmark.py` | 离线基线与吞吐基准 CLI |
 
 ## 快速离线验证
 
 ```powershell
-python -B -m unittest tests.test_training_arena tests.test_training_policy_eval -v
+python -B -m unittest tests.test_training_arena tests.test_training_policy_eval tests.test_training_ppo_core -v
 python -B -m training.benchmark --workers 4 --steps 200
 python -B -m training.eval_harness --seed 0
 ```

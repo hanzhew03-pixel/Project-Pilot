@@ -8,33 +8,66 @@ benchmarks. Never launches the game client or unauthorized training runs.
 """
 from .spaces import ActionCodec, Box, Discrete, MultiDiscrete, PilotAction
 from .sensors import LocalGeometrySensor
-from .routes import CourseBundle, RouteSpec, Waypoint, make_course, sample_ordered_routes
+from .routes import CourseBundle, RouteSpec, Waypoint, make_course, routes_from_angel_city_geometry, sample_ordered_routes
 from .rewards import EpisodeMetrics, RewardConfig, RouteReferee
 from .env import PilotArenaEnv
 from .vec_env import SubprocVecEnv, SyncVecEnv
 from .baselines import scripted_pilot_policy
 from .policy import FactorizedMLPPolicy
 from .rollout import RolloutBuffer
+from .gate_guard import (
+    D016StopConditions,
+    StopDecision,
+    StopMonitor,
+    TrainingGateError,
+    TrainingSignoff,
+    assert_training_authorized,
+    build_sanitized_report,
+)
+from .curriculum import (
+    AngelCityRouteFactory,
+    CurriculumScheduler,
+    CurriculumStage,
+    DEFAULT_CURRICULUM,
+)
+from .ppo_core import AdamOptimizer, PPOConfig, PPOUpdater, forward_with_cache, ppo_loss_and_grads
 
 __all__ = [
     "ActionCodec",
+    "AdamOptimizer",
+    "AngelCityRouteFactory",
     "Box",
     "CourseBundle",
+    "CurriculumScheduler",
+    "CurriculumStage",
+    "D016StopConditions",
+    "DEFAULT_CURRICULUM",
     "Discrete",
     "EpisodeMetrics",
     "FactorizedMLPPolicy",
     "LocalGeometrySensor",
     "MultiDiscrete",
+    "PPOConfig",
+    "PPOUpdater",
     "PilotAction",
     "PilotArenaEnv",
     "RewardConfig",
     "RolloutBuffer",
     "RouteReferee",
     "RouteSpec",
+    "StopDecision",
+    "StopMonitor",
     "SubprocVecEnv",
     "SyncVecEnv",
+    "TrainingGateError",
+    "TrainingSignoff",
     "Waypoint",
+    "assert_training_authorized",
+    "build_sanitized_report",
+    "forward_with_cache",
     "make_course",
+    "ppo_loss_and_grads",
+    "routes_from_angel_city_geometry",
     "sample_ordered_routes",
     "scripted_pilot_policy",
 ]
