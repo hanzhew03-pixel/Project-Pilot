@@ -1,0 +1,139 @@
+"""Unit tests for stim_gate11.py (Stim combo paired gate) and v2_adapter11.py (motion v2 -> TraceSample)."""
+import json
+from pathlib import Path
+import sys
+import unittest
+
+_HERE = Path(__file__).resolve().parent
+_REPO = _HERE.parents[1]
+for p in (str(_HERE), str(_REPO)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+from motion import Arena
+from test_geometry import world
+import gate_extract11 as gx
+import stim_gate11 as sg
+import v2_adapter11 as v2a
+
+
+class StimGateTests(unittest.TestCase):
+    def test_arena_paired_stim_vs_nostim_rejump_matches_report113_12hu_deduction(self):
+        e = Arena(world(), mode="off")
+        results = {}
+        for stimulated in (False, True):
+            # Reproduce Report 113 / test_events10.py post-kick landing -> crouched rejump sequence
+            e.reset([0, 0, 0.01], crouch=True)
+            e.vel[:] = [0.0, 489.41, 0.0]
+            e.after_kick = True
+            e.land_slide = True
+            e.air_age = 1.0
+            dt = 1.0 / float(e.cfg["hz"])
+            samples = [
+                gx.TraceSample(0.0, tuple(e.feet), tuple(e.vel), grounded=False, crouched=True, sliding=False, events=("kick",))
+            ]
+            # Step 1: landing coast (with or without Stim)
+            e.step(crouch=True, tactical=stimulated)
+            samples.append(
+                gx.TraceSample(dt, tuple(e.feet), tuple(e.vel), grounded=True, crouched=True, sliding=bool(e.in_slide), events=tuple(e.events))
+            )
+            # Step 2: crouched re-jump
+            e.step(crouch=True, jump=True)
+            samples.append(
+                gx.TraceSample(2 * dt, tuple(e.feet), tuple(e.vel), grounded=False, crouched=True, sliding=False, events=tuple(e.events))
+            )
+            # Step 3: next airborne frame
+            e.step(crouch=True)
+            samples.append(
+                gx.TraceSample(3 * dt, tuple(e.feet), tuple(e.vel), grounded=False, crouched=True, sliding=False, events=tuple(e.events))
+            )
+            results[stimulated] = sg.extract_stim_rejump_combo(samples, with_stim=stimulated)
+
+        # Both branches preserve Report 113's exact 12.00 HU/s kick_coast rejump deduction!
+        self.assertAlmostEqual(results[False].rejump_to_air_loss, 12.0, places=4)
+        self.assertAlmostEqual(results[True].rejump_to_air_loss, 12.0, places=4)
+        self.assertFalse(results[False].exceeded_safety_cap)
+        self.assertFalse(results[True].exceeded_safety_cap)
+
+        paired = sg.evaluate_paired_stim_session(results[False], results[False], results[True], results[True])
+        self.assertTrue(paired["joint_pass"])
+        self.assertEqual(paired["no_stim"]["worst_similarity"], 1.0)
+        self.assertEqual(paired["with_stim"]["worst_similarity"], 1.0)
+
+    def test_safety_cap_exceeded_blocks_stim_pass(self):
+        over_cap = [
+            gx.TraceSample(0.0, (0, 0, 60), (0, 617.92, 0), False, events=("kick",)),
+            gx.TraceSample(0.05, (0, 30, 0), (0, 610.0, 0), True),
+            gx.TraceSample(0.10, (0, 60, 12), (0, 598.0, 200), False, events=("jump",)),
+            gx.TraceSample(0.15, (0, 90, 20), (0, 598.0, 160), False),
+        ]
+        m = sg.extract_stim_rejump_combo(over_cap, with_stim=True)
+        self.assertTrue(m.exceeded_safety_cap)
+        sc = sg.score_stim_branch(m, m)
+        self.assertFalse(sc["passed"])
+        self.assertEqual(sc["reason"], "real_exceeded_safety_cap")
+
+
+class V2AdapterTests(unittest.TestCase):
+    def _v2_row(self, seq, t, pos, vel, grounded, *, events=(), crouch_down=None, sliding=None):
+        return json.dumps({
+            "version": 2,
+            "run_id": "demo_r1",
+            "session": "s0",
+            "source": "server",
+            "map": "mp_angel_city",
+            "seq": seq,
+            "time_s": t,
+            "position": list(pos),
+            "velocity": list(vel),
+            "grounded": grounded,
+            "wall_running": False,
+            "forward": 1,
+            "right": 0,
+            "yaw_deg": 0.0,
+            "pitch_deg": 0.0,
+            "jump_down": None,
+            "crouch_down": crouch_down,
+            "crouched": bool(crouch_down) if crouch_down is not None else False,
+            "sliding": sliding,
+            "channels": ["jump", "double_jump", "land"],
+            "events": list(events),
+        })
+
+    def test_valid_v2_jump_trace_converts_and_extracts_through_gate_extract11(self):
+        lines = [
+            self._v2_row(0, 1.00, (0, 0, 0), (0, 0, 0), True),
+            self._v2_row(1, 1.05, (0, 0, 13), (0, 0, 260), False, events=[{"id": 0, "kind": "jump", "time_s": 1.01}]),
+            self._v2_row(2, 1.15, (0, 0, 35), (0, 0, 185), False),
+            self._v2_row(3, 1.25, (0, 0, 48), (0, 0, 110), False),
+            self._v2_row(4, 1.35, (0, 0, 45), (0, 0, -40), False),
+            self._v2_row(5, 1.45, (0, 0, 0), (0, 0, 0), True, events=[{"id": 1, "kind": "land", "time_s": 1.44}]),
+        ]
+        samples, meta = v2a.v2_lines_to_trace(lines, max_gap_s=0.125)
+        self.assertEqual(meta["samples"], 6)
+        self.assertEqual(samples[1].events, ("jump",))
+        ext = gx.extract_jump(samples)
+        self.assertGreater(ext.record["apex"], 40.0)
+        self.assertEqual(ext.record["events"], ["jump"])
+
+    def test_v2_adapter_rejects_large_gap_and_never_fakes_sliding_from_crouch_down(self):
+        # Gap of 0.20s > 0.125s must fail closed
+        gapped = [
+            self._v2_row(0, 1.00, (0, 0, 0), (260, 0, 0), True, crouch_down=True, sliding=None),
+            self._v2_row(1, 1.20, (52, 0, 0), (260, 0, 0), True, crouch_down=True, sliding=None),
+        ]
+        with self.assertRaises(ValueError):
+            v2a.v2_lines_to_trace(gapped, max_gap_s=0.125)
+
+        # Even with crouch_down=True and sliding=None, TraceSample.sliding MUST stay False!
+        tight = [
+            self._v2_row(0, 1.00, (0, 0, 0), (260, 0, 0), True, crouch_down=True, sliding=None),
+            self._v2_row(1, 1.05, (13, 0, 0), (260, 0, 0), True, crouch_down=True, sliding=None),
+        ]
+        samples, _ = v2a.v2_lines_to_trace(tight, max_gap_s=0.125)
+        self.assertFalse(samples[0].sliding)
+        self.assertFalse(samples[1].sliding)
+
+
+if __name__ == "__main__":
+    unittest.main()
