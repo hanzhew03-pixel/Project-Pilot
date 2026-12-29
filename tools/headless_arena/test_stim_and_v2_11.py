@@ -264,6 +264,68 @@ class V2AdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             v2a.v2_lines_to_trace(lines, contact_plane={"normal": (0, 0, 0), "offset": -100.0})
 
+    def test_stim_suite_lower95_dedup_and_paired_v2_jsonl_cli(self):
+        import tempfile
+
+        good_no = sg.StimComboMetrics(False, 489.0, 489.0, 479.0, 467.0, 10.0, 12.0, 489.0, 0.05, False, ("kick", "ground", "jump"))
+        bad_no = sg.StimComboMetrics(False, 489.0, 489.0, 350.0, 338.0, 139.0, 12.0, 489.0, 0.05, False, ("kick", "ground", "jump"))
+        good_st = sg.StimComboMetrics(True, 489.0, 489.0, 484.0, 472.0, 5.0, 12.0, 489.0, 0.05, False, ("kick", "ground", "jump", "stim"))
+
+        # 44/46 blocked; 45/46 eligible_for_review (exact lower95 >= 0.90)
+        s44 = [
+            {"session": f"st_{i:02d}", "source_id": f"src_{i:02d}",
+             "no_stim_real": good_no, "no_stim_sim": good_no if i < 44 else bad_no,
+             "with_stim_real": good_st, "with_stim_sim": good_st}
+            for i in range(46)
+        ]
+        res44 = sg.evaluate_stim_suite(s44, required_sessions=46)
+        self.assertEqual(res44["status"], "blocked")
+        self.assertLess(res44["joint_lower95"], 0.90)
+
+        s45 = list(s44)
+        s45[44] = dict(s45[44], no_stim_sim=good_no)
+        res45 = sg.evaluate_stim_suite(s45, required_sessions=46, excluded_sources=("report_113_dev",))
+        self.assertEqual(res45["status"], "eligible_for_review")
+        self.assertGreaterEqual(res45["joint_lower95"], 0.90)
+
+        # Duplicate source_id or excluded dev source rejected fail-closed
+        dup = list(s45[:2])
+        dup[1] = dict(dup[1], source_id=dup[0]["source_id"])
+        with self.assertRaises(ValueError):
+            sg.evaluate_stim_suite(dup)
+        with self.assertRaises(ValueError):
+            sg.evaluate_stim_suite([dict(s45[0], source_id="report_113_dev")], excluded_sources=("report_113_dev",))
+
+        # End-to-end MOTION_V2 JSONL files -> stim_gate11.evaluate_paired_v2_files + CLI exit 0
+        ch = ["jump", "double_jump", "land", "wall_start", "wall_end"]
+        v2_combo = [
+            self._v2_row(0, 1.00, (84, 0, 60), (0, 489, 10), False, wall_running=True, channels=ch),
+            self._v2_row(1, 1.05, (74, 24, 65), (0, 489, 180), False, wall_running=False, channels=ch,
+                         events=[{"id": 0, "kind": "wall_end", "time_s": 1.02},
+                                 {"id": 1, "kind": "jump", "time_s": 1.02}]),
+            self._v2_row(2, 1.15, (60, 73, 0), (0, 479, 0), True, wall_running=False, channels=ch,
+                         events=[{"id": 2, "kind": "land", "time_s": 1.14}]),
+            self._v2_row(3, 1.20, (55, 97, 15), (0, 467, 250), False, wall_running=False, channels=ch,
+                         events=[{"id": 3, "kind": "jump", "time_s": 1.19}]),
+            self._v2_row(4, 1.25, (50, 120, 25), (0, 467, 220), False, wall_running=False, channels=ch),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            paths = []
+            for name in ("nr.jsonl", "ns.jsonl", "wr.jsonl", "ws.jsonl"):
+                fp = p / name
+                fp.write_text("\n".join(v2_combo) + "\n", encoding="utf-8")
+                paths.append(fp)
+            paired = sg.evaluate_paired_v2_files(*paths)
+            self.assertTrue(paired["joint_pass"])
+            rc = sg.main([
+                "--no-stim-real", str(paths[0]),
+                "--no-stim-sim", str(paths[1]),
+                "--with-stim-real", str(paths[2]),
+                "--with-stim-sim", str(paths[3]),
+            ])
+            self.assertEqual(rc, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

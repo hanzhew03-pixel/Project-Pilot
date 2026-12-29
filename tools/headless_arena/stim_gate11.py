@@ -9,11 +9,21 @@ Grounded directly in reports/113_input_timing.md and tools/headless_arena/tactic
 - Provides paired same-session comparison (no_stim vs with_stim) using the exact
   90% relative similarity criterion of motion-90-v1.
 """
+import argparse
 from dataclasses import dataclass
 from fractions import Fraction
+import json
 import math
+from pathlib import Path
+import sys
+
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 import gate_extract11 as gx
+import v2_adapter11 as v2a
+from tools.physics_confidence import lower95
 
 STIM_PROTOCOL = "stim-motion-v1"
 ROUTE_SAFETY_CAP_HU_S = 600.0
@@ -190,3 +200,116 @@ def evaluate_paired_stim_session(no_stim_real, no_stim_sim, with_stim_real, with
         "real_stim_rejump_delta_hu_s": round(with_stim_real.rejump_event_speed - no_stim_real.rejump_event_speed, 3),
         "sim_stim_rejump_delta_hu_s": round(with_stim_sim.rejump_event_speed - no_stim_sim.rejump_event_speed, 3),
     }
+
+
+def evaluate_stim_suite(sessions, *, required_sessions=None, excluded_sources=()):
+    """Aggregate independent paired Stim sessions with exact lower95 confidence bound.
+
+    Each item must be a dict with keys:
+      {'session', 'source_id', 'no_stim_real', 'no_stim_sim', 'with_stim_real', 'with_stim_sim'}
+    Rejects duplicate session/source IDs or excluded dev sources fail-closed.
+    """
+    if not isinstance(sessions, (list, tuple)) or not sessions:
+        raise ValueError("sessions must be a non-empty sequence")
+    excluded = set(excluded_sources)
+    seen_sessions = set()
+    seen_sources = set()
+    joint_passes = 0
+    safety_violations = 0
+    no_stim_scores = []
+    with_stim_scores = []
+    rows = []
+
+    for item in sessions:
+        if not isinstance(item, dict):
+            raise ValueError("each session entry must be a dict")
+        sid = str(item.get("session", "")).strip()
+        src = str(item.get("source_id", "")).strip()
+        if not sid or not src:
+            raise ValueError("session and source_id must be non-empty strings")
+        if sid in seen_sessions or src in seen_sources or src in excluded:
+            raise ValueError(f"duplicate or excluded session/source: {sid!r}/{src!r}")
+        seen_sessions.add(sid)
+        seen_sources.add(src)
+
+        res = evaluate_paired_stim_session(
+            item["no_stim_real"],
+            item["no_stim_sim"],
+            item["with_stim_real"],
+            item["with_stim_sim"],
+        )
+        if res["joint_pass"]:
+            joint_passes += 1
+        if res["no_stim"]["reason"] == "real_exceeded_safety_cap" or res["with_stim"]["reason"] == "real_exceeded_safety_cap":
+            safety_violations += 1
+        no_stim_scores.append(res["no_stim"]["worst_similarity"])
+        with_stim_scores.append(res["with_stim"]["worst_similarity"])
+        rows.append({"session": sid, "source_id": src, **res})
+
+    n = len(rows)
+    bound = float(lower95(joint_passes, n))
+    mean_no = sum(no_stim_scores) / n
+    mean_st = sum(with_stim_scores) / n
+    count_ok = True if required_sessions is None else (n >= int(required_sessions))
+    qualifies = (
+        count_ok
+        and safety_violations == 0
+        and bound >= float(MINIMUM_SIMILARITY)
+        and mean_no >= float(MINIMUM_SIMILARITY)
+        and mean_st >= float(MINIMUM_SIMILARITY)
+    )
+    return {
+        "protocol": STIM_PROTOCOL,
+        "status": "eligible_for_review" if qualifies else "blocked",
+        "observed": n,
+        "required": required_sessions,
+        "joint_passes": joint_passes,
+        "joint_lower95": round(bound, 6),
+        "safety_cap_violations": safety_violations,
+        "mean_no_stim_similarity": round(mean_no, 6),
+        "mean_with_stim_similarity": round(mean_st, 6),
+        "sessions": rows,
+    }
+
+
+def evaluate_paired_v2_files(no_stim_real_path, no_stim_sim_path,
+                             with_stim_real_path, with_stim_sim_path,
+                             *, max_gap_s=0.125, wall_normal_hint=None):
+    """Load 4 Northstar MOTION_V2 JSONL files and score one paired Stim combo session."""
+    s_nr, _ = v2a.load_v2_jsonl_file(no_stim_real_path, max_gap_s=max_gap_s, wall_normal_hint=wall_normal_hint)
+    s_ns, _ = v2a.load_v2_jsonl_file(no_stim_sim_path, max_gap_s=max_gap_s, wall_normal_hint=wall_normal_hint)
+    s_wr, _ = v2a.load_v2_jsonl_file(with_stim_real_path, max_gap_s=max_gap_s, wall_normal_hint=wall_normal_hint)
+    s_ws, _ = v2a.load_v2_jsonl_file(with_stim_sim_path, max_gap_s=max_gap_s, wall_normal_hint=wall_normal_hint)
+    return evaluate_paired_stim_session(
+        extract_stim_rejump_combo(s_nr, with_stim=False),
+        extract_stim_rejump_combo(s_ns, with_stim=False),
+        extract_stim_rejump_combo(s_wr, with_stim=True),
+        extract_stim_rejump_combo(s_ws, with_stim=True),
+    )
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--no-stim-real", required=True)
+    parser.add_argument("--no-stim-sim", required=True)
+    parser.add_argument("--with-stim-real", required=True)
+    parser.add_argument("--with-stim-sim", required=True)
+    parser.add_argument("--max-gap-s", type=float, default=0.125)
+    args = parser.parse_args(argv)
+    try:
+        out = evaluate_paired_v2_files(
+            args.no_stim_real,
+            args.no_stim_sim,
+            args.with_stim_real,
+            args.with_stim_sim,
+            max_gap_s=args.max_gap_s,
+        )
+    except (OSError, ValueError, TypeError) as exc:
+        print(json.dumps({"protocol": STIM_PROTOCOL, "status": "blocked", "reason": str(exc)}, ensure_ascii=False))
+        return 2
+    print(json.dumps(out, indent=2, ensure_ascii=False))
+    return 0 if out["joint_pass"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
