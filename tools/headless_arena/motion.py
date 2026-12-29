@@ -164,6 +164,7 @@ class Arena:
         self.kicked_from=None
         self.turning=False
         self.double_available=False
+        self.ground_transition=None
         self.last_impact=None
         self.flight_clock=None
         self.land_slide=False
@@ -234,8 +235,10 @@ class Arena:
         ability=c.get('combat_tactical')
         if type(tactical)!=bool or (tactical and not ability):raise ValueError('tactical unavailable')
         boosted=ability and self.tactical.step(ability,tactical,dt)
+        pending_transition=None
         prior_impact=self.last_impact
         if self.flight_clock is not None:self.flight_clock[0]+=dt
+        self.ground_transition=None
         self.last_impact=None
         was_low=self.crouched
         self.hull_wait=wait
@@ -488,6 +491,8 @@ class Arena:
                     return distance_at_speed(min(target,accel*seconds),accel,rate)+max(0.,seconds-target/accel)*target
                 self.vel[:2]=axis*((advance(t+dt)-advance(t))/dt)
                 terminal=axis*min(target,accel*(t+dt))
+                if t<target/accel<=t+dt:
+                    pending_transition=('target',target/accel-t)
                 self.starting=(axis,t+dt,target) if accel*(t+dt)<target else None
             elif mag:
                 diff=wish*target-self.vel[:2]
@@ -501,6 +506,8 @@ class Arena:
                 terminal=self.vel[:2]*max(0.,v-c['brake_decel']*(t+dt))/speed
                 self.vel[:2]*=max(0.,dx)/(dt*speed)
                 self.braking=(v,t+dt)
+                if t<v/c['brake_decel']<=t+dt:
+                    pending_transition=('stop',v/c['brake_decel']-t)
             elif speed and not (hop and jump and self.hop_age is not None):
                 self.vel[:2]*=velocity(speed,0,dt,c)/speed
             if jump:
@@ -536,6 +543,7 @@ class Arena:
                 self.double_available=False
                 self.events=('double',)
         if grounded and not jump and not mag and np.linalg.norm(self.vel[:2])==0:
+            self.ground_transition=pending_transition
             self.vel[:]=0
             self.braking=None
             return self.feet.copy(),self.vel.copy()
@@ -568,7 +576,8 @@ class Arena:
                     break
             if s5 and grounded and not jump and abs(n[2])<1e-6:
                 if self.last_impact is None:
-                    self.last_impact=dict(time=dt-left+left*t,normal=n.copy(),at=self.feet+d*t)
+                    self.last_impact=dict(time=dt-left+left*t,normal=n.copy(),at=self.feet+d*t,
+                                          approach=self.vel.copy(),tangent=self.vel-(self.vel@n)*n)
                     self.events+=('impact',)
                     if mag and not crouch and not self.in_slide and self.vel@n<0:
                         parallel=self.vel[:2]-(self.vel@n)*n[:2]
@@ -607,5 +616,6 @@ class Arena:
             self.vel[:2]=turn_velocity
         if terminal is not None:
             self.vel[:2]=terminal
+            self.ground_transition=pending_transition
         self.vel[2]-=gravity*dt/2
         return self.feet.copy(),self.vel.copy()
