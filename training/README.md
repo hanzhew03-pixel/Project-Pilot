@@ -1,0 +1,23 @@
+# `training/` — Headless Arena RL 训练场接口层
+
+基于 [tools/headless_arena/](../tools/headless_arena/) 构建的**无渲染、纯 Python + NumPy** 强化学习训练场封装（D-055）。不依赖 PyTorch 或 Gymnasium 安装，不操作游戏客户端，**默认不启动任何训练**（大规模训练仍受 [MOTION_GATE.md](../docs/MOTION_GATE.md) 的 `motion-90-v1` 90% 独立留出验收约束）。
+
+## 模块结构
+
+| 模块 | 职责 |
+|---|---|
+| `training/spaces.py` | 零外部依赖的 `Box`、`Discrete`、`MultiDiscrete` 与合法玩家动作编解码 `PilotAction` / `ActionCodec`（禁止作弊传送或改速） |
+| `training/sensors.py` | `LocalGeometrySensor`：局部偏航坐标系下的 7 方向水平墙距/可墙跑法线、低栏杆膝高射线、头顶净空与 `can_stand`、前方探地（21 维归一化向量，旋转不变，支持 D-031 跨图迁移） |
+| `training/routes.py` | `Waypoint`（连续线段穿越防隧穿）、`RouteSpec`、D-033 随机换序 4–5 点路线生成器 `sample_ordered_routes`、5 套确定性合成验证课程 `make_course` 及真实天使城解包几何路线加载器 `routes_from_angel_city_geometry` |
+| `training/rewards.py` | `RouteReferee`：历史最近距离高水位线防刷分进度奖、D-040 到点结算高速推进奖（总上限 `0.4 < 1.0`）、D-025 排除起步/转弯/强制低棚后的低速停留罚分与 D-024/D-039 完整指标统计 `EpisodeMetrics` |
+| `training/env.py` | `PilotArenaEnv`：标准 `reset/step` 单智能体环境，核心观测含局部速度与 D-025 速度趋势、接触状态、两级前瞻航点（26 维）+ 21 维局部几何射线 = 47 维 |
+| `training/vec_env.py` | `SyncVecEnv` 与 Windows `spawn` 安全多进程 `SubprocVecEnv`，回合结束自动重置并在 `info["final_info"]` 保留终局指标 |
+| `training/baselines.py` | `scripted_pilot_policy`：仅读观测向量的无权重脚本基线（仅作可达性检查与 D-024 对照，不计模型成绩） |
+| `training/benchmark.py` | 离线基线与吞吐基准 CLI |
+
+## 快速离线验证
+
+```powershell
+python -B -m unittest tests.test_training_arena -v
+python -B -m training.benchmark --workers 4 --steps 200
+```
