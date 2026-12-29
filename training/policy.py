@@ -1,0 +1,185 @@
+"""Compact pure-NumPy factorized actor-critic policy (D-023 CPU-first budget).
+
+Architecture: obs_dim -> hidden -> hidden (Tanh + LayerNorm) -> 7 factorized
+discrete action heads (MultiDiscrete) + scalar value head V(s).
+Default (47 -> 128 -> 128 -> [3,3,5,2,2,2,4] + 1) has ~25k parameters
+(4,000x below D-023's 100M budget) and sub-millisecond single-step CPU latency.
+Zero PyTorch required; deterministic .npz serialization with schema validation.
+"""
+import json
+import math
+from pathlib import Path
+import numpy as np
+
+FORMAT_VERSION = 1
+
+
+def _layer_norm(x, gamma, beta, eps=1e-5):
+    mean = x.mean(axis=-1, keepdims=True)
+    var = ((x - mean) ** 2).mean(axis=-1, keepdims=True)
+    return (x - mean) / np.sqrt(var + eps) * gamma + beta
+
+
+def _log_softmax(logits):
+    shifted = logits - logits.max(axis=-1, keepdims=True)
+    lse = np.log(np.exp(shifted).sum(axis=-1, keepdims=True))
+    return shifted - lse
+
+
+class FactorizedMLPPolicy:
+    """Factorized discrete actor-critic network in pure NumPy."""
+
+    def __init__(self, obs_dim, action_nvec, *, hidden_sizes=(128, 128), seed=0):
+        if type(obs_dim) is not int or obs_dim <= 0:
+            raise ValueError("obs_dim must be a positive int")
+        nvec = tuple(int(k) for k in action_nvec)
+        if not nvec or any(k <= 0 for k in nvec):
+            raise ValueError("action_nvec must contain positive ints")
+        hidden = tuple(int(h) for h in hidden_sizes)
+        if not hidden or any(h <= 0 for h in hidden):
+            raise ValueError("hidden_sizes must contain positive ints")
+
+        self.obs_dim = obs_dim
+        self.action_nvec = nvec
+        self.hidden_sizes = hidden
+        self.total_logits = sum(nvec)
+
+        rng = np.random.default_rng(seed)
+        self.weights = []
+        self.biases = []
+        self.ln_gammas = []
+        self.ln_betas = []
+
+        in_dim = obs_dim
+        for h in hidden:
+            # Orthogonal-like Xavier init scaled for Tanh.
+            scale = math.sqrt(2.0 / (in_dim + h))
+            self.weights.append(rng.normal(0.0, scale, size=(in_dim, h)).astype(np.float32))
+            self.biases.append(np.zeros(h, dtype=np.float32))
+            self.ln_gammas.append(np.ones(h, dtype=np.float32))
+            self.ln_betas.append(np.zeros(h, dtype=np.float32))
+            in_dim = h
+
+        self.actor_w = rng.normal(0.0, 0.01, size=(in_dim, self.total_logits)).astype(np.float32)
+        self.actor_b = np.zeros(self.total_logits, dtype=np.float32)
+        self.value_w = rng.normal(0.0, 0.1, size=(in_dim, 1)).astype(np.float32)
+        self.value_b = np.zeros(1, dtype=np.float32)
+
+        # Precompute head slice offsets.
+        self._slices = []
+        off = 0
+        for k in nvec:
+            self._slices.append((off, off + k))
+            off += k
+
+    def parameter_count(self):
+        total = 0
+        for arr in (*self.weights, *self.biases, *self.ln_gammas, *self.ln_betas,
+                    self.actor_w, self.actor_b, self.value_w, self.value_b):
+            total += int(arr.size)
+        return total
+
+    def forward(self, obs):
+        """Return (logits_all [..., total_logits], values [...])."""
+        x = np.asarray(obs, dtype=np.float32)
+        if x.shape[-1] != self.obs_dim:
+            raise ValueError(f"expected obs dim {self.obs_dim}, got {x.shape[-1]}")
+        for w, b, g, bt in zip(self.weights, self.biases, self.ln_gammas, self.ln_betas):
+            x = np.tanh(_layer_norm(x @ w + b, g, bt))
+        logits = x @ self.actor_w + self.actor_b
+        values = (x @ self.value_w + self.value_b)[..., 0]
+        return logits, values
+
+    def act(self, obs, *, rng=None, deterministic=False):
+        """Choose one factorized action vector for a single observation.
+
+        Returns (action_vec [int64], log_prob [float], value [float]).
+        """
+        x = np.asarray(obs, dtype=np.float32)
+        if x.ndim != 1:
+            raise ValueError("act() expects a single 1D observation vector")
+        logits, value = self.forward(x)
+        action = np.empty(len(self.action_nvec), dtype=np.int64)
+        log_prob = 0.0
+        for i, (lo, hi) in enumerate(self._slices):
+            head_lp = _log_softmax(logits[lo:hi])
+            if deterministic:
+                choice = int(np.argmax(head_lp))
+            else:
+                if rng is None:
+                    raise ValueError("rng is required when deterministic=False")
+                probs = np.exp(head_lp)
+                probs /= probs.sum()
+                choice = int(rng.choice(len(probs), p=probs))
+            action[i] = choice
+            log_prob += float(head_lp[choice])
+        return action, float(log_prob), float(value)
+
+    def log_prob_and_value(self, obs_batch, action_batch):
+        """Evaluate joint log_prob, entropy, and value on a batch of (obs, actions)."""
+        obs = np.asarray(obs_batch, dtype=np.float32)
+        acts = np.asarray(action_batch, dtype=np.int64)
+        if obs.ndim != 2 or acts.ndim != 2 or obs.shape[0] != acts.shape[0]:
+            raise ValueError("expected matching 2D (B, obs_dim) and (B, n_heads) batches")
+        if acts.shape[1] != len(self.action_nvec):
+            raise ValueError(f"expected {len(self.action_nvec)} action heads, got {acts.shape[1]}")
+        logits, values = self.forward(obs)
+        batch_idx = np.arange(obs.shape[0])
+        total_lp = np.zeros(obs.shape[0], dtype=np.float32)
+        total_ent = np.zeros(obs.shape[0], dtype=np.float32)
+        for i, (lo, hi) in enumerate(self._slices):
+            head_lp = _log_softmax(logits[:, lo:hi])
+            probs = np.exp(head_lp)
+            total_lp += head_lp[batch_idx, acts[:, i]]
+            total_ent -= (probs * head_lp).sum(axis=-1)
+        return total_lp, total_ent, values
+
+    def save_npz(self, path):
+        """Save architecture metadata and float32 weights to a .npz file."""
+        meta = json.dumps({
+            "version": FORMAT_VERSION,
+            "obs_dim": self.obs_dim,
+            "action_nvec": list(self.action_nvec),
+            "hidden_sizes": list(self.hidden_sizes),
+        }, sort_keys=True)
+        arrays = {
+            "meta_json": np.array(meta),
+            "actor_w": self.actor_w,
+            "actor_b": self.actor_b,
+            "value_w": self.value_w,
+            "value_b": self.value_b,
+        }
+        for i, (w, b, g, bt) in enumerate(zip(self.weights, self.biases, self.ln_gammas, self.ln_betas)):
+            arrays[f"w_{i}"] = w
+            arrays[f"b_{i}"] = b
+            arrays[f"g_{i}"] = g
+            arrays[f"bt_{i}"] = bt
+        np.savez(Path(path), **arrays)
+
+    @classmethod
+    def load_npz(cls, path):
+        """Load and strictly validate a saved FactorizedMLPPolicy."""
+        with np.load(Path(path), allow_pickle=False) as data:
+            meta = json.loads(str(data["meta_json"].item()))
+            if meta.get("version") != FORMAT_VERSION:
+                raise ValueError(f"unsupported policy version: {meta.get('version')}")
+            policy = cls(
+                int(meta["obs_dim"]),
+                meta["action_nvec"],
+                hidden_sizes=tuple(meta["hidden_sizes"]),
+                seed=0,
+            )
+            for i in range(len(policy.hidden_sizes)):
+                for attr, prefix in ((policy.weights, "w"), (policy.biases, "b"),
+                                     (policy.ln_gammas, "g"), (policy.ln_betas, "bt")):
+                    arr = np.asarray(data[f"{prefix}_{i}"], dtype=np.float32)
+                    if arr.shape != attr[i].shape or not np.isfinite(arr).all():
+                        raise ValueError(f"invalid tensor {prefix}_{i}")
+                    attr[i] = arr.copy()
+            for name in ("actor_w", "actor_b", "value_w", "value_b"):
+                arr = np.asarray(data[name], dtype=np.float32)
+                expected = getattr(policy, name).shape
+                if arr.shape != expected or not np.isfinite(arr).all():
+                    raise ValueError(f"invalid tensor {name}")
+                setattr(policy, name, arr.copy())
+        return policy

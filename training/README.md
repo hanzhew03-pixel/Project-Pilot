@@ -12,12 +12,16 @@
 | `training/rewards.py` | `RouteReferee`：历史最近距离高水位线防刷分进度奖、D-040 到点结算高速推进奖（总上限 `0.4 < 1.0`）、D-025 排除起步/转弯/强制低棚后的低速停留罚分与 D-024/D-039 完整指标统计 `EpisodeMetrics` |
 | `training/env.py` | `PilotArenaEnv`：标准 `reset/step` 单智能体环境，核心观测含局部速度与 D-025 速度趋势、接触状态、两级前瞻航点（26 维）+ 21 维局部几何射线 = 47 维 |
 | `training/vec_env.py` | `SyncVecEnv` 与 Windows `spawn` 安全多进程 `SubprocVecEnv`，回合结束自动重置并在 `info["final_info"]` 保留终局指标 |
-| `training/baselines.py` | `scripted_pilot_policy`：仅读观测向量的无权重脚本基线（仅作可达性检查与 D-024 对照，不计模型成绩） |
+| `training/baselines.py` | `scripted_pilot_policy`：仅读观测的无权重脚本基线（仅作可达性检查与 D-024 对照，不计模型成绩） |
+| `training/policy.py` | `FactorizedMLPPolicy`：26,006 参数纯 NumPy 因子化 Actor-Critic（远低于 D-023 的 100M 预算，CPU 单步 P95 约 `0.22 ms`） |
+| `training/rollout.py` | `RolloutBuffer`：向量化 `(T, N)` 缓冲区与按回合边界清零 bootstrap 的精确 GAE 优势计算 |
+| `training/eval_harness.py` | `evaluate_policy` / `compare_policies`：D-023/D-024/D-026/D-029/D-033 配对离线评估记分卡（显式区分脚本基线与策略模型） |
 | `training/benchmark.py` | 离线基线与吞吐基准 CLI |
 
 ## 快速离线验证
 
 ```powershell
-python -B -m unittest tests.test_training_arena -v
+python -B -m unittest tests.test_training_arena tests.test_training_policy_eval -v
 python -B -m training.benchmark --workers 4 --steps 200
+python -B -m training.eval_harness --seed 0
 ```
