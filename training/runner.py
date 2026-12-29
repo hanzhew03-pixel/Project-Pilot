@@ -152,10 +152,21 @@ class GatedExperimentRunner:
         t_start = time.perf_counter()
         last_update_stats = {}
         last_eval = None
+        best_eval_key = None
+        best_eval_summary = None
+        best_checkpoint_saved = False
         stop_reason = "completed"
+
+        def _policy_is_finite():
+            for arr in (*policy.weights, *policy.biases, *policy.ln_gammas, *policy.ln_betas,
+                        policy.actor_w, policy.actor_b, policy.value_w, policy.value_b):
+                if not np.isfinite(arr).all():
+                    return False
+            return True
 
         try:
             while env_steps < stop_cond.max_env_steps:
+                updater.set_progress(env_steps / max(float(stop_cond.max_env_steps), 1.0))
                 buf.reset()
                 steps_this_rollout = min(
                     self.spec.rollout_horizon,
@@ -193,6 +204,25 @@ class GatedExperimentRunner:
                         allow_tactical=self.spec.allow_tactical,
                     )
                     edec = monitor.check_eval(env_steps=env_steps, completion_rate=last_eval["completion_rate"])
+                    # D-029/D-016: preserve best known-good checkpoint before any future regression or anomaly.
+                    ev_key = (
+                        float(last_eval["completion_rate"]),
+                        -float(last_eval.get("mean_penalized_time_s", 1e9)),
+                        float(last_eval.get("mean_speed_xy", 0.0)),
+                    )
+                    if (best_eval_key is None or ev_key > best_eval_key) and _policy_is_finite():
+                        best_eval_key = ev_key
+                        best_eval_summary = {
+                            "update": updates,
+                            "env_steps": env_steps,
+                            "completion_rate": float(last_eval["completion_rate"]),
+                            "mean_penalized_time_s": last_eval.get("mean_penalized_time_s"),
+                            "mean_speed_xy": last_eval.get("mean_speed_xy"),
+                        }
+                        if self.checkpoint_dir is not None:
+                            self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+                            policy.save_npz(self.checkpoint_dir / f"{self.spec.experiment_id}_best.npz")
+                            best_checkpoint_saved = True
                     if edec.should_stop:
                         stop_reason = edec.reason
                         break
@@ -208,7 +238,8 @@ class GatedExperimentRunner:
             vec.close()
 
         checkpoint_saved = False
-        if self.checkpoint_dir is not None:
+        latest_finite = _policy_is_finite()
+        if self.checkpoint_dir is not None and latest_finite:
             self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
             policy.save_npz(self.checkpoint_dir / f"{self.spec.experiment_id}_latest.npz")
             checkpoint_saved = True
@@ -221,6 +252,9 @@ class GatedExperimentRunner:
             "stage_promotions": stage_promotions,
             "warmstarted_from_checkpoint": self.spec.init_checkpoint is not None,
             "use_subproc": bool(self.spec.use_subproc),
+            "best_checkpoint_saved": best_checkpoint_saved,
+            "latest_weights_finite": latest_finite,
+            "best_eval": best_eval_summary,
             "gate_joint_passes": gate_result["joint_passes"],
             "last_update": last_update_stats,
             "last_eval_completion_rate": None if last_eval is None else last_eval["completion_rate"],
@@ -235,7 +269,9 @@ class GatedExperimentRunner:
                 "num_envs": self.spec.num_envs,
                 "rollout_horizon": self.spec.rollout_horizon,
                 "learning_rate": self.spec.ppo.learning_rate,
+                "lr_end_scale": self.spec.ppo.lr_end_scale,
                 "clip_eps": self.spec.ppo.clip_eps,
+                "value_clip_eps": self.spec.ppo.value_clip_eps,
                 "allow_tactical": bool(self.spec.allow_tactical),
                 "config_name": None if self.spec.config_path is None else Path(self.spec.config_path).name,
             },
@@ -246,6 +282,7 @@ class GatedExperimentRunner:
         return {
             "report": report,
             "checkpoint_saved": checkpoint_saved,
+            "best_checkpoint_saved": best_checkpoint_saved,
             "policy": policy,
         }
 

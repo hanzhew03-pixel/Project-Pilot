@@ -11,6 +11,7 @@ import numpy as np
 
 from .baselines import scripted_pilot_policy
 from .env import PilotArenaEnv
+from .movement_metrics import StepRecord, analyze_movement_episode
 from .policy import FactorizedMLPPolicy
 from .routes import make_course
 
@@ -28,7 +29,8 @@ DEFAULT_EVAL_SUITE = (
 def evaluate_policy(policy_fn, *, label, is_scripted_baseline,
                     suite=DEFAULT_EVAL_SUITE, decision_ticks=3,
                     enable_sensors=True, parameter_count=None,
-                    config_path=None, allow_tactical=False):
+                    config_path=None, allow_tactical=False,
+                    include_movement_diagnostics=False):
     """Evaluate one policy across fixed and D-033 random-order courses."""
     if type(is_scripted_baseline) is not bool:
         raise ValueError("is_scripted_baseline must be a strict bool")
@@ -47,17 +49,42 @@ def evaluate_policy(policy_fn, *, label, is_scripted_baseline,
         env = PilotArenaEnv(bundle, **env_kwargs)
         obs, _ = env.reset(seed=seed)
         total_reward = 0.0
+        records = None
+        t_cur = 0.0
+        if include_movement_diagnostics:
+            records = [
+                StepRecord(
+                    t=0.0,
+                    speed_xy=0.0,
+                    grounded=bool(env._grounded),
+                    in_slide=bool(env.arena.in_slide),
+                    wall_running=(env.arena.wall_normal is not None),
+                    events=(),
+                )
+            ]
         while True:
             t0 = time.perf_counter()
             act = policy_fn(obs)
             infer_ms.append((time.perf_counter() - t0) * 1000.0)
             obs, rew, term, trunc, info = env.step(act)
             total_reward += rew
+            if records is not None:
+                t_cur += env.dt_decision
+                records.append(
+                    StepRecord(
+                        t=t_cur,
+                        speed_xy=float(info["speed_xy"]),
+                        grounded=bool(env._grounded),
+                        in_slide=bool(env.arena.in_slide),
+                        wall_running=(env.arena.wall_normal is not None),
+                        events=tuple(info.get("events", ())),
+                    )
+                )
             if term or trunc:
                 m = info["metrics"]
                 # D-029: failed attempts count at full time_limit for fair timing comparison.
                 penalized_time = m.elapsed_s if m.completed else env.route.time_limit
-                episodes.append({
+                ep = {
                     "course": course_name,
                     "seed": seed,
                     "completed": m.completed,
@@ -73,7 +100,18 @@ def evaluate_policy(policy_fn, *, label, is_scripted_baseline,
                     "loiter_steps": m.loiter_steps,
                     "total_reward": round(total_reward, 4),
                     "reason": m.termination_reason,
-                })
+                }
+                if records is not None:
+                    diag = analyze_movement_episode(records)
+                    ep["movement_diagnostics"] = {
+                        "best_1s_mean_speed_xy": diag["best_1s_mean_speed_xy"],
+                        "longest_high_speed_streak_s": diag["longest_high_speed_streak_s"],
+                        "slide_hop_count": diag["slide_hop_count"],
+                        "max_plain_bhop_chain": diag["max_plain_bhop_chain"],
+                        "max_slide_bhop_chain": diag["max_slide_bhop_chain"],
+                        "event_retention": diag["event_retention"],
+                    }
+                episodes.append(ep)
                 break
 
     n = len(episodes)

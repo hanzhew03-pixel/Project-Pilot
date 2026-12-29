@@ -22,7 +22,9 @@ class PPOConfig:
     """Hyperparameters for pure-NumPy PPO updates."""
 
     learning_rate: float = 3e-4
+    lr_end_scale: float = 1.0
     clip_eps: float = 0.2
+    value_clip_eps: float = 0.0
     value_coef: float = 0.5
     entropy_coef: float = 0.01
     max_grad_norm: float = 0.5
@@ -37,8 +39,12 @@ class PPOConfig:
     def __post_init__(self):
         if self.learning_rate <= 0 or not math.isfinite(self.learning_rate):
             raise ValueError("learning_rate must be positive finite")
+        if not (0.0 < self.lr_end_scale <= 1.0) or not math.isfinite(self.lr_end_scale):
+            raise ValueError("lr_end_scale must be in (0, 1]")
         if not (0.0 < self.clip_eps < 1.0):
             raise ValueError("clip_eps must be in (0, 1)")
+        if self.value_clip_eps < 0.0 or not math.isfinite(self.value_clip_eps):
+            raise ValueError("value_clip_eps must be finite >= 0")
         if self.value_coef < 0 or self.entropy_coef < 0 or self.max_grad_norm <= 0:
             raise ValueError("invalid loss or grad norm coefficient")
         if self.epochs < 1 or self.minibatch_size < 1:
@@ -90,7 +96,7 @@ def forward_with_cache(policy, obs_batch, *, dtype=np.float32):
 
 
 def ppo_loss_and_grads(policy, obs_batch, action_batch, old_log_probs,
-                       advantages, returns, cfg=None, *, dtype=np.float32):
+                       advantages, returns, cfg=None, *, old_values=None, dtype=np.float32):
     """Compute scalar PPO total loss, diagnostics, and exact analytical gradients.
 
     Accepts dtype=np.float64 for high-precision finite-difference verification.
@@ -134,7 +140,21 @@ def ppo_loss_and_grads(policy, obs_batch, action_batch, old_log_probs,
     policy_loss = -np.minimum(surr1, surr2).mean()
 
     val_err = values - ret
-    value_loss = dtype(0.5) * (val_err * val_err).mean()
+    if cfg.value_clip_eps > 0.0 and old_values is not None:
+        old_v = np.asarray(old_values, dtype=dtype)
+        v_eps = dtype(cfg.value_clip_eps)
+        dv = values - old_v
+        v_clipped = old_v + np.clip(dv, -v_eps, v_eps)
+        loss_unclipped = dtype(0.5) * (val_err * val_err)
+        err_clipped = v_clipped - ret
+        loss_clipped = dtype(0.5) * (err_clipped * err_clipped)
+        # Inside (-v_eps, +v_eps), d(v_clipped)/dV == 1 even if 1-ULP rounding makes loss_clipped > loss_unclipped.
+        v_in_clip = np.abs(dv) < v_eps
+        value_loss = np.maximum(loss_unclipped, loss_clipped).mean()
+        val_grad_term = np.where(v_in_clip | (loss_unclipped >= loss_clipped), val_err, dtype(0.0))
+    else:
+        value_loss = dtype(0.5) * (val_err * val_err).mean()
+        val_grad_term = val_err
     mean_entropy = entropy.mean()
     total_loss = (
         policy_loss
@@ -160,7 +180,7 @@ def ppo_loss_and_grads(policy, obs_batch, action_batch, old_log_probs,
         d_logits[:, lo:hi] = g
 
     # 3. Value head gradient
-    d_values = (dtype(cfg.value_coef) / dtype(bsz)) * val_err
+    d_values = (dtype(cfg.value_coef) / dtype(bsz)) * val_grad_term
 
     layers, feat, aw, vw = cache
     grads = {}
@@ -259,6 +279,13 @@ class PPOUpdater:
             max_grad_norm=self.cfg.max_grad_norm,
         )
 
+    def set_progress(self, progress):
+        """Linearly anneal learning rate between learning_rate and learning_rate * lr_end_scale."""
+        frac = max(0.0, min(1.0, float(progress)))
+        scale = 1.0 - frac * (1.0 - self.cfg.lr_end_scale)
+        self.optimizer.lr = float(self.cfg.learning_rate * scale)
+        return self.optimizer.lr
+
     def update(self, rollout_buffer):
         """Perform PPO epochs over rollout_buffer and return averaged diagnostics."""
         if not getattr(rollout_buffer, "_gae_ready", False):
@@ -285,6 +312,7 @@ class PPOUpdater:
                     batch["advantages"],
                     batch["returns"],
                     self.cfg,
+                    old_values=batch["values"],
                 )
                 grad_norm = self.optimizer.step(grads)
                 metrics["grad_norm"] = grad_norm
@@ -300,4 +328,5 @@ class PPOUpdater:
         out["explained_variance"] = explained_var
         out["early_stopped_kl"] = early_stop
         out["optimizer_steps"] = self.optimizer.t
+        out["learning_rate"] = float(self.optimizer.lr)
         return out

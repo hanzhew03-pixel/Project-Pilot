@@ -287,6 +287,80 @@ class TestDemoCollectorAndRunnerHandoff(unittest.TestCase):
                     self.assertTrue(m.completed, f"unseen course {cname} failed: {m}")
                     break
 
+    def test_runner_preserves_best_checkpoint_on_regression_and_eval_diagnostics(self):
+        from training import runner as runner_mod
+        from training.baselines import scripted_pilot_policy
+        from training.eval_harness import evaluate_policy
+
+        # 1. Verify opt-in D-024/D-026 movement diagnostics in eval_harness
+        ev = evaluate_policy(
+            scripted_pilot_policy,
+            label="scripted_diag",
+            is_scripted_baseline=True,
+            suite=(("slide_hurdle", 0),),
+            include_movement_diagnostics=True,
+        )
+        diag = ev["episodes"][0]["movement_diagnostics"]
+        self.assertGreater(diag["best_1s_mean_speed_xy"], 240.0)
+        self.assertIn("event_retention", diag)
+
+        # 2. Verify runner saves best.npz at peak eval and preserves it intact even after subsequent regression stop!
+        eval_seq = [
+            {"completion_rate": 0.9, "mean_penalized_time_s": 4.5, "mean_speed_xy": 260.0, "inference_p95_ms": 0.2},
+            {"completion_rate": 0.2, "mean_penalized_time_s": 11.0, "mean_speed_xy": 150.0, "inference_p95_ms": 0.2},
+            {"completion_rate": 0.1, "mean_penalized_time_s": 11.5, "mean_speed_xy": 140.0, "inference_p95_ms": 0.2},
+        ]
+        call_i = [0]
+        orig_eval = runner_mod.evaluate_policy
+
+        def _fake_eval(*a, **kw):
+            res = eval_seq[min(call_i[0], len(eval_seq) - 1)]
+            call_i[0] += 1
+            return res
+
+        runner_mod.evaluate_policy = _fake_eval
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                signoff = TrainingSignoff(
+                    experiment_id="best_ckpt_test",
+                    approved_revision="rev-best",
+                    seed=0,
+                    baseline_label="scripted_baseline",
+                    max_env_steps=128,
+                    max_wall_seconds=30.0,
+                    owner_approved=True,
+                    codex_approved=True,
+                )
+                spec = ExperimentSpec(
+                    experiment_id="best_ckpt_test",
+                    revision="rev-best",
+                    seed=0,
+                    num_envs=2,
+                    rollout_horizon=8,
+                    total_env_steps=64,
+                    eval_every_updates=1,
+                    hidden_sizes=(16, 16),
+                    ppo=PPOConfig(epochs=1, minibatch_size=8, value_clip_eps=0.2, lr_end_scale=0.25),
+                    stop_conditions=D016StopConditions(
+                        max_env_steps=128, max_wall_seconds=30.0,
+                        max_regression_windows=2, completion_drop_tolerance=0.15,
+                    ),
+                )
+                ckpt_dir = Path(tmp) / "ckpts"
+                out = GatedExperimentRunner(spec, checkpoint_dir=ckpt_dir).run(
+                    _synthetic_gate_payload(revision="rev-best"), signoff
+                )
+                self.assertTrue(out["best_checkpoint_saved"])
+                self.assertEqual(out["report"]["key_metrics"]["stop_reason"], "performance_regression")
+                self.assertEqual(out["report"]["key_metrics"]["best_eval"]["completion_rate"], 0.9)
+                self.assertEqual(out["report"]["key_metrics"]["best_eval"]["update"], 1)
+                self.assertTrue((ckpt_dir / "best_ckpt_test_best.npz").exists())
+                self.assertTrue((ckpt_dir / "best_ckpt_test_latest.npz").exists())
+                # Verify LR annealed below initial learning_rate
+                self.assertLess(out["report"]["key_metrics"]["last_update"]["learning_rate"], spec.ppo.learning_rate)
+        finally:
+            runner_mod.evaluate_policy = orig_eval
+
 
 if __name__ == "__main__":
     unittest.main()
