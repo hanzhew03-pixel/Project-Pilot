@@ -107,20 +107,23 @@ class GeometrySpeedupEquivalenceTests(unittest.TestCase):
                 np.testing.assert_allclose(t_opt[fin], t_ref[fin], atol=1e-11)
                 np.testing.assert_allclose(n_opt[fin], n_ref[fin], atol=1e-11)
 
-    def test_large_mesh_lazy_lru_cache_matches_reference(self):
-        # Exceed 32,768 threshold to exercise the bounded lazy SAT cache used for 748k maps.
+    def test_large_mesh_lazy_slot_pool_and_reset_matches_reference(self):
+        # Exceed 32,768 threshold to exercise the O(1) bounded per-triangle SAT slot pool
+        # used for 748k-triangle Angel City scenes (including pool capacity wraparound/reset).
         rng = np.random.default_rng(99)
         tris = _make_random_tris(rng, 33000, spread=2000.0)
         geo = _make_geo(tris)
         self.assertIsNone(geo.grid._sat_full)
-        self.assertIsNotNone(geo.grid._sat_cache)
+        self.assertIsNotNone(geo.grid._tri_to_slot)
+        # Shrink cap in test to force multiple pool resets and verify zero staleness!
+        geo.grid._slot_cap = 256
 
-        for _ in range(80):
+        for step in range(80):
             c = rng.uniform(-1800.0, 1800.0, size=3)
             d = rng.uniform(-120.0, 120.0, size=3)
             h = np.array([16.0, 16.0, 36.0])
             hit1 = geo.trace(c, d, h)
-            # Second identical query hits the LRU cache and must return exact same result.
+            # Second identical query hits the slot pool and must return exact same result.
             hit2 = geo.trace(c, d, h)
             if hit1 is None:
                 self.assertIsNone(hit2)
@@ -140,8 +143,20 @@ class GeometrySpeedupEquivalenceTests(unittest.TestCase):
                     self.assertAlmostEqual(hit1[0], float(t_ref[j_ref]), places=10)
                 else:
                     self.assertIsNone(hit1)
-        self.assertGreater(len(geo.grid._sat_cache), 0)
-        self.assertLessEqual(len(geo.grid._sat_cache), geo.grid._sat_cache_limit)
+            # Also verify trace_rays_batch through the pooled path on large meshes!
+            if step % 10 == 0:
+                ds = rng.uniform(-180.0, 180.0, size=(6, 3))
+                bh = geo.trace_rays_batch(c, ds)
+                for r in range(6):
+                    ref = geo.trace(c, ds[r], (0.0, 0.0, 0.0))
+                    if ref is None:
+                        self.assertIsNone(bh[r])
+                    else:
+                        self.assertIsNotNone(bh[r])
+                        self.assertAlmostEqual(bh[r][0], ref[0], places=10)
+        self.assertGreater(geo.grid._slot_count, 0)
+        self.assertLessEqual(geo.grid._slot_count, geo.grid._slot_cap)
+        self.assertGreater(geo.grid._slot_resets, 0)
 
     def test_trace_rays_batch_matches_single_trace_exactly(self):
         rng = np.random.default_rng(2026)

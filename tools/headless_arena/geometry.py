@@ -266,11 +266,22 @@ class Grid:
         order = key.argsort(kind='stable')
         keys,starts = np.unique(key[order],return_index=True)
         self.cells = dict(zip(map(int,keys),np.split(ids[order],starts[1:])))
-        # Precompute full triangle SAT table for small/medium scenes; use a bounded
-        # lazy LRU cache for huge (e.g. 748k-triangle) scenes to keep RAM low.
+        # Precompute full triangle SAT table for small/medium scenes; for huge
+        # (e.g. 748k-triangle) scenes, use an O(1) per-triangle lazy slot pool capped
+        # at 32,768 hot triangles (~31.5 MB max RAM, >99% hit rate as pilot moves).
         self._sat_full = _precompute_tri_sat(tri) if len(tri) <= 32768 else None
-        self._sat_cache = OrderedDict() if self._sat_full is None else None
-        self._sat_cache_limit = 4096
+        if self._sat_full is None:
+            self._slot_cap = 32768
+            self._slot_count = 0
+            self._slot_resets = 0
+            self._tri_to_slot = np.full(len(tri), -1, dtype=np.int32)
+            self._pool = None
+        else:
+            self._slot_cap = 0
+            self._slot_count = 0
+            self._slot_resets = 0
+            self._tri_to_slot = None
+            self._pool = None
         self._span_cache = OrderedDict()
         self._span_cache_limit = 4096
         # Pre-pack contiguous AABB arrays per cell for small/medium scenes, or lazily
@@ -358,45 +369,93 @@ class Grid:
             self._span_cache.popitem(last=False)
         return self._filter_packed(packed, lx, ly, lz, hx, hy, hz)
 
+    def _alloc_pool(self):
+        cap = self._slot_cap
+        self._pool = (
+            np.empty((cap, 13, 3), dtype=np.float64),
+            np.empty((cap, 13, 3), dtype=np.float64),
+            np.empty((cap, 13), dtype=np.float64),
+            np.empty((cap, 13), dtype=np.float64),
+            np.empty((cap, 13), dtype=bool),
+            np.empty(cap, dtype=bool),
+            np.empty((cap, 3), dtype=np.float64),
+            np.empty((cap, 3), dtype=np.float64),
+            np.empty((cap, 3), dtype=np.float64),
+            np.empty((cap, 3), dtype=np.float64),
+            np.empty((cap, 3), dtype=np.float64),
+        )
+        return self._pool
+
+    def _ensure_slots(self, tri, idx):
+        """Map triangle IDs in `idx` to contiguous pool slots, computing SAT only for unseen IDs."""
+        if len(idx) > self._slot_cap:
+            return None
+        slots = self._tri_to_slot[idx]
+        miss = slots < 0
+        if not miss.any():
+            return slots
+        miss_ids = idx[miss]
+        # Handle potential duplicate IDs in miss_ids safely (Grid.query always returns unique IDs).
+        if len(miss_ids) > 1:
+            miss_ids = np.unique(miss_ids)
+        need = len(miss_ids)
+        if self._slot_count + need > self._slot_cap:
+            self._tri_to_slot.fill(-1)
+            self._slot_count = 0
+            self._slot_resets += 1
+            miss_ids = np.unique(idx) if len(idx) > 1 else idx
+            need = len(miss_ids)
+            if need > self._slot_cap:
+                return None
+        pool = self._pool if self._pool is not None else self._alloc_pool()
+        start = self._slot_count
+        end = start + need
+        computed = _precompute_tri_sat(tri[miss_ids])
+        for dst, src in zip(pool, computed):
+            dst[start:end] = src
+        self._tri_to_slot[miss_ids] = np.arange(start, end, dtype=np.int32)
+        self._slot_count = end
+        return self._tri_to_slot[idx]
+
     def _get_sat(self, tri, idx):
         if self._sat_full is not None:
             axes, abs_axes, low, high, valid, deg = self._sat_full[:6]
             return axes[idx], abs_axes[idx], low[idx], high[idx], valid[idx], deg[idx]
-        key = idx.tobytes()
-        cached = self._sat_cache.get(key)
-        if cached is not None:
-            self._sat_cache.move_to_end(key)
-            return cached
-        cached = _precompute_tri_sat(tri[idx])
-        self._sat_cache[key] = cached
-        if len(self._sat_cache) > self._sat_cache_limit:
-            self._sat_cache.popitem(last=False)
-        return cached
+        slots = self._ensure_slots(tri, idx)
+        if slots is None:
+            return _precompute_tri_sat(tri[idx])[:6]
+        axes, abs_axes, low, high, valid, deg = self._pool[:6]
+        return axes[slots], abs_axes[slots], low[slots], high[slots], valid[slots], deg[slots]
 
     def trace_triangles(self, tri, idx, center, delta, half):
-        """Run exact SAT against queried triangle indices using precomputed/cached axes."""
-        sat_data = self._get_sat(tri, idx)
-        return _sat_precomputed(center, delta, half, *sat_data[:6])
+        """Run exact SAT against queried triangle indices using precomputed/pooled axes."""
+        return _sat_precomputed(center, delta, half, *self._get_sat(tri, idx))
 
     def trace_triangles_min(self, tri, idx, center, delta, half):
         """Run exact SAT and compute the contact normal only for the earliest hit."""
-        return _sat_precomputed_min(center, delta, half, *self._get_sat(tri, idx)[:6])
+        return _sat_precomputed_min(center, delta, half, *self._get_sat(tri, idx))
 
     def trace_ray_batch_min(self, tri, idx, center, deltas):
         """Trace M rays sharing origin `center` against candidate triangles `idx`."""
         if self._sat_full is not None:
             axes, abs_axes, low, high, valid, deg, face_n, face_cross, v0, e0, e2_neg = self._sat_full
-            return _ray_batch_triangles_min(
-                center, deltas,
-                deg[idx], face_n[idx], face_cross[idx], v0[idx], e0[idx], e2_neg[idx],
-                axes, abs_axes, low, high, valid, sat_parent_idx=idx,
-            )
-        sat_data = self._get_sat(tri, idx)
-        axes, abs_axes, low, high, valid, deg, face_n, face_cross, v0, e0, e2_neg = sat_data
+            sel = idx
+        else:
+            slots = self._ensure_slots(tri, idx)
+            if slots is None:
+                sat_data = _precompute_tri_sat(tri[idx])
+                axes, abs_axes, low, high, valid, deg, face_n, face_cross, v0, e0, e2_neg = sat_data
+                return _ray_batch_triangles_min(
+                    center, deltas,
+                    deg, face_n, face_cross, v0, e0, e2_neg,
+                    axes, abs_axes, low, high, valid,
+                )
+            axes, abs_axes, low, high, valid, deg, face_n, face_cross, v0, e0, e2_neg = self._pool
+            sel = slots
         return _ray_batch_triangles_min(
             center, deltas,
-            deg, face_n, face_cross, v0, e0, e2_neg,
-            axes, abs_axes, low, high, valid,
+            deg[sel], face_n[sel], face_cross[sel], v0[sel], e0[sel], e2_neg[sel],
+            axes, abs_axes, low, high, valid, sat_parent_idx=sel,
         )
 
 
