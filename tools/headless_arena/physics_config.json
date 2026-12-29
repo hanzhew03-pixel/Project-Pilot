@@ -7,6 +7,7 @@
   "wall_speed": 380,
   "wall_decay": 3.5714285714285716,
   "wall_limit": 1.75,
+  "kick_double_drive": true,
   "wall_reach": 9,
   "wall_normal_z": 0.15,
   "sv_friction": 4,

@@ -60,6 +60,9 @@ def load(path=CONFIG):
                 max(profile['outward_degrees'],profile['max_inward'])>=90 or
                 not math.isfinite(profile['response_rate']*cfg['wall_limit'])):
             raise ValueError('invalid wall camera')
+    if 'kick_double_drive' in cfg and (type(cfg['kick_double_drive']) is not bool or
+            not valid(cfg.get('air_response',{}).get('jump_drive'))):
+        raise ValueError('invalid kick double drive')
     if 'wall_detach' in cfg:
         d=cfg['wall_detach']
         if (not isinstance(d,dict) or not all(valid(d.get(k)) for k in
@@ -601,6 +604,12 @@ class Arena:
                     self.air_age=None
                     pressed=False
             second=pressed and self.double_available and 'double_up' in c
+            if (second and self.after_kick and self.air_age is None and c.get('kick_double_drive')
+                    and view_pitch==0 and direction[0]>0 and not direction[1] and not crouch and not stim_motion):
+                speed=np.linalg.norm(self.vel[:2])
+                response=c['air_response']
+                if speed>0 and self.vel[:2]@wish>=speed*response['minimum_cos']:
+                    self.vel[:2]+=response['jump_drive']*(wish-self.vel[:2]/speed)
             if self.air_age is not None:
                 if view_yaw is not None and s5 and not second:
                     impulse=dynamics6.slide_lurch(c,self.vel[:2],wish,self.air_age) if (
