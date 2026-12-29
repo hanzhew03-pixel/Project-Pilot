@@ -172,7 +172,7 @@ class PilotArenaEnv:
 
         if self.sensor is None:
             return core
-        return np.concatenate((core, self.sensor.read(a, self.yaw_deg)))
+        return np.concatenate((core, self.sensor.read(a, self.yaw_deg, can_stand=self._can_stand)))
 
     def reset(self, *, seed=None, route=None):
         """Reset episode state and return (obs, info)."""
