@@ -1,12 +1,129 @@
 """Read-only HU triangle scene. Parametric sweeps use t in [0,1]."""
+from collections import OrderedDict
+import json
+import math
 from pathlib import Path
 from soffit import Soffit
-import json
 import numpy as np
 
 ROOT = Path.cwd() / 'extracted'
 I = np.eye(3)
 EPS = 1e-8
+_EMPTY_I = np.empty(0, 'i')
+_CROSS_E_X = np.array([1.0, 0.0, 0.0])
+
+
+def _precompute_tri_sat(tri):
+    """Precompute unit SAT axes, scaled triangle bounds, valid & degenerate masks."""
+    n = len(tri)
+    tri64 = np.asarray(tri, dtype=np.float64)
+    v0 = tri64[:, 0]
+    v1 = tri64[:, 1]
+    v2 = tri64[:, 2]
+    e0 = v1 - v0
+    e1 = v2 - v1
+    e2 = v0 - v2
+
+    # Explicit cross product e0 x e1 (avoids np.cross / np.moveaxis overhead).
+    fx = e0[:, 1] * e1[:, 2] - e0[:, 2] * e1[:, 1]
+    fy = e0[:, 2] * e1[:, 0] - e0[:, 0] * e1[:, 2]
+    fz = e0[:, 0] * e1[:, 1] - e0[:, 1] * e1[:, 0]
+    face_norm = np.sqrt(fx * fx + fy * fy + fz * fz)
+    deg = face_norm < 1e-9
+
+    axes = np.zeros((n, 13, 3), dtype=np.float64)
+    axes[:, 0, 0] = 1.0
+    axes[:, 1, 1] = 1.0
+    axes[:, 2, 2] = 1.0
+    axes[:, 3, 0] = fx
+    axes[:, 3, 1] = fy
+    axes[:, 3, 2] = fz
+    # e x (1,0,0) = (0, ez, -ey); e x (0,1,0) = (-ez, 0, ex); e x (0,0,1) = (ey, -ex, 0)
+    for k, e in enumerate((e0, e1, e2)):
+        base = 4 + 3 * k
+        axes[:, base, 1] = e[:, 2]
+        axes[:, base, 2] = -e[:, 1]
+        axes[:, base + 1, 0] = -e[:, 2]
+        axes[:, base + 1, 2] = e[:, 0]
+        axes[:, base + 2, 0] = e[:, 1]
+        axes[:, base + 2, 1] = -e[:, 0]
+
+    norm = np.sqrt(np.einsum('ijk,ijk->ij', axes, axes))
+    valid = norm > 1e-10
+    scale = np.where(valid, norm, 1.0)
+    axes /= scale[:, :, None]
+    # Project all 3 vertices onto already-normalized axes.
+    p0 = np.einsum('ij,ikj->ik', v0, axes)
+    p1 = np.einsum('ij,ikj->ik', v1, axes)
+    p2 = np.einsum('ij,ikj->ik', v2, axes)
+    low = np.minimum(np.minimum(p0, p1), p2)
+    high = np.maximum(np.maximum(p0, p1), p2)
+    abs_axes = np.abs(axes)
+    return axes, abs_axes, low, high, valid, deg
+
+
+def _sat_precomputed(center, delta, half, axes, abs_axes, low, high, valid, deg):
+    """Continuous SAT against precomputed normalized triangle axes."""
+    if half[0] == 0.0 and half[1] == 0.0 and half[2] == 0.0:
+        proj = axes @ center
+        l = low - proj
+        h = high - proj
+    else:
+        radius = abs_axes @ half
+        proj = axes @ center
+        l = low - radius - proj
+        h = high + radius - proj
+    speed = axes @ delta
+    moving = (np.abs(speed) > 1e-12) & valid
+    denom = np.where(moving, speed, 1.0)
+    a = l / denom
+    b = h / denom
+    enter = np.where(moving, np.minimum(a, b), -np.inf)
+    exit_ = np.where(moving, np.maximum(a, b), np.inf)
+    start = enter.max(1)
+    end = exit_.min(1)
+    ok = (~valid | moving | ((l <= EPS) & (h >= -EPS))).all(1)
+    ok &= (start <= end + EPS) & (start <= 1.0 + EPS) & (end >= -EPS) & (~deg)
+    t = np.where(ok, np.minimum(np.maximum(start, 0.0), 1.0), np.inf)
+    row = np.arange(len(start))
+    col = enter.argmax(1)
+    normal = axes[row, col] * (-np.sign(speed[row, col]))[:, None]
+    return t, normal
+
+
+def _sat_precomputed_min(center, delta, half, axes, abs_axes, low, high, valid, deg):
+    """Return (best_t, best_normal, best_j) without computing normals for losing triangles."""
+    if half[0] == 0.0 and half[1] == 0.0 and half[2] == 0.0:
+        proj = axes @ center
+        l = low - proj
+        h = high - proj
+    else:
+        radius = abs_axes @ half
+        proj = axes @ center
+        l = low - radius - proj
+        h = high + radius - proj
+    speed = axes @ delta
+    moving = (np.abs(speed) > 1e-12) & valid
+    denom = np.where(moving, speed, 1.0)
+    a = l / denom
+    b = h / denom
+    enter = np.where(moving, np.minimum(a, b), -np.inf)
+    exit_ = np.where(moving, np.maximum(a, b), np.inf)
+    start = enter.max(1)
+    end = exit_.min(1)
+    ok = (~valid | moving | ((l <= EPS) & (h >= -EPS))).all(1)
+    ok &= (start <= end + EPS) & (start <= 1.0 + EPS) & (end >= -EPS) & (~deg)
+    if not ok.any():
+        return math.inf, None, -1
+    t = np.where(ok, np.minimum(np.maximum(start, 0.0), 1.0), np.inf)
+    j = int(t.argmin())
+    tj = float(t[j])
+    if not math.isfinite(tj):
+        return math.inf, None, -1
+    col = int(enter[j].argmax())
+    s_val = float(speed[j, col])
+    sign = -1.0 if s_val > 0.0 else (1.0 if s_val < 0.0 else 0.0)
+    return tj, axes[j, col] * sign, j
 
 
 def obb(p):
@@ -18,8 +135,17 @@ class Grid:
     """XY hash grid with exact XYZ broadphase. Each triangle visits all touched cells."""
     def __init__(self, tri, cell=128):
         self.cell = cell
+        self._inv_cell = 1.0 / float(cell)
         self.lo, self.hi = tri.min(1), tri.max(1)
+        self._lo0 = np.ascontiguousarray(self.lo[:, 0])
+        self._lo1 = np.ascontiguousarray(self.lo[:, 1])
+        self._lo2 = np.ascontiguousarray(self.lo[:, 2])
+        self._hi0 = np.ascontiguousarray(self.hi[:, 0])
+        self._hi1 = np.ascontiguousarray(self.hi[:, 1])
+        self._hi2 = np.ascontiguousarray(self.hi[:, 2])
         self.bound_min,self.bound_max = self.lo.min(0),self.hi.max(0)
+        self._bmin = (float(self.bound_min[0]), float(self.bound_min[1]), float(self.bound_min[2]))
+        self._bmax = (float(self.bound_max[0]), float(self.bound_max[1]), float(self.bound_max[2]))
         a,b = [np.floor(v[:,:2]/cell).astype('i') for v in (self.lo,self.hi)]
         size = b-a+1
         count = size.prod(1)
@@ -31,18 +157,89 @@ class Grid:
         order = key.argsort(kind='stable')
         keys,starts = np.unique(key[order],return_index=True)
         self.cells = dict(zip(map(int,keys),np.split(ids[order],starts[1:])))
+        # Precompute full triangle SAT table for small/medium scenes; use a bounded
+        # lazy LRU cache for huge (e.g. 748k-triangle) scenes to keep RAM low.
+        self._sat_full = _precompute_tri_sat(tri) if len(tri) <= 32768 else None
+        self._sat_cache = OrderedDict() if self._sat_full is None else None
+        self._sat_cache_limit = 4096
+        self._span_cache = OrderedDict()
+        self._span_cache_limit = 4096
 
     def query(self, lo, hi):
-        lo,hi = np.maximum(lo,self.bound_min),np.minimum(hi,self.bound_max)
-        if (lo>hi).any():
-            return np.empty(0,'i')
-        (x,y),(X,Y) = np.floor(np.array([lo[:2],hi[:2]])/self.cell).astype(int)
-        parts = [self.cells[k] for j in range(y,Y+1) for i in range(x,X+1)
-                 if (k:=i+65536*j) in self.cells]
-        if not parts:
-            return np.empty(0,'i')
-        idx = parts[0] if len(parts)==1 else np.unique(np.concatenate(parts))
-        return idx[((self.lo[idx]<=hi)&(self.hi[idx]>=lo)).all(1)]
+        bmin, bmax = self._bmin, self._bmax
+        lx = lo[0] if lo[0] > bmin[0] else bmin[0]
+        ly = lo[1] if lo[1] > bmin[1] else bmin[1]
+        lz = lo[2] if lo[2] > bmin[2] else bmin[2]
+        hx = hi[0] if hi[0] < bmax[0] else bmax[0]
+        hy = hi[1] if hi[1] < bmax[1] else bmax[1]
+        hz = hi[2] if hi[2] < bmax[2] else bmax[2]
+        if lx > hx or ly > hy or lz > hz:
+            return _EMPTY_I
+        inv = self._inv_cell
+        x = math.floor(lx * inv)
+        y = math.floor(ly * inv)
+        X = math.floor(hx * inv)
+        Y = math.floor(hy * inv)
+        cells = self.cells
+        if x == X and y == Y:
+            idx = cells.get(x + 65536 * y)
+            if idx is None:
+                return _EMPTY_I
+        else:
+            span_key = (x, y, X, Y)
+            idx = self._span_cache.get(span_key)
+            if idx is not None:
+                self._span_cache.move_to_end(span_key)
+                if len(idx) == 0:
+                    return _EMPTY_I
+            else:
+                parts = []
+                for j in range(y, Y + 1):
+                    row_off = 65536 * j
+                    for i in range(x, X + 1):
+                        bucket = cells.get(i + row_off)
+                        if bucket is not None:
+                            parts.append(bucket)
+                if not parts:
+                    idx = _EMPTY_I
+                elif len(parts) == 1:
+                    idx = parts[0]
+                else:
+                    idx = np.unique(np.concatenate(parts))
+                self._span_cache[span_key] = idx
+                if len(self._span_cache) > self._span_cache_limit:
+                    self._span_cache.popitem(last=False)
+                if len(idx) == 0:
+                    return _EMPTY_I
+        mask = (
+            (self._lo0[idx] <= hx) & (self._hi0[idx] >= lx)
+            & (self._lo1[idx] <= hy) & (self._hi1[idx] >= ly)
+            & (self._lo2[idx] <= hz) & (self._hi2[idx] >= lz)
+        )
+        return idx[mask]
+
+    def _get_sat(self, tri, idx):
+        if self._sat_full is not None:
+            axes, abs_axes, low, high, valid, deg = self._sat_full
+            return axes[idx], abs_axes[idx], low[idx], high[idx], valid[idx], deg[idx]
+        key = idx.tobytes()
+        cached = self._sat_cache.get(key)
+        if cached is not None:
+            self._sat_cache.move_to_end(key)
+            return cached
+        cached = _precompute_tri_sat(tri[idx])
+        self._sat_cache[key] = cached
+        if len(self._sat_cache) > self._sat_cache_limit:
+            self._sat_cache.popitem(last=False)
+        return cached
+
+    def trace_triangles(self, tri, idx, center, delta, half):
+        """Run exact SAT against queried triangle indices using precomputed/cached axes."""
+        return _sat_precomputed(center, delta, half, *self._get_sat(tri, idx))
+
+    def trace_triangles_min(self, tri, idx, center, delta, half):
+        """Run exact SAT and compute the contact normal only for the earliest hit."""
+        return _sat_precomputed_min(center, delta, half, *self._get_sat(tri, idx))
 
 
 def sat(center, delta, half, axes, low, high,rounded=False):
@@ -74,14 +271,8 @@ def sat(center, delta, half, axes, low, high,rounded=False):
 
 
 def triangles(tri, center, delta, half):
-    edges = np.roll(tri,-1,axis=1)-tri
-    face = np.cross(edges[:,0],edges[:,1])
-    cross = np.cross(edges[:,:,None,:],I).reshape(len(tri),9,3)
-    axes = np.concatenate((np.broadcast_to(I,tri.shape),face[:,None,:],cross),axis=1)
-    proj = tri@axes.transpose(0,2,1)
-    t,n = sat(center,delta,half,axes,proj.min(1),proj.max(1))
-    t[np.linalg.norm(face,axis=1)<1e-9] = np.inf
-    return t,n
+    axes, abs_axes, low, high, valid, deg = _precompute_tri_sat(tri)
+    return _sat_precomputed(center, delta, half, axes, abs_axes, low, high, valid, deg)
 
 
 def cylinder_sweep(tri,c,d,h):
@@ -100,10 +291,23 @@ def cylinder_sweep(tri,c,d,h):
 
 
 def boxes(c,h,r, center,delta,half):
-    extra = np.cross(r[:,:,None,:],I).reshape(len(r),9,3)
-    axes = np.concatenate((np.broadcast_to(I,r.shape),r,extra),axis=1)
-    mid = (axes@c[:,:,None])[:,:,0]
-    rad = (abs(axes@r.transpose(0,2,1))@h[:,:,None])[:,:,0]
+    n = len(r)
+    axes = np.zeros((n, 15, 3), dtype=np.float64)
+    axes[:, 0, 0] = 1.0
+    axes[:, 1, 1] = 1.0
+    axes[:, 2, 2] = 1.0
+    axes[:, 3:6, :] = r
+    for k in range(3):
+        rk = r[:, k, :]
+        base = 6 + 3 * k
+        axes[:, base, 1] = rk[:, 2]
+        axes[:, base, 2] = -rk[:, 1]
+        axes[:, base + 1, 0] = -rk[:, 2]
+        axes[:, base + 1, 2] = rk[:, 0]
+        axes[:, base + 2, 0] = rk[:, 1]
+        axes[:, base + 2, 1] = -rk[:, 0]
+    mid = np.einsum('nij,nj->ni', axes, c)
+    rad = np.einsum('nij,nj->ni', np.abs(np.einsum('nik,njk->nij', axes, r)), h)
     return sat(center,delta,half,axes,mid-rad,mid+rad)
 
 
@@ -265,21 +469,38 @@ class Geometry:
 
     def trace(self, origin, delta, half=(0,0,0), mode='off', layer_only=False):
         """Return (fraction, contact normal, layer, original id) or None."""
-        c,d,h = [np.asarray(x,float) for x in (origin,delta,half)]
-        if any(x.shape!=(3,) or not np.isfinite(x).all() for x in (c,d,h)) or (h<0).any():
+        c = np.asarray(origin, dtype=np.float64)
+        d = np.asarray(delta, dtype=np.float64)
+        h = np.asarray(half, dtype=np.float64)
+        if c.shape != (3,) or d.shape != (3,) or h.shape != (3,):
+            raise ValueError('invalid sweep')
+        c0, c1, c2 = float(c[0]), float(c[1]), float(c[2])
+        d0, d1, d2 = float(d[0]), float(d[1]), float(d[2])
+        h0, h1, h2 = float(h[0]), float(h[1]), float(h[2])
+        if not (math.isfinite(c0) and math.isfinite(c1) and math.isfinite(c2)
+                and math.isfinite(d0) and math.isfinite(d1) and math.isfinite(d2)
+                and math.isfinite(h0) and math.isfinite(h1) and math.isfinite(h2)) or h0 < 0.0 or h1 < 0.0 or h2 < 0.0:
             raise ValueError('invalid sweep')
         # Match capsule bottom support in the two surveyed strips only.
-        if mode=='calibrated' and not layer_only and 0<h[0]==h[1]<=h[2]:
+        if mode=='calibrated' and not layer_only and 0<h0==h1<=h2:
             for q in getattr(self,'ramp_sections',()):
-                if not (q['x'][0]<=c[0]<=q['x'][1] and q['y'][0]<=c[1]<=q['y'][1]):continue
+                if not (q['x'][0]<=c0<=q['x'][1] and q['y'][0]<=c1<=q['y'][1]):continue
                 grade=q['grade']
-                level=q['at'][1]+grade*(c[1]-q['at'][0])
-                if abs(c[2]-h[2]-level)>12:continue
-                lift=h[0]*(1+abs(grade)-np.hypot(1,grade))
-                z=np.array([0.,0.,lift/2])
-                c,h=c+z,h-z
+                level=q['at'][1]+grade*(c1-q['at'][0])
+                if abs(c2-h2-level)>12:continue
+                lift=h0*(1+abs(grade)-math.hypot(1.0,grade))
+                c2 += lift/2
+                h2 -= lift/2
+                c = np.array([c0, c1, c2], dtype=np.float64)
+                h = np.array([h0, h1, h2], dtype=np.float64)
                 break
-        lo,hi = np.minimum(c,c+d)-h-EPS,np.maximum(c,c+d)+h+EPS
+        e0, e1, e2 = c0 + d0, c1 + d1, c2 + d2
+        lo = ((c0 if c0 < e0 else e0) - h0 - EPS,
+              (c1 if c1 < e1 else e1) - h1 - EPS,
+              (c2 if c2 < e2 else e2) - h2 - EPS)
+        hi = ((c0 if c0 > e0 else e0) + h0 + EPS,
+              (c1 if c1 > e1 else e1) + h1 + EPS,
+              (c2 if c2 > e2 else e2) + h2 + EPS)
         hit = None
         profile=getattr(self,'soffit',None) if mode=='calibrated' and not layer_only else None
         local=profile.contact(c,d,h) if profile else None
@@ -287,52 +508,66 @@ class Geometry:
             hit=(float(local[0]),local[1],'soffit',profile.patch)
         if not layer_only:
             regions=()
-            if mode=='calibrated' and 0<h[0]==h[1]<=h[2]:
-                regions=[q for q in getattr(self,'cylinder_sections',())
-                         if (hi>=q['bounds'][0]).all() and (lo<=q['bounds'][1]).all()]
+            if mode=='calibrated' and 0<h0==h1<=h2:
+                cs = getattr(self,'cylinder_sections',())
+                if cs:
+                    lo_a, hi_a = np.array(lo), np.array(hi)
+                    regions=[q for q in cs if (hi_a>=q['bounds'][0]).all() and (lo_a<=q['bounds'][1]).all()]
             padding=max((q['padding'] for q in regions),default=0.)
             pad=getattr(self,'vertical_probes',None) if mode=='calibrated' else None
-            if not (pad and d[2]<0 and not d[:2].any() and 0<h[0]==h[1]==h[2]<=pad['max_half']
-                    and c[2]-h[2]>pad['z']+pad['padding'] and lo[2]<=pad['z']+pad['padding']):
+            if not (pad and d2<0 and d0==0.0 and d1==0.0 and 0<h0==h1==h2<=pad['max_half']
+                    and c2-h2>pad['z']+pad['padding'] and lo[2]<=pad['z']+pad['padding']):
                 pad=None
-            lower=lo-[0,0,pad['padding']] if pad else lo
-            idx = self.grid.query(lower-padding,hi+padding) if padding else self.grid.query(lower,hi)
+            lower = (lo[0], lo[1], lo[2] - pad['padding']) if pad else lo
+            if padding:
+                q_lo = (lower[0]-padding, lower[1]-padding, lower[2]-padding)
+                q_hi = (hi[0]+padding, hi[1]+padding, hi[2]+padding)
+            else:
+                q_lo, q_hi = lower, hi
+            idx = self.grid.query(q_lo, q_hi)
             if local:
                 idx=idx[~np.isin(self.source_ids[idx],profile.exclude)]
             if len(idx):
-                t,n = triangles(self.tri[idx].astype(float),c,d,h)
-                if pad:
-                    small=np.flatnonzero(np.isin(self.source_ids[idx],pad['triangles']))
-                    if len(small):
-                        # TraceHull expands the floor contact. An exact endpoint still reports fraction 1.
-                        t[small],n[small]=triangles(self.tri[idx[small]].astype(float),c,d,h+[0,0,pad['padding']])
-                        t[small[t[small]>=1.-1e-12]]=np.inf
-                if regions:
-                    for region in regions:
-                        left,right=region['bounds']
-                        if np.any(hi<left) or np.any(lo>right):continue
-                        shape=h+region['padding']
-                        broad,_=triangles(self.tri[idx].astype(float),c,d,shape)
-                        contacts=np.flatnonzero(np.isfinite(broad))
-                        if not len(contacts):continue
-                        at=c+broad[contacts,None]*d
-                        sub=contacts[((at>=left)&(at<=right)).all(1)]
-                        if len(sub):t[sub],n[sub]=cylinder_sweep(self.tri[idx[sub]].astype(float),c,d,shape)
-                j = t.argmin()
-                if np.isfinite(t[j]) and (not hit or t[j]<hit[0]-EPS):
-                    hit = float(t[j]),n[j],'tri',int(self.source_ids[idx[j]])
+                if not pad and not regions:
+                    tj, nj, j = self.grid.trace_triangles_min(self.tri, idx, c, d, h)
+                    if j >= 0 and (not hit or tj < hit[0] - EPS):
+                        hit = tj, nj, 'tri', int(self.source_ids[idx[j]])
+                else:
+                    t,n = self.grid.trace_triangles(self.tri, idx, c, d, h)
+                    if pad:
+                        small=np.flatnonzero(np.isin(self.source_ids[idx],pad['triangles']))
+                        if len(small):
+                            # TraceHull expands the floor contact. An exact endpoint still reports fraction 1.
+                            t[small],n[small]=self.grid.trace_triangles(self.tri, idx[small], c, d, h+np.array([0.,0.,pad['padding']]))
+                            t[small[t[small]>=1.-1e-12]]=np.inf
+                    if regions:
+                        lo_a, hi_a = np.array(lo), np.array(hi)
+                        for region in regions:
+                            left,right=region['bounds']
+                            if np.any(hi_a<left) or np.any(lo_a>right):continue
+                            shape=h+region['padding']
+                            broad,_=self.grid.trace_triangles(self.tri, idx, c, d, shape)
+                            contacts=np.flatnonzero(np.isfinite(broad))
+                            if not len(contacts):continue
+                            at=c+broad[contacts,None]*d
+                            sub=contacts[((at>=left)&(at<=right)).all(1)]
+                            if len(sub):t[sub],n[sub]=cylinder_sweep(self.tri[idx[sub]].astype(float),c,d,shape)
+                    j = int(t.argmin())
+                    if math.isfinite(float(t[j])) and (not hit or t[j]<hit[0]-EPS):
+                        hit = float(t[j]),n[j],'tri',int(self.source_ids[idx[j]])
         if self.layers[mode] is not None:
             ids,p,e,r,l,b = self.layers[mode]
-            use = ((l<=hi)&(b>=lo)).all(1)
+            lo_a, hi_a = np.array(lo), np.array(hi)
+            use = ((l<=hi_a)&(b>=lo_a)).all(1)
             if local:use &= ids!=profile.patch
             if use.any():
                 t,n = boxes(p[use],e[use],r[use],c,d,h)
-                if mode=='calibrated' and getattr(self,'bevel',()) and h[0]==h[1]:
+                if mode=='calibrated' and getattr(self,'bevel',()) and h0==h1:
                     mask=np.isin(ids[use],self.bevel)
                     if mask.any():
                         t[mask],n[mask]=bevel_sweep(p[use][mask],e[use][mask],c,d,h)
-                j = t.argmin()
-                if np.isfinite(t[j]) and (not hit or t[j]<hit[0]-EPS):
+                j = int(t.argmin())
+                if math.isfinite(float(t[j])) and (not hit or t[j]<hit[0]-EPS):
                     hit = float(t[j]),n[j],'clip',int(ids[use][j])
         return hit
 

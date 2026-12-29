@@ -1,0 +1,148 @@
+"""Exact equivalence tests for optimized geometry.py SAT, Grid, and OBB sweeps."""
+import unittest
+import numpy as np
+
+from geometry import EPS, Geometry, Grid, I, boxes, sat, triangles
+
+
+def _ref_triangles(tri, center, delta, half):
+    """Verbatim b881c1d reference implementation of triangles()."""
+    edges = np.roll(tri, -1, axis=1) - tri
+    face = np.cross(edges[:, 0], edges[:, 1])
+    cross = np.cross(edges[:, :, None, :], I).reshape(len(tri), 9, 3)
+    axes = np.concatenate((np.broadcast_to(I, tri.shape), face[:, None, :], cross), axis=1)
+    proj = tri @ axes.transpose(0, 2, 1)
+    t, n = sat(center, delta, half, axes, proj.min(1), proj.max(1))
+    t[np.linalg.norm(face, axis=1) < 1e-9] = np.inf
+    return t, n
+
+
+def _ref_boxes(c, h, r, center, delta, half):
+    """Verbatim b881c1d reference implementation of boxes()."""
+    extra = np.cross(r[:, :, None, :], I).reshape(len(r), 9, 3)
+    axes = np.concatenate((np.broadcast_to(I, r.shape), r, extra), axis=1)
+    mid = (axes @ c[:, :, None])[:, :, 0]
+    rad = (abs(axes @ r.transpose(0, 2, 1)) @ h[:, :, None])[:, :, 0]
+    return sat(center, delta, half, axes, mid - rad, mid + rad)
+
+
+def _make_random_tris(rng, count, spread=400.0):
+    base = rng.uniform(-spread, spread, size=(count, 1, 3))
+    offs = rng.uniform(-45.0, 45.0, size=(count, 3, 3))
+    tris = base + offs
+    # Inject a few degenerate triangles (collinear / zero-area).
+    if count >= 4:
+        tris[0, 1] = tris[0, 0]
+        tris[1, 2] = 0.5 * (tris[1, 0] + tris[1, 1])
+    return tris
+
+
+def _make_geo(tri):
+    g = Geometry.__new__(Geometry)
+    g.tri = np.asarray(tri, dtype=np.float64)
+    g.grid = Grid(g.tri)
+    g.source_ids = np.arange(len(g.tri), dtype=np.int32)
+    g.layers = {"off": None}
+    return g
+
+
+class GeometrySpeedupEquivalenceTests(unittest.TestCase):
+    def test_triangles_and_grid_match_reference_hull_and_ray_sweeps(self):
+        rng = np.random.default_rng(1234)
+        tris = _make_random_tris(rng, 250, spread=200.0)
+        geo = _make_geo(tris)
+        self.assertIsNotNone(geo.grid._sat_full)
+
+        for trial in range(400):
+            c = rng.uniform(-220.0, 220.0, size=3)
+            d = rng.uniform(-160.0, 160.0, size=3)
+            h = np.zeros(3) if trial % 2 == 0 else rng.uniform(4.0, 36.0, size=3)
+
+            t_ref, n_ref = _ref_triangles(tris, c, d, h)
+            t_opt, n_opt = triangles(tris, c, d, h)
+            ref_fin = np.isfinite(t_ref)
+            opt_fin = np.isfinite(t_opt)
+            np.testing.assert_array_equal(opt_fin, ref_fin)
+            if ref_fin.any():
+                np.testing.assert_allclose(t_opt[ref_fin], t_ref[ref_fin], atol=1e-11)
+                np.testing.assert_allclose(n_opt[ref_fin], n_ref[ref_fin], atol=1e-11)
+
+            # Also verify full Geometry.trace() against brute-force reference over all tris.
+            hit = geo.trace(c, d, h)
+            j_ref = int(t_ref.argmin())
+            if np.isfinite(t_ref[j_ref]):
+                self.assertIsNotNone(hit)
+                self.assertAlmostEqual(hit[0], float(t_ref[j_ref]), places=10)
+                # When multiple triangles tie at the exact same t (e.g. initial overlap t=0),
+                # any tied normal is valid; otherwise normals must match.
+                tied = np.sum(np.abs(t_ref - t_ref[j_ref]) < 1e-10) > 1
+                if not tied:
+                    np.testing.assert_allclose(hit[1], n_ref[j_ref], atol=1e-10)
+                    self.assertEqual(hit[3], j_ref)
+            else:
+                self.assertIsNone(hit)
+
+    def test_rotated_boxes_match_reference(self):
+        rng = np.random.default_rng(5678)
+        n = 40
+        centers = rng.uniform(-100.0, 100.0, size=(n, 3))
+        halves = rng.uniform(5.0, 30.0, size=(n, 3))
+        # Generate random orthonormal rotation matrices via QR.
+        rots = np.empty((n, 3, 3), dtype=np.float64)
+        for i in range(n):
+            q, _ = np.linalg.qr(rng.normal(size=(3, 3)))
+            if np.linalg.det(q) < 0:
+                q[:, 0] = -q[:, 0]
+            rots[i] = q
+
+        for _ in range(150):
+            c = rng.uniform(-120.0, 120.0, size=3)
+            d = rng.uniform(-140.0, 140.0, size=3)
+            h = rng.uniform(0.0, 24.0, size=3)
+            t_ref, n_ref = _ref_boxes(centers, halves, rots, c, d, h)
+            t_opt, n_opt = boxes(centers, halves, rots, c, d, h)
+            fin = np.isfinite(t_ref)
+            np.testing.assert_array_equal(np.isfinite(t_opt), fin)
+            if fin.any():
+                np.testing.assert_allclose(t_opt[fin], t_ref[fin], atol=1e-11)
+                np.testing.assert_allclose(n_opt[fin], n_ref[fin], atol=1e-11)
+
+    def test_large_mesh_lazy_lru_cache_matches_reference(self):
+        # Exceed 32,768 threshold to exercise the bounded lazy SAT cache used for 748k maps.
+        rng = np.random.default_rng(99)
+        tris = _make_random_tris(rng, 33000, spread=2000.0)
+        geo = _make_geo(tris)
+        self.assertIsNone(geo.grid._sat_full)
+        self.assertIsNotNone(geo.grid._sat_cache)
+
+        for _ in range(80):
+            c = rng.uniform(-1800.0, 1800.0, size=3)
+            d = rng.uniform(-120.0, 120.0, size=3)
+            h = np.array([16.0, 16.0, 36.0])
+            hit1 = geo.trace(c, d, h)
+            # Second identical query hits the LRU cache and must return exact same result.
+            hit2 = geo.trace(c, d, h)
+            if hit1 is None:
+                self.assertIsNone(hit2)
+            else:
+                self.assertAlmostEqual(hit1[0], hit2[0], places=12)
+                np.testing.assert_allclose(hit1[1], hit2[1], atol=1e-12)
+                self.assertEqual(hit1[3], hit2[3])
+            # Cross-check against reference on queried subset.
+            lo = np.minimum(c, c + d) - h - EPS
+            hi = np.maximum(c, c + d) + h + EPS
+            idx = geo.grid.query(lo, hi)
+            if len(idx):
+                t_ref, _ = _ref_triangles(tris[idx], c, d, h)
+                j_ref = int(t_ref.argmin())
+                if np.isfinite(t_ref[j_ref]):
+                    self.assertIsNotNone(hit1)
+                    self.assertAlmostEqual(hit1[0], float(t_ref[j_ref]), places=10)
+                else:
+                    self.assertIsNone(hit1)
+        self.assertGreater(len(geo.grid._sat_cache), 0)
+        self.assertLessEqual(len(geo.grid._sat_cache), geo.grid._sat_cache_limit)
+
+
+if __name__ == "__main__":
+    unittest.main()
