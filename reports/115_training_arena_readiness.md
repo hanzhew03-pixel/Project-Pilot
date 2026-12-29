@@ -22,19 +22,19 @@
 | **#6** | `antigravity/training-policy-eval` → `antigravity/training-arena-env` | `2b06fe9` | `16/16` | 26,006 参数纯 NumPy 因子化 Actor-Critic（D-023 CPU P95 `0.222 ms`）、边界精确 GAE 缓冲区、配对评估记分卡 |
 | **#7** | `antigravity/training-ppo-curriculum-guard` → `antigravity/training-policy-eval` | `faba0f9` | `39/39` | 纯 NumPy 精确反传 PPO 内核（`float64` 中心差分 `< 1e-6`）、D-026 五阶段课程、D-054/D-016 双锁门控与熔断器 |
 | **#8** | `antigravity/training-bc-runner-speedup` → `antigravity/training-ppo-curriculum-guard` | `dec7b90` | `44/44` | D-037/D-038 纯 NumPy 行为克隆热启动、传感器 14→10 射线零回归去重、双锁受控运行器（默认 `--dry-run-check` 阻断返回码 `2`） |
-| **#11** | `antigravity/training-transfer-tactical-metrics` → `antigravity/training-bc-runner-speedup` | `d89a5de` | `41/41`（全 `test_training_*`） | D-024/D-026/D-029 速度保持指标、D-031 三张盲测路线与遗忘检测、D-043 兴奋剂全链路（修复 49 维传感器切片错位 + `stim_combo_lane` 配对路线 + `runner`/`eval_harness`/`demo_collector` 贯通 `allow_tactical`）、修复 Stage 3 `double_wall` 双墙连跑与高空二段跳误触（**6/6 内置课程 + 3/3 盲测路线共 9/9 全部 100% 完赛**）、`sensors.py` 自动接入 `trace_rays_batch`、D-037/D-038 `demo_collector.py` 与 BC→PPO 无损 `.npz` 交接、**`policy.act_batch()` 6.50× 批量采样提速**、`runner.py` 课程晋级实时重建环境 + `config_path` 全链路一致性修复 |
+| **#11** | `antigravity/training-transfer-tactical-metrics` → `antigravity/training-bc-runner-speedup` | `5d47b13` | `43/43`（全 `test_training_*`） | D-024/D-026/D-029 速度保持指标与 `eval_harness` 可选全套保速/滑跳诊断、D-031 三张盲测路线与遗忘检测、D-043 兴奋剂全链路（修复 49 维传感器切片错位 + `stim_combo_lane` 配对路线 + 全链路贯通 `allow_tactical`）、修复 Stage 3 `double_wall` 双墙连跑与高空二段跳误触（**9/9 全部 100% 完赛**）、`sensors.py` 自动接入 `trace_rays_batch`、D-037/D-038 `demo_collector.py` 与 BC→PPO 无损 `.npz` 交接、**`policy.act_batch()` 6.50× 批量采样提速**、`ppo_core` 1-ULP 安全价值截断梯度（`float64` 中心差分 `< 1e-6`）与线性学习率退火、`runner.py` 课程晋级实时重建环境 + **D-016 `*_best.npz` 最优检查点熔断保全** + `config_path` 全链路一致性 |
 | **#10** | `antigravity/report-115-readiness` → `codex/075-offline-probe-triage` | 本报告 | — | 全栈零冲突合并校验、跨轨端到端基准与交接总览 |
 
 ---
 
 ## 2. 全栈合并集成验证结果（【已验证】）
 
-在本地临时合入全部 4 条独立分支线（`#14 530b7b6 + #5 5e3baad + #11 d89a5de + #13 e170d92`）后的端到端验证结果（测试平台：Windows 10 22H2, AMD Ryzen 5 5600, Python 3.11.9, NumPy 2.4.6，零额外依赖）：
+在本地临时合入全部 4 条独立分支线（`#14 530b7b6 + #5 5e3baad + #11 5d47b13 + #13 e170d92`）后的端到端验证结果（测试平台：Windows 10 22H2, AMD Ryzen 5 5600, Python 3.11.9, NumPy 2.4.6，零额外依赖）：
 
 1. **零合并冲突**：4 条线自动 `ort` 合并退出码 `0`，无任何文件冲突。
-2. **全仓库测试通过（1,194 / 1,194）**：
-   - `tools/headless_arena/test_*.py`：**110/110 通过**。
-   - `tests/test_training_*.py`：**41/41 通过**（耗时 `19.995 s`，全部 6 套内置课程含 `double_wall` 双墙连跑 + 3 套盲测路线共 **9/9 100% 完赛**）。
+2. **全仓库测试通过（1,196 / 1,196）**：
+   - `tools/headless_arena/test_*.py`：**110/110 通过**（耗时 `1.997 s`）。
+   - `tests/test_training_*.py`：**43/43 通过**（含 `value_clip_eps` `float64` 中心差分 `< 1e-6`、D-016 最优检查点保全、6 套内置课程含 `double_wall` + 3 套盲测路线共 **9/9 100% 完赛**）。
    - `tests/test_motion_gate.py`：**14/14 通过**；`tests/test_northstar_lock.py`：**2/2 通过**；`tests/test_client_probe_triage.py` 与全部存量测试均通过。
 3. **跨轨端到端闭环验证（纯合成内存彩排，未启动正式训练）**：
    - `protocol_pack11.run_synthetic_gate_rehearsal()`（PR #13）直接对接 `training.gate_guard.assert_training_authorized()`（PR #11）：`44/46` 严格触发 `TrainingGateError` 阻断；`45/46` + 显式双签通过。
