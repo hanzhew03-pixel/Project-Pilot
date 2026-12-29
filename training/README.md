@@ -19,12 +19,15 @@
 | `training/gate_guard.py` | `assert_training_authorized` / `StopMonitor`：双锁校验 `motion-90-v1`（46 场独立留出）与人工+Codex 签审、D-016 运行期熔断与脱敏报告 |
 | `training/curriculum.py` | `CurriculumScheduler` / `AngelCityRouteFactory`：D-026 五阶段移动课程、防遗忘回放比例与严格隔离的训练/评估种子工厂 |
 | `training/ppo_core.py` | `ppo_loss_and_grads` / `AdamOptimizer` / `PPOUpdater`：纯 NumPy 精确反传 PPO 内核（经浮点中心差分校验，零 PyTorch 依赖，默认不启动训练） |
+| `training/bc_core.py` | `bc_loss_and_grads` / `BCUpdater`：D-037/D-038 纯 NumPy 多头交叉熵行为克隆热启动内核（仅更新策略头与隐层，保持价值头不变） |
+| `training/runner.py` | `GatedExperimentRunner`：串联双锁门控、课程、Rollout、PPO、D-016 熔断、评估与脱敏报告的受控运行器（默认 `--dry-run-check` 硬阻断返回码 2） |
 | `training/benchmark.py` | 离线基线与吞吐基准 CLI |
 
 ## 快速离线验证
 
 ```powershell
-python -B -m unittest tests.test_training_arena tests.test_training_policy_eval tests.test_training_ppo_core -v
+python -B -m unittest tests.test_training_arena tests.test_training_policy_eval tests.test_training_ppo_core tests.test_training_bc_runner -v
 python -B -m training.benchmark --workers 4 --steps 200
 python -B -m training.eval_harness --seed 0
+python -B -m training.runner --dry-run-check
 ```

@@ -1,0 +1,237 @@
+"""Fail-closed gated PPO experiment runner tying together gate, curriculum, rollout, and D-016 reports.
+
+Strictly enforces training/gate_guard.py (motion-90-v1 + owner & Codex sign-off)
+BEFORE collecting a single environment step or applying any gradient update.
+Running `python -B -m training.runner --dry-run-check` verifies readiness and
+exits blocked without starting training.
+"""
+import argparse
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import time
+import numpy as np
+
+from .curriculum import CurriculumScheduler, DEFAULT_CURRICULUM
+from .env import PilotArenaEnv
+from .eval_harness import evaluate_policy
+from .gate_guard import (
+    D016StopConditions,
+    StopMonitor,
+    TrainingGateError,
+    TrainingSignoff,
+    assert_training_authorized,
+    build_sanitized_report,
+)
+from .policy import FactorizedMLPPolicy
+from .ppo_core import PPOConfig, PPOUpdater
+from .rollout import RolloutBuffer
+from .routes import make_course
+from .vec_env import SyncVecEnv
+
+
+@dataclass(frozen=True)
+class ExperimentSpec:
+    """Immutable specification for an authorized offline RL run."""
+
+    experiment_id: str
+    revision: str
+    seed: int = 0
+    num_envs: int = 2
+    rollout_horizon: int = 64
+    total_env_steps: int = 1024
+    eval_every_updates: int = 2
+    decision_ticks: int = 3
+    enable_sensors: bool = True
+    hidden_sizes: tuple = (128, 128)
+    gamma: float = 0.99
+    gae_lambda: float = 0.95
+    ppo: PPOConfig = PPOConfig()
+    stop_conditions: D016StopConditions = D016StopConditions()
+
+
+class GatedExperimentRunner:
+    """Executes an offline PPO experiment ONLY after passing D-054 + D-016 dual-lock gate."""
+
+    def __init__(self, spec, *, checkpoint_dir=None):
+        if not isinstance(spec, ExperimentSpec):
+            raise TypeError("spec must be an ExperimentSpec")
+        self.spec = spec
+        self.checkpoint_dir = None if checkpoint_dir is None else Path(checkpoint_dir)
+
+    def run(self, gate_payload, signoff):
+        """Verify authorization, then execute bounded rollout/update/eval loop with D-016 stops."""
+        gate_result = assert_training_authorized(
+            gate_payload,
+            signoff,
+            requested_revision=self.spec.revision,
+            requested_env_steps=self.spec.total_env_steps,
+            requested_wall_seconds=self.spec.stop_conditions.max_wall_seconds,
+        )
+
+        scheduler = CurriculumScheduler(DEFAULT_CURRICULUM, seed=self.spec.seed)
+        course_name = scheduler.current_stage.course_name
+        seeds = scheduler.current_stage.train_seeds
+        env_fns = [
+            (lambda cn=course_name, s=int(seeds[i % len(seeds)]): PilotArenaEnv(
+                make_course(cn, seed=s),
+                decision_ticks=self.spec.decision_ticks,
+                enable_sensors=self.spec.enable_sensors,
+            ))
+            for i in range(self.spec.num_envs)
+        ]
+        vec = SyncVecEnv(env_fns)
+        policy = FactorizedMLPPolicy(
+            vec.observation_space.shape[0],
+            vec.action_space.nvec,
+            hidden_sizes=self.spec.hidden_sizes,
+            seed=self.spec.seed,
+        )
+        if policy.parameter_count() > 100_000_000:
+            raise TrainingGateError("policy exceeds D-023 100M parameter budget")
+
+        buf = RolloutBuffer(
+            horizon=self.spec.rollout_horizon,
+            num_envs=self.spec.num_envs,
+            obs_dim=vec.observation_space.shape[0],
+            action_dim=len(vec.action_space.nvec),
+        )
+        updater = PPOUpdater(policy, self.spec.ppo, seed=self.spec.seed)
+        stop_cond = D016StopConditions(
+            max_env_steps=min(self.spec.total_env_steps, self.spec.stop_conditions.max_env_steps),
+            max_wall_seconds=min(signoff.max_wall_seconds, self.spec.stop_conditions.max_wall_seconds),
+            max_approx_kl=self.spec.stop_conditions.max_approx_kl,
+            min_entropy=self.spec.stop_conditions.min_entropy,
+            max_grad_norm=self.spec.stop_conditions.max_grad_norm,
+            max_regression_windows=self.spec.stop_conditions.max_regression_windows,
+            completion_drop_tolerance=self.spec.stop_conditions.completion_drop_tolerance,
+        )
+        monitor = StopMonitor(stop_cond)
+
+        rng = np.random.default_rng(self.spec.seed)
+        obs, _ = vec.reset(seed=self.spec.seed)
+        env_steps = 0
+        updates = 0
+        t_start = time.perf_counter()
+        last_update_stats = {}
+        last_eval = None
+        stop_reason = "completed"
+
+        try:
+            while env_steps < stop_cond.max_env_steps:
+                buf.reset()
+                steps_this_rollout = min(
+                    self.spec.rollout_horizon,
+                    max(1, (stop_cond.max_env_steps - env_steps + self.spec.num_envs - 1) // self.spec.num_envs),
+                )
+                for _ in range(steps_this_rollout):
+                    acts = np.empty((self.spec.num_envs, len(policy.action_nvec)), dtype=np.int64)
+                    lps = np.empty(self.spec.num_envs, dtype=np.float32)
+                    vals = np.empty(self.spec.num_envs, dtype=np.float32)
+                    for e in range(self.spec.num_envs):
+                        a, lp, v = policy.act(obs[e], rng=rng, deterministic=False)
+                        acts[e] = a
+                        lps[e] = lp
+                        vals[e] = v
+                    next_obs, rews, terms, truncs, _ = vec.step(acts)
+                    dones = np.logical_or(terms, truncs)
+                    buf.add(obs, acts, lps, rews, dones, vals)
+                    obs = next_obs
+                    env_steps += self.spec.num_envs
+
+                _, last_vals = policy.forward(obs)
+                buf.compute_gae(last_vals, gamma=self.spec.gamma, lam=self.spec.gae_lambda)
+                last_update_stats = updater.update(buf)
+                updates += 1
+
+                wall_s = time.perf_counter() - t_start
+                dec = monitor.check_update(env_steps=env_steps, wall_seconds=wall_s, metrics=last_update_stats)
+                if dec.should_stop:
+                    stop_reason = dec.reason
+                    break
+
+                if self.spec.eval_every_updates > 0 and updates % self.spec.eval_every_updates == 0:
+                    last_eval = evaluate_policy(
+                        lambda o: policy.act(o, deterministic=True)[0],
+                        label=f"{self.spec.experiment_id}_u{updates}",
+                        is_scripted_baseline=False,
+                        suite=scheduler.eval_suite(include_prior=False),
+                        decision_ticks=self.spec.decision_ticks,
+                        enable_sensors=self.spec.enable_sensors,
+                        parameter_count=policy.parameter_count(),
+                    )
+                    edec = monitor.check_eval(env_steps=env_steps, completion_rate=last_eval["completion_rate"])
+                    if edec.should_stop:
+                        stop_reason = edec.reason
+                        break
+                    scheduler.maybe_promote(
+                        completion_rate=last_eval["completion_rate"],
+                        mean_speed_xy=last_eval["mean_speed_xy"],
+                    )
+        finally:
+            vec.close()
+
+        checkpoint_saved = False
+        if self.checkpoint_dir is not None:
+            self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
+            policy.save_npz(self.checkpoint_dir / f"{self.spec.experiment_id}_latest.npz")
+            checkpoint_saved = True
+
+        key_metrics = {
+            "updates": updates,
+            "stop_reason": stop_reason,
+            "parameter_count": policy.parameter_count(),
+            "stage_reached": scheduler.current_stage.name,
+            "gate_joint_passes": gate_result["joint_passes"],
+            "last_update": last_update_stats,
+            "last_eval_completion_rate": None if last_eval is None else last_eval["completion_rate"],
+            "last_eval_p95_ms": None if last_eval is None else last_eval["inference_p95_ms"],
+        }
+        report = build_sanitized_report(
+            experiment_id=self.spec.experiment_id,
+            revision=self.spec.revision,
+            seed=self.spec.seed,
+            env_steps=env_steps,
+            config_diff={
+                "num_envs": self.spec.num_envs,
+                "rollout_horizon": self.spec.rollout_horizon,
+                "learning_rate": self.spec.ppo.learning_rate,
+                "clip_eps": self.spec.ppo.clip_eps,
+            },
+            key_metrics=key_metrics,
+            first_anomaly=monitor.first_anomaly,
+            repro_command=f"python -B -m training.eval_harness --seed {self.spec.seed}",
+        )
+        return {
+            "report": report,
+            "checkpoint_saved": checkpoint_saved,
+            "policy": policy,
+        }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run-check", action="store_true", help="Verify offline config & gate status without training")
+    args = parser.parse_args(argv)
+    if args.dry_run_check:
+        probe = SyncVecEnv([lambda: PilotArenaEnv("flat_sprint", decision_ticks=3, enable_sensors=True)])
+        try:
+            pol = FactorizedMLPPolicy(probe.observation_space.shape[0], probe.action_space.nvec, seed=0)
+            out = {
+                "status": "blocked_pending_motion_90_v1_and_signoff",
+                "obs_dim": int(probe.observation_space.shape[0]),
+                "action_nvec": [int(x) for x in probe.action_space.nvec],
+                "parameter_count": pol.parameter_count(),
+                "d023_budget_ok": pol.parameter_count() <= 100_000_000,
+                "curriculum_stages": [s.name for s in DEFAULT_CURRICULUM],
+            }
+        finally:
+            probe.close()
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+        return 2
+    print('{"status":"blocked","reason":"explicit_gate_payload_and_signoff_required"}')
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

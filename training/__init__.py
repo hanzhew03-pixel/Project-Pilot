@@ -31,11 +31,14 @@ from .curriculum import (
     DEFAULT_CURRICULUM,
 )
 from .ppo_core import AdamOptimizer, PPOConfig, PPOUpdater, forward_with_cache, ppo_loss_and_grads
+from .bc_core import BCConfig, BCUpdater, bc_loss_and_grads
 
 __all__ = [
     "ActionCodec",
     "AdamOptimizer",
     "AngelCityRouteFactory",
+    "BCConfig",
+    "BCUpdater",
     "Box",
     "CourseBundle",
     "CurriculumScheduler",
@@ -63,6 +66,7 @@ __all__ = [
     "TrainingSignoff",
     "Waypoint",
     "assert_training_authorized",
+    "bc_loss_and_grads",
     "build_sanitized_report",
     "forward_with_cache",
     "make_course",
