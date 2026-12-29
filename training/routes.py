@@ -113,22 +113,27 @@ def sample_ordered_routes(points, spawn, spawn_yaw, map_span, *, count=4,
            for k, v in (points.items() if isinstance(points, dict) else enumerate(points))]
     sp = np.asarray(spawn, dtype=float)
     rng = np.random.default_rng(seed)
-    pool = list(wps)
-    rng.shuffle(pool)
-    selected = pool[:count]
-
     short_max = short_frac * map_span
     long_min = long_frac * map_span
+    max_draws = 1 if len(wps) == count else 32
     valid = []
-    for perm in itertools.permutations(selected):
-        if perm[0].reached_along_segment(sp, sp, grounded=True):
-            continue
-        legs = [
-            math.hypot(b.pos[0] - a.pos[0], b.pos[1] - a.pos[1])
-            for a, b in zip(perm, perm[1:])
-        ]
-        if any(d <= short_max for d in legs) and any(d >= long_min for d in legs):
-            valid.append(perm)
+    for _ in range(max_draws):
+        pool = list(wps)
+        rng.shuffle(pool)
+        selected = pool[:count]
+        cand = []
+        for perm in itertools.permutations(selected):
+            if perm[0].reached_along_segment(sp, sp, grounded=True):
+                continue
+            legs = [
+                math.hypot(b.pos[0] - a.pos[0], b.pos[1] - a.pos[1])
+                for a, b in zip(perm, perm[1:])
+            ]
+            if any(d <= short_max for d in legs) and any(d >= long_min for d in legs):
+                cand.append(perm)
+        if len(cand) >= num_orders:
+            valid = cand
+            break
     if len(valid) < num_orders:
         raise ValueError(f"only {len(valid)} valid D-033 orders found (need {num_orders})")
     chosen_idx = rng.choice(len(valid), size=num_orders, replace=False)
@@ -290,7 +295,7 @@ def routes_from_angel_city_geometry(geo, *, count=4, seed=0, num_orders=2,
     if not spawns or len(spawns) < count + 1:
         raise ValueError("geometry lacks Angel City spawnpoints")
     bounds = geo.bounds
-    map_span = float(math.hypot(bounds[1][0] - bounds[0][0], bounds[1][1] - bounds[0][1]))
+    map_span = float(max(bounds[1][0] - bounds[0][0], bounds[1][1] - bounds[0][1]))
     coords = []
     for i, sp in enumerate(spawns):
         pos = sp.get("origin_hu") or sp.get("origin") or sp.get("pos")
