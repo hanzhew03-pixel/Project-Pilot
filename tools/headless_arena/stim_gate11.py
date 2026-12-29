@@ -57,7 +57,7 @@ def extract_stim_rejump_combo(samples, *, with_stim, safety_cap=ROUTE_SAFETY_CAP
 
     # The kick sample itself is the first post-kick airborne frame once wall contact ends.
     if kick_idx is not None:
-        if not samples[kick_idx].grounded and samples[kick_idx].wall_normal is None:
+        if not gx._is_floor_grounded(samples[kick_idx]) and not gx._is_wall_contact(samples[kick_idx]):
             search_start = kick_idx
         else:
             search_start = kick_idx + 1
@@ -65,7 +65,7 @@ def extract_stim_rejump_combo(samples, *, with_stim, safety_cap=ROUTE_SAFETY_CAP
         search_start = 0
     air_after_kick = None
     for i in range(search_start, len(samples)):
-        if not samples[i].grounded and samples[i].wall_normal is None:
+        if not gx._is_floor_grounded(samples[i]) and not gx._is_wall_contact(samples[i]):
             air_after_kick = i
             break
     if air_after_kick is None:
@@ -73,7 +73,7 @@ def extract_stim_rejump_combo(samples, *, with_stim, safety_cap=ROUTE_SAFETY_CAP
 
     land_idx = None
     for i in range(air_after_kick + 1, len(samples)):
-        if samples[i].grounded:
+        if gx._is_floor_grounded(samples[i]):
             land_idx = i
             break
     if land_idx is None:
@@ -81,16 +81,16 @@ def extract_stim_rejump_combo(samples, *, with_stim, safety_cap=ROUTE_SAFETY_CAP
 
     rejump_idx = None
     for i in range(land_idx, len(samples)):
-        if "jump" in samples[i].events or (i > land_idx and not samples[i].grounded and samples[i].vel[2] > 0.0):
+        if "jump" in samples[i].events or (i > land_idx and not gx._is_floor_grounded(samples[i]) and not gx._is_wall_contact(samples[i]) and samples[i].vel[2] > 0.0):
             rejump_idx = i
             break
     if rejump_idx is None:
         raise ValueError("post-landing re-jump event not observed")
 
     # Next airborne sample after re-jump event (or rejump_idx itself if already airborne on jump step)
-    if rejump_idx + 1 < len(samples) and not samples[rejump_idx + 1].grounded:
+    if rejump_idx + 1 < len(samples) and not gx._is_floor_grounded(samples[rejump_idx + 1]) and not gx._is_wall_contact(samples[rejump_idx + 1]):
         next_air_idx = rejump_idx + 1
-    elif not samples[rejump_idx].grounded:
+    elif not gx._is_floor_grounded(samples[rejump_idx]) and not gx._is_wall_contact(samples[rejump_idx]):
         next_air_idx = rejump_idx
     else:
         raise ValueError("airborne sample after re-jump not observed")
