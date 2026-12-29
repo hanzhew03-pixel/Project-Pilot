@@ -89,6 +89,7 @@ class PilotAction:
     crouch: bool = False
     sprint: bool = False
     wall_intent: str = "auto"  # "auto" | "none" | "left" | "right"
+    tactical: bool = False  # D-043 opt-in tactical ability (Stim), disabled by default
 
     def __post_init__(self):
         for val in (self.forward, self.right, self.yaw_delta_deg):
@@ -98,6 +99,8 @@ class PilotAction:
                 raise ValueError("action fields must be finite")
         if self.wall_intent not in ("auto", "none", "left", "right"):
             raise ValueError(f"invalid wall_intent: {self.wall_intent!r}")
+        if type(self.tactical) is not bool:
+            raise ValueError("tactical must be a bool")
 
 
 class ActionCodec:
@@ -116,19 +119,27 @@ class ActionCodec:
     AXES = (-1.0, 0.0, 1.0)
     WALL_MODES = ("none", "left", "right", "auto")
 
-    def __init__(self, yaw_bins=(-18.0, -6.0, 0.0, 6.0, 18.0), max_yaw_delta=30.0):
+    def __init__(self, yaw_bins=(-18.0, -6.0, 0.0, 6.0, 18.0), max_yaw_delta=30.0, *, allow_tactical=False):
         bins = tuple(float(x) for x in yaw_bins)
         if not bins or any(not math.isfinite(x) for x in bins):
             raise ValueError("yaw_bins must be nonempty finite numbers")
         if not (isinstance(max_yaw_delta, (int, float)) and math.isfinite(max_yaw_delta) and max_yaw_delta > 0):
             raise ValueError("max_yaw_delta must be positive finite")
+        if type(allow_tactical) is not bool:
+            raise ValueError("allow_tactical must be a strict bool")
         self.yaw_bins = bins
         self.max_yaw_delta = float(max_yaw_delta)
-        self.space = MultiDiscrete([3, 3, len(bins), 2, 2, 2, len(self.WALL_MODES)])
+        self.allow_tactical = allow_tactical
+        nvec = [3, 3, len(bins), 2, 2, 2, len(self.WALL_MODES)]
+        if allow_tactical:
+            nvec.append(2)
+        self.space = MultiDiscrete(nvec)
 
     def decode(self, raw):
-        """Decode either a PilotAction or a length-7 integer sequence."""
+        """Decode either a PilotAction or a length-7 (or length-8 if allow_tactical) integer sequence."""
         if isinstance(raw, PilotAction):
+            if raw.tactical and not self.allow_tactical:
+                raise ValueError("tactical action requested while allow_tactical=False")
             return PilotAction(
                 forward=max(-1.0, min(1.0, float(raw.forward))),
                 right=max(-1.0, min(1.0, float(raw.right))),
@@ -137,6 +148,7 @@ class ActionCodec:
                 crouch=bool(raw.crouch),
                 sprint=bool(raw.sprint),
                 wall_intent=raw.wall_intent,
+                tactical=bool(raw.tactical) if self.allow_tactical else False,
             )
         arr = np.asarray(raw, dtype=np.int64)
         if not self.space.contains(arr):
@@ -149,17 +161,23 @@ class ActionCodec:
             crouch=bool(arr[4]),
             sprint=bool(arr[5]),
             wall_intent=self.WALL_MODES[int(arr[6])],
+            tactical=bool(arr[7]) if self.allow_tactical else False,
         )
 
     def encode(self, action):
         """Quantize a PilotAction into the nearest MultiDiscrete vector."""
         if not isinstance(action, PilotAction):
             raise ValueError("expected PilotAction")
+        if action.tactical and not self.allow_tactical:
+            raise ValueError("tactical action cannot be encoded while allow_tactical=False")
         f_idx = min(range(3), key=lambda i: abs(self.AXES[i] - action.forward))
         r_idx = min(range(3), key=lambda i: abs(self.AXES[i] - action.right))
         y_idx = min(range(len(self.yaw_bins)), key=lambda i: abs(self.yaw_bins[i] - action.yaw_delta_deg))
         w_idx = self.WALL_MODES.index(action.wall_intent)
-        return np.array([
+        vec = [
             f_idx, r_idx, y_idx,
             int(action.jump), int(action.crouch), int(action.sprint), w_idx,
-        ], dtype=np.int64)
+        ]
+        if self.allow_tactical:
+            vec.append(int(action.tactical))
+        return np.array(vec, dtype=np.int64)
