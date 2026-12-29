@@ -43,6 +43,7 @@ class ExperimentSpec:
     eval_every_updates: int = 2
     decision_ticks: int = 3
     enable_sensors: bool = True
+    allow_tactical: bool = False
     use_subproc: bool = False
     config_path: str = None
     init_checkpoint: str = None
@@ -90,6 +91,7 @@ class GatedExperimentRunner:
                     "course_seed": sd,
                     "decision_ticks": self.spec.decision_ticks,
                     "enable_sensors": self.spec.enable_sensors,
+                    "allow_tactical": self.spec.allow_tactical,
                 }
                 if self.spec.config_path is not None:
                     sp["config_path"] = str(self.spec.config_path)
@@ -188,6 +190,7 @@ class GatedExperimentRunner:
                         enable_sensors=self.spec.enable_sensors,
                         parameter_count=policy.parameter_count(),
                         config_path=self.spec.config_path,
+                        allow_tactical=self.spec.allow_tactical,
                     )
                     edec = monitor.check_eval(env_steps=env_steps, completion_rate=last_eval["completion_rate"])
                     if edec.should_stop:
@@ -233,6 +236,7 @@ class GatedExperimentRunner:
                 "rollout_horizon": self.spec.rollout_horizon,
                 "learning_rate": self.spec.ppo.learning_rate,
                 "clip_eps": self.spec.ppo.clip_eps,
+                "allow_tactical": bool(self.spec.allow_tactical),
                 "config_name": None if self.spec.config_path is None else Path(self.spec.config_path).name,
             },
             key_metrics=key_metrics,

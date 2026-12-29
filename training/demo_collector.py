@@ -38,6 +38,8 @@ def collect_scripted_demos(
     decision_ticks=3,
     enable_sensors=True,
     config_path=None,
+    allow_tactical=False,
+    use_stim=False,
     require_completed=True,
     max_steps_per_episode=600,
 ):
@@ -46,6 +48,8 @@ def collect_scripted_demos(
         raise ValueError("courses must be non-empty")
     if type(seeds_per_course) is not int or seeds_per_course < 1:
         raise ValueError("seeds_per_course must be a positive int")
+    if use_stim and not allow_tactical:
+        raise ValueError("use_stim=True requires allow_tactical=True")
 
     obs_chunks = []
     act_chunks = []
@@ -56,7 +60,11 @@ def collect_scripted_demos(
     for course_name in courses:
         for seed in range(seeds_per_course):
             bundle = make_course(course_name, seed=seed)
-            kwargs = dict(decision_ticks=decision_ticks, enable_sensors=enable_sensors)
+            kwargs = dict(
+                decision_ticks=decision_ticks,
+                enable_sensors=enable_sensors,
+                allow_tactical=allow_tactical,
+            )
             if config_path is not None:
                 kwargs["config_path"] = Path(config_path)
             env = PilotArenaEnv(bundle, **kwargs)
@@ -68,7 +76,7 @@ def collect_scripted_demos(
             ep_acts = []
             metrics = None
             for _ in range(max_steps_per_episode):
-                raw_act = scripted_pilot_policy(obs)
+                raw_act = scripted_pilot_policy(obs, use_stim=use_stim)
                 if hasattr(raw_act, "forward"):
                     act = np.asarray(env.action_codec.encode(raw_act), dtype=np.int64)
                 else:

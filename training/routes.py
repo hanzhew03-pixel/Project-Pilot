@@ -285,6 +285,29 @@ def make_course(name="flat_sprint", *, seed=0):
         )[0]
         return CourseBundle(geo, route)
 
+    if name == "stim_combo_lane":
+        # D-043 paired Stim vs no-Stim speed/traversal lane:
+        # sprint run-up -> 500 HU chasm with runnable left wall -> landing pad with low soffit slide -> long sprint finish.
+        geo = _build_synthetic_geometry([
+            ([-120, -180, -32], [320, 180, 0]),
+            ([820, -240, -32], [1860, 180, 0]),
+            ([200, 80, 0], [900, 112, 260]),
+            ([1180, -240, 54], [1340, 180, 110]),
+        ])
+        route = RouteSpec(
+            name="stim_combo_lane",
+            spawn=(0.0, 56.0, 0.0),
+            spawn_yaw=0.0,
+            waypoints=(
+                Waypoint("wall_apex", (560.0, 56.0, 48.0), radius_xy=68.0, radius_z=96.0),
+                Waypoint("post_landing", (1020.0, -40.0, 0.0), radius_xy=80.0, radius_z=80.0, require_ground=True),
+                Waypoint("post_slide_goal", (1660.0, -40.0, 0.0), radius_xy=72.0, radius_z=72.0, require_ground=True),
+            ),
+            time_limit=22.0,
+            min_wallruns=1,
+        )
+        return CourseBundle(geo, route)
+
     raise ValueError(f"unknown synthetic course: {name!r}")
 
 
