@@ -16,25 +16,25 @@
 | **#14** | `antigravity/open-loop-ab-harness` → `antigravity/air-steer-wallrun-calibration` | `530b7b6` | `89/89` | 统一严格因果零反馈开环 A/B CLI（`ab_replay11.py`），单命令复现全部 4 份 Codex 开发脱敏包：`host12.json`（12/12）、`general12.json`（4/4）、`wall12.json`（6/6，`96.89%–98.91%`）与 `0e5d8e8/traces.json`（5 趟直墙 `spatial_zy=0.334 HU`、`release_vz_post_idle=0.1341 HU/s` + 23 趟转向） |
 | **#5** | `antigravity/headless-arena-speedup` → `codex/075-offline-probe-triage` | `5e3baad` | `69/69` | 三角形 SAT 轴预计算 + **O(1) 有界 32k 热三角槽池**（748,310 三角天使城量级稳态 **+48%**：`1,251.2→1,849.4 phys steps/s`，单 worker 内存硬上限 `≤ 31.5 MB`）+ 按格打包 AABB（单射线 **+40%**）+ 共享起点 3-矩阵乘 `trace_rays_batch`（2,962 三角城市扇形 **+129%**，`1e-10` 精确等价） |
 | **#9** | `antigravity/motion-gate-extractor` → `codex/075-offline-probe-triage` | `5ad441b` | `69/69` | 实机与模拟共用的 `motion-90-v1` 十项动作提取器 + Rule #3 独立离散方向核验 + 回调倒序/`wall_touch`/缺失按钮时间严格拒收 |
-| **#12** | `antigravity/stim-v2-lock-tools` → `antigravity/motion-gate-extractor` | `4ad711e` | `76/76` + `2/2` | `stim-motion-v1` 配对兴奋剂连招门控 + `v2_adapter11`（`wall_running=True` 下 `land` 强制归类 `wall_touch`、显式 `wall_end+jump` 回调映射为 `kick`、保留 `event_times_rel`、**可选实测墙面 `contact_plane` 精确提取 25° 斜撞并分离首碰 `109.88` vs 持续推墙 `117.13 HU/s`**、上报缺失按钮通道）+ 本机 `tools/northstar_lock.py` 互斥锁 |
-| **#13** | `antigravity/motion-gate-10-preflight` → `antigravity/stim-v2-lock-tools` | `514acc1` | `81/81` + `14/14` | 60/20/10 Hz 采样量化审计（20 Hz + 引擎回调 10/10 通过）+ `MOTION_V2.md` 10 项覆盖度审计（默认无平面 9/10 严格拒收，**提供实测 `contact_plane` 后 60 Hz & 20 Hz 均 10/10 端到端就绪，`collision` 精度 `99.97%`**）+ 未冻结 46 场清单模板与合成门控彩排（显式排除 `pr2_development_ab`）+ `reports/116_*.md` |
+| **#12** | `antigravity/stim-v2-lock-tools` → `antigravity/motion-gate-extractor` | `5498370` | `77/77` + `2/2` | `stim-motion-v1` 配对兴奋剂连招门控（含多场 `lower95` 汇总、来源去重拦截与 `MOTION_V2` JSONL 命令行入口）+ `v2_adapter11`（`wall_running=True` 下 `land` 强制归类 `wall_touch`、显式 `wall_end+jump` 回调映射为 `kick`、保留 `event_times_rel`、**可选实测墙面 `contact_plane` 精确提取 25° 斜撞并分离首碰 `109.88` vs 持续推墙 `117.13 HU/s`**、上报缺失按钮通道）+ 本机 `tools/northstar_lock.py` 互斥锁 |
+| **#13** | `antigravity/motion-gate-10-preflight` → `antigravity/stim-v2-lock-tools` | `e170d92` | `82/82` + `14/14` | 60/20/10 Hz 采样量化审计（20 Hz + 引擎回调 10/10 通过）+ `MOTION_V2.md` 10 项覆盖度审计（默认无平面 9/10 严格拒收，**提供实测 `contact_plane` 后 60 Hz & 20 Hz 均 10/10 端到端就绪，`collision` 精度 `99.97%`**）+ 未冻结 46 场清单模板与合成门控彩排（显式排除 `pr2_development_ab`）+ `reports/116_*.md` |
 | **#4** | `antigravity/training-arena-env` → `codex/075-offline-probe-triage` | `51aea2d` | `12/12` | 无渲染 RL 环境（47 维观测、D-025/D-033/D-040/D-055）、Windows `spawn` 安全多进程向量化环境、4 套课程脚本基线 100% 完赛 |
 | **#6** | `antigravity/training-policy-eval` → `antigravity/training-arena-env` | `2b06fe9` | `16/16` | 26,006 参数纯 NumPy 因子化 Actor-Critic（D-023 CPU P95 `0.222 ms`）、边界精确 GAE 缓冲区、配对评估记分卡 |
 | **#7** | `antigravity/training-ppo-curriculum-guard` → `antigravity/training-policy-eval` | `faba0f9` | `39/39` | 纯 NumPy 精确反传 PPO 内核（`float64` 中心差分 `< 1e-6`）、D-026 五阶段课程、D-054/D-016 双锁门控与熔断器 |
 | **#8** | `antigravity/training-bc-runner-speedup` → `antigravity/training-ppo-curriculum-guard` | `dec7b90` | `44/44` | D-037/D-038 纯 NumPy 行为克隆热启动、传感器 14→10 射线零回归去重、双锁受控运行器（默认 `--dry-run-check` 阻断返回码 `2`） |
-| **#11** | `antigravity/training-transfer-tactical-metrics` → `antigravity/training-bc-runner-speedup` | `721578a` | `40/40`（全 `test_training_*`） | D-024/D-026/D-029 速度保持指标、D-031 三张盲测路线与遗忘检测、D-043 兴奋剂全链路（修复 49 维传感器切片错位 + `stim_combo_lane` 配对路线 + `runner`/`eval_harness`/`demo_collector` 贯通 `allow_tactical`）、`sensors.py` 自动接入 `trace_rays_batch`、D-037/D-038 `demo_collector.py` 与 BC→PPO 无损 `.npz` 交接、**`policy.act_batch()` 6.50× 批量采样提速**、`runner.py` 课程晋级实时重建环境 + `config_path` 全链路一致性修复 |
+| **#11** | `antigravity/training-transfer-tactical-metrics` → `antigravity/training-bc-runner-speedup` | `d89a5de` | `41/41`（全 `test_training_*`） | D-024/D-026/D-029 速度保持指标、D-031 三张盲测路线与遗忘检测、D-043 兴奋剂全链路（修复 49 维传感器切片错位 + `stim_combo_lane` 配对路线 + `runner`/`eval_harness`/`demo_collector` 贯通 `allow_tactical`）、修复 Stage 3 `double_wall` 双墙连跑与高空二段跳误触（**6/6 内置课程 + 3/3 盲测路线共 9/9 全部 100% 完赛**）、`sensors.py` 自动接入 `trace_rays_batch`、D-037/D-038 `demo_collector.py` 与 BC→PPO 无损 `.npz` 交接、**`policy.act_batch()` 6.50× 批量采样提速**、`runner.py` 课程晋级实时重建环境 + `config_path` 全链路一致性修复 |
 | **#10** | `antigravity/report-115-readiness` → `codex/075-offline-probe-triage` | 本报告 | — | 全栈零冲突合并校验、跨轨端到端基准与交接总览 |
 
 ---
 
 ## 2. 全栈合并集成验证结果（【已验证】）
 
-在本地临时合入全部 4 条独立分支线（`#14 530b7b6 + #5 5e3baad + #11 721578a + #13 514acc1`）后的端到端验证结果（测试平台：Windows 10 22H2, AMD Ryzen 5 5600, Python 3.11.9, NumPy 2.4.6，零额外依赖）：
+在本地临时合入全部 4 条独立分支线（`#14 530b7b6 + #5 5e3baad + #11 d89a5de + #13 e170d92`）后的端到端验证结果（测试平台：Windows 10 22H2, AMD Ryzen 5 5600, Python 3.11.9, NumPy 2.4.6，零额外依赖）：
 
 1. **零合并冲突**：4 条线自动 `ort` 合并退出码 `0`，无任何文件冲突。
-2. **全仓库测试通过（1,192 / 1,192）**：
-   - `tools/headless_arena/test_*.py`：**109/109 通过**。
-   - `tests/test_training_*.py`：**40/40 通过**（耗时 `16.480 s`）。
+2. **全仓库测试通过（1,194 / 1,194）**：
+   - `tools/headless_arena/test_*.py`：**110/110 通过**。
+   - `tests/test_training_*.py`：**41/41 通过**（耗时 `19.995 s`，全部 6 套内置课程含 `double_wall` 双墙连跑 + 3 套盲测路线共 **9/9 100% 完赛**）。
    - `tests/test_motion_gate.py`：**14/14 通过**；`tests/test_northstar_lock.py`：**2/2 通过**；`tests/test_client_probe_triage.py` 与全部存量测试均通过。
 3. **跨轨端到端闭环验证（纯合成内存彩排，未启动正式训练）**：
    - `protocol_pack11.run_synthetic_gate_rehearsal()`（PR #13）直接对接 `training.gate_guard.assert_training_authorized()`（PR #11）：`44/46` 严格触发 `TrainingGateError` 阻断；`45/46` + 显式双签通过。
