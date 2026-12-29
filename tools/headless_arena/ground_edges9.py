@@ -21,3 +21,18 @@ def flat_check(edges, remaining, cfg):
     predicted=brake_distance(u['vx'],u['vx']/cfg['brake_decel'],cfg)
     return dict(step_s=dt,start_accel=(q['vx']-p['vx'])/dt,
                 remaining_predicted=predicted,remaining_error=remaining-predicted)
+
+
+def same_rise(p,q):
+    """Two samples of a single ground launch, with no intervening release."""
+    if not (p['trial']==q['trial'] and p['i']==q['i'] and p['kind']==q['kind']=='down'
+            and (p['f'],q['f'])==(.5,1) and 0<=q['t']-p['t']<.05):
+        return False
+    speed=math.hypot(q['vx'],q['vy'])
+    if not speed>0:
+        return False
+    if math.hypot(q['vx']-2*p['vx'],q['vy']-2*p['vy'])>.02*speed:
+        return False
+    dx,dy=q['x']-p['x'],q['y']-p['y']
+    dt=(dx*q['vx']+dy*q['vy'])/speed**2
+    return .005<dt<.009 and abs(dx*q['vy']-dy*q['vx'])/speed<.001

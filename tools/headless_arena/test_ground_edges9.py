@@ -20,3 +20,13 @@ class GroundCheck(unittest.TestCase):
                 flat_check([self.rows[0],dict(self.rows[1],**{key:value}),self.rows[2]],20,self.cfg)
         with self.assertRaises(ValueError):
             flat_check(self.rows[1:],20,self.cfg)
+
+
+    def test_axis_pair_across_script_ticks(self):
+        from ground_edges9 import same_rise
+        p,q=[dict(r,vy=0,y=0) for r in self.rows[:2]]
+        q['t']=1/30
+        self.assertTrue(same_rise(p,q))
+        for key,val in [('kind','up'),('i',2),('trial',1),('x',.52),('vx',37),('y',.01),('t',.05),('f',.5)]:
+            with self.subTest(key=key):
+                self.assertFalse(same_rise(p,dict(q,**{key:val})))
