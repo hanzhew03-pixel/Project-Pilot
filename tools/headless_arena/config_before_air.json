@@ -1,0 +1,66 @@
+{
+  "gravity": 600,
+  "walk": 173.5,
+  "sprint": 260,
+  "crouch": 80,
+  "jump": 297.95,
+  "wall_speed": 380,
+  "wall_decay": 3.5714285714285716,
+  "wall_limit": 1.5,
+  "wall_reach": 9,
+  "wall_normal_z": 0.15,
+  "sv_friction": 4,
+  "stopspeed": 100,
+  "accel": 1200,
+  "hz": 60,
+  "skin": 0.03125,
+  "floor_z": 0.7,
+  "hull": "candidate",
+  "hulls": {
+    "legacy": {
+      "half": 12,
+      "stand": 64,
+      "crouch": 36
+    },
+    "candidate": {
+      "half": 16,
+      "stand": 72,
+      "crouch": 47
+    },
+    "standing_verified": {
+      "half": 16,
+      "stand": 72,
+      "crouch": 36,
+      "crouch_half": 12
+    }
+  },
+  "alternatives": {
+    "crouch": 105,
+    "jump": 300,
+    "wall_limit": 1.75
+  },
+  "brake_model": "effective",
+  "brake_decel": 1500,
+  "brake_hz": 144,
+  "clip_mode": "calibrated",
+  "start_accel": 2500,
+  "start_hz": 144,
+  "wall_idle_decay": 4,
+  "wall_vertical_decay": 4,
+  "wall_down_speed": 60,
+  "wall_drive": "tangent",
+  "walk_start_accel": 2500,
+  "kick_up": 230,
+  "kick_out": 205,
+  "kick_along": 80,
+  "wall_transfer_reach": 13,
+  "wall_turn_rate": 150,
+  "double_up": 300,
+  "slide_decel": 50,
+  "slide_retention": 0.7,
+  "slide_window": [
+    127,
+    318
+  ],
+  "slide_floor_z": 0.999
+}

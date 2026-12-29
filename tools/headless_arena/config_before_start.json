@@ -1,0 +1,46 @@
+{
+  "gravity": 600,
+  "walk": 173.5,
+  "sprint": 260,
+  "crouch": 80,
+  "jump": 297.95,
+  "wall_speed": 380,
+  "wall_decay": 4,
+  "wall_limit": 1.5,
+  "wall_reach": 8,
+  "wall_normal_z": 0.15,
+  "sv_friction": 4,
+  "stopspeed": 100,
+  "accel": 1200,
+  "hz": 60,
+  "skin": 0.03125,
+  "floor_z": 0.7,
+  "hull": "standing_verified",
+  "hulls": {
+    "legacy": {
+      "half": 12,
+      "stand": 64,
+      "crouch": 36
+    },
+    "candidate": {
+      "half": 16,
+      "stand": 72,
+      "crouch": 47
+    },
+    "standing_verified": {
+      "half": 16,
+      "stand": 72,
+      "crouch": 36,
+      "crouch_half": 12
+    }
+  },
+  "alternatives": {
+    "crouch": 105,
+    "jump": 300,
+    "wall_limit": 1.75
+  },
+  "brake_model": "effective",
+  "brake_decel": 1500,
+  "brake_hz": 144,
+  "clip_mode": "calibrated"
+}
