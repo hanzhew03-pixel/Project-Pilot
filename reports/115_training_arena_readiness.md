@@ -22,23 +22,24 @@
 | **#6** | `antigravity/training-policy-eval` → `antigravity/training-arena-env` | `2b06fe9` | `16/16` | 26,006 参数纯 NumPy 因子化 Actor-Critic（D-023 CPU P95 `0.222 ms`）、边界精确 GAE 缓冲区、配对评估记分卡 |
 | **#7** | `antigravity/training-ppo-curriculum-guard` → `antigravity/training-policy-eval` | `faba0f9` | `39/39` | 纯 NumPy 精确反传 PPO 内核（`float64` 中心差分 `< 1e-6`）、D-026 五阶段课程、D-054/D-016 双锁门控与熔断器 |
 | **#8** | `antigravity/training-bc-runner-speedup` → `antigravity/training-ppo-curriculum-guard` | `dec7b90` | `44/44` | D-037/D-038 纯 NumPy 行为克隆热启动、传感器 14→10 射线零回归去重、双锁受控运行器（默认 `--dry-run-check` 阻断返回码 `2`） |
-| **#11** | `antigravity/training-transfer-tactical-metrics` → `antigravity/training-bc-runner-speedup` | `b2f9e31` | `38/38`（全 `test_training_*`） | D-024/D-026/D-029 速度保持指标、D-031 三张盲测路线与遗忘检测、D-043 可选兴奋剂动作位、`sensors.py` 自动接入 `trace_rays_batch`、D-037/D-038 `demo_collector.py` 与 BC→PPO 无损 `.npz` 交接、**`policy.act_batch()` 6.50× 批量采样提速**、`runner.py` 课程晋级实时重建环境 + `eval_harness`/`transfer_eval`/`runner` `config_path` 全链路一致性修复 |
+| **#11** | `antigravity/training-transfer-tactical-metrics` → `antigravity/training-bc-runner-speedup` | `721578a` | `40/40`（全 `test_training_*`） | D-024/D-026/D-029 速度保持指标、D-031 三张盲测路线与遗忘检测、D-043 兴奋剂全链路（修复 49 维传感器切片错位 + `stim_combo_lane` 配对路线 + `runner`/`eval_harness`/`demo_collector` 贯通 `allow_tactical`）、`sensors.py` 自动接入 `trace_rays_batch`、D-037/D-038 `demo_collector.py` 与 BC→PPO 无损 `.npz` 交接、**`policy.act_batch()` 6.50× 批量采样提速**、`runner.py` 课程晋级实时重建环境 + `config_path` 全链路一致性修复 |
 | **#10** | `antigravity/report-115-readiness` → `codex/075-offline-probe-triage` | 本报告 | — | 全栈零冲突合并校验、跨轨端到端基准与交接总览 |
 
 ---
 
 ## 2. 全栈合并集成验证结果（【已验证】）
 
-在本地临时合入全部 4 条独立分支线（`#14 530b7b6 + #5 5e3baad + #11 b2f9e31 + #13 a36f8d0`）后的端到端验证结果（测试平台：Windows 10 22H2, AMD Ryzen 5 5600, Python 3.11.9, NumPy 2.4.6，零额外依赖）：
+在本地临时合入全部 4 条独立分支线（`#14 530b7b6 + #5 5e3baad + #11 721578a + #13 a36f8d0`）后的端到端验证结果（测试平台：Windows 10 22H2, AMD Ryzen 5 5600, Python 3.11.9, NumPy 2.4.6，零额外依赖）：
 
 1. **零合并冲突**：4 条线自动 `ort` 合并退出码 `0`，无任何文件冲突。
-2. **全仓库测试通过（1,189 / 1,189）**：
+2. **全仓库测试通过（1,191 / 1,191）**：
    - `tools/headless_arena/test_*.py`：**108/108 通过**（耗时 `1.958 s`）。
-   - `tests/test_training_*.py`：**38/38 通过**（耗时 `11.184 s`）。
+   - `tests/test_training_*.py`：**40/40 通过**（耗时 `16.480 s`）。
    - `tests/test_motion_gate.py`：**14/14 通过**；`tests/test_northstar_lock.py`：**2/2 通过**；`tests/test_client_probe_triage.py` 与全部存量测试均通过。
 3. **跨轨端到端闭环验证（纯合成内存彩排，未启动正式训练）**：
    - `protocol_pack11.run_synthetic_gate_rehearsal()`（PR #13）直接对接 `training.gate_guard.assert_training_authorized()`（PR #11）：`44/46` 严格触发 `TrainingGateError` 阻断；`45/46` + 显式双签通过。
    - 在 `config_candidate_substep11.json`（PR #2）下，`demo_collector` 4/4 合成课程 100% 完赛（458 步）→ `BCUpdater` 热启动 → `.npz` 无损检查点交接 → `GatedExperimentRunner(use_subproc=True, config_path=..., init_checkpoint=...)` 全程通过，脱敏报告仅记录配置基名（不泄露本机绝对路径）。
+   - **D-043 兴奋剂连招配对验证（`stim_combo_lane`，`allow_tactical=True` 49 维观测 + 8 头动作）**：无兴奋剂 `6.80 s`（均速 `253.36 HU/s`，峰值 `499.26 HU/s`，高速占比 `57.4%`）vs 兴奋剂 `5.35 s`（**-21.3%**，均速 `395.10 HU/s` **+55.9%**，峰值 `660.25 HU/s` **+32.2%**，高速占比 `89.7%`），均含 1 次墙跑 + 1 次低檐滑铲 100% 完赛，且示范采集 → BC → 多进程 PPO 全链路闭环通过。
    - `LocalGeometrySensor.read()` 在 `trace_rays_batch` 与原版单射线回退路径上的最大浮点差为 **`0.0e+00`**。
 4. **默认门控安全校验**：
    - `python -B -m training.runner --dry-run-check` 返回码 **`2`**，输出 `status: "blocked_pending_motion_90_v1_and_signoff"`、`d023_budget_ok: true`（`26,006` 参数，远低于 D-023 的 100M 预算）。
