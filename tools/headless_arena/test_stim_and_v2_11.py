@@ -223,6 +223,47 @@ class V2AdapterTests(unittest.TestCase):
         self.assertEqual(d_meta["wall_kick_detected"], 0)
         self.assertNotIn("kick", d_samples[1].events)
 
+    def test_surveyed_contact_plane_extracts_oblique_collision_and_separates_tangents(self):
+        import math
+        ang = math.radians(25.0)
+        vx, vy = 260.0 * math.cos(ang), 260.0 * math.sin(ang)
+        # 20 Hz polling approaching x=100 wall (half_width=16 -> contact at x=84.0)
+        # Start at x=60.436 -> 23.564 HU to wall -> exact contact at dt = 0.1000 s (midway into 2nd 50ms interval? exact at 0.10s)
+        # Choose x0=67.505 -> d0=16.495 HU -> hits wall at t=0.0700 s (20 ms into interval [0.05, 0.10])
+        x0 = 84.0 - vx * 0.07
+        x1 = x0 + vx * 0.05
+        y1 = vy * 0.05
+        # At t=0.10s, pilot has pushed along wall for 30ms so observed vy accelerated to 117.13 HU/s
+        lines = [
+            self._v2_row(0, 1.00, (x0, 0.0, 0.0), (vx, vy, 0.0), True),
+            self._v2_row(1, 1.05, (x1, y1, 0.0), (vx, vy, 0.0), True),
+            self._v2_row(2, 1.10, (84.0, y1 + 3.4, 0.0), (0.0, 117.13, 0.0), True),
+            self._v2_row(3, 1.15, (84.0, y1 + 9.2, 0.0), (0.0, 117.13, 0.0), True),
+        ]
+        # Default contact_plane=None MUST fail closed (never guess impacts!)
+        raw_samples, raw_meta = v2a.v2_lines_to_trace(lines, max_gap_s=0.125)
+        self.assertIsNone(raw_meta["collision_diagnostic"])
+        with self.assertRaisesRegex(ValueError, "collision impact event not observed"):
+            gx.extract_collision(raw_samples)
+
+        # With explicit surveyed contact_plane -> exact 0.0700 s contact + separated 109.88 vs 117.13 HU/s!
+        plane = {"normal": (-1.0, 0.0, 0.0), "offset": -100.0, "half_width": 16.0}
+        samples, meta = v2a.v2_lines_to_trace(lines, max_gap_s=0.125, contact_plane=plane)
+        diag = meta["collision_diagnostic"]
+        self.assertIsNotNone(diag)
+        self.assertAlmostEqual(diag["contact_time_rel_s"], 0.07, places=4)
+        self.assertAlmostEqual(diag["first_contact_tangent_hu_s"], 109.8807, places=2)
+        self.assertAlmostEqual(diag["post_sample_tangent_hu_s"], 117.13, places=2)
+
+        ext = gx.extract_collision(samples)
+        self.assertEqual(ext.record["events"], ["impact"])
+        self.assertAlmostEqual(ext.record["contact_time"], 0.07, places=4)
+        self.assertAlmostEqual(ext.record["tangential_speed"], 109.8807, places=2)
+
+        # Invalid contact_plane rejected fail-closed
+        with self.assertRaises(ValueError):
+            v2a.v2_lines_to_trace(lines, contact_plane={"normal": (0, 0, 0), "offset": -100.0})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,8 +5,10 @@ channel integrity verification. Never fabricates events from velocity deltas
 and never substitutes crouch_down for real sliding state.
 """
 import json
+import math
 from pathlib import Path
 import sys
+import numpy as np
 
 _REPO_ROOT = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT not in sys.path:
@@ -25,15 +27,48 @@ V2_EVENT_MAP = {
 }
 
 
+def _parse_contact_plane(spec):
+    """Validate optional surveyed wall plane {'normal': (nx,ny,nz), 'offset': d, ...}."""
+    if spec is None:
+        return None
+    if not isinstance(spec, dict):
+        raise ValueError("contact_plane must be a dict")
+    if "normal" not in spec or "offset" not in spec:
+        raise ValueError("contact_plane requires 'normal' and 'offset'")
+    n = np.asarray(spec["normal"], dtype=float)
+    if n.shape != (3,) or not np.isfinite(n).all():
+        raise ValueError("contact_plane.normal must be a finite 3-vector")
+    norm = float(np.linalg.norm(n))
+    if norm <= 1e-9:
+        raise ValueError("contact_plane.normal must be non-zero")
+    n_hat = n / norm
+    offset = spec["offset"]
+    half_w = spec.get("half_width", 16.0)
+    tol = spec.get("tol", 0.25)
+    for name, val in (("offset", offset), ("half_width", half_w), ("tol", tol)):
+        if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(float(val)):
+            raise ValueError(f"contact_plane.{name} must be a finite real")
+    if float(half_w) <= 0.0 or float(tol) < 0.0:
+        raise ValueError("contact_plane requires half_width > 0 and tol >= 0")
+    return n_hat, float(offset), float(half_w), float(tol)
+
+
 def v2_lines_to_trace(lines, *, max_gap_s=0.125, wall_normal_hint=None,
-                      require_button_channels=False):
+                      require_button_channels=False, contact_plane=None):
     """Validate motion v2 JSONL lines and convert them into standardized TraceSamples.
 
     Raises ValueError on any schema error, reversed/duplicate callback timestamp,
     missing grounded bool, ambiguous null wall_running during ground/land contact,
     > max_gap_s gap, or missing button channels when require_button_channels=True
     (never silently fills missing observations or treats wall_touch as floor landing).
+
+    When an explicit surveyed `contact_plane` ({'normal', 'offset', optional
+    'half_width'=16.0, 'tol'=0.25}) is supplied for oblique collision evaluation
+    (Report 113), detects the first geometric crossing of that static plane and
+    separates first-contact projected tangent speed from post-sample sustained
+    wall-push tangent speed. When contact_plane=None, never guesses impacts.
     """
+    plane = _parse_contact_plane(contact_plane)
     raw_lines = [ln.rstrip("\r\n") for ln in lines if ln.strip()]
     if len(raw_lines) < 2:
         raise ValueError("motion v2 trace requires at least 2 rows")
@@ -49,6 +84,9 @@ def v2_lines_to_trace(lines, *, max_gap_s=0.125, wall_normal_hint=None,
     wall_touch_reclassified = 0
     wall_kick_detected = 0
     event_times_rel = []
+    collision_diag = None
+    prev_pos = None
+    prev_vel = None
 
     samples = []
     t0 = float(rows[0]["time_s"])
@@ -122,19 +160,52 @@ def v2_lines_to_trace(lines, *, max_gap_s=0.125, wall_normal_hint=None,
             elif kind in V2_EVENT_MAP:
                 mapped_events.append(V2_EVENT_MAP[kind])
 
+        cur_pos = np.array(row["position"], dtype=float)
+        cur_vel = np.array(row["velocity"], dtype=float)
+        impact_rec = None
+        if plane is not None and collision_diag is None and prev_pos is not None:
+            n_hat, p_off, half_w, tol = plane
+            d0 = float(prev_pos @ n_hat - p_off - half_w)
+            d1 = float(cur_pos @ n_hat - p_off - half_w)
+            vn = float(prev_vel @ n_hat)
+            if d0 > tol and d1 <= tol and vn < -1e-6:
+                dt_step = t_rel - samples[-1].t
+                dt_hit = max(0.0, min(dt_step, d0 / (-vn)))
+                hit_at = prev_pos + prev_vel * dt_hit
+                tang0 = prev_vel - vn * n_hat
+                tang1 = cur_vel - float(cur_vel @ n_hat) * n_hat
+                impact_rec = {
+                    "time": float(dt_hit),
+                    "normal": tuple(float(x) for x in n_hat),
+                    "at": tuple(float(x) for x in hit_at),
+                    "approach": tuple(float(x) for x in prev_vel),
+                    "tangent": tuple(float(x) for x in tang0),
+                }
+                if "impact" not in mapped_events:
+                    mapped_events.append("impact")
+                collision_diag = {
+                    "contact_seq": seq_idx,
+                    "contact_time_rel_s": round(samples[-1].t + float(dt_hit), 6),
+                    "first_contact_tangent_hu_s": round(float(np.linalg.norm(tang0[:2])), 4),
+                    "post_sample_tangent_hu_s": round(float(np.linalg.norm(tang1[:2])), 4),
+                }
+
         samples.append(
             gx.TraceSample(
                 t=t_rel,
-                pos=tuple(float(x) for x in row["position"]),
-                vel=tuple(float(x) for x in row["velocity"]),
+                pos=tuple(float(x) for x in cur_pos),
+                vel=tuple(float(x) for x in cur_vel),
                 grounded=grounded,
                 crouched=crouched_bool,
                 sliding=sliding_bool,
                 wall_normal=wn,
                 events=tuple(mapped_events),
+                impact=impact_rec,
             )
         )
         prev_wall_running = (wall_running is True)
+        prev_pos = cur_pos
+        prev_vel = cur_vel
 
     meta = {
         "run_id": rows[0]["run_id"],
@@ -147,6 +218,7 @@ def v2_lines_to_trace(lines, *, max_gap_s=0.125, wall_normal_hint=None,
         "wall_touch_reclassified": wall_touch_reclassified,
         "wall_kick_detected": wall_kick_detected,
         "event_times_rel": event_times_rel,
+        "collision_diagnostic": collision_diag,
         "missing_button_fields": {
             "jump_down_null": jump_down_null,
             "crouch_down_null": crouch_down_null,
@@ -158,7 +230,7 @@ def v2_lines_to_trace(lines, *, max_gap_s=0.125, wall_normal_hint=None,
 
 
 def load_v2_jsonl_file(path, *, max_gap_s=0.125, wall_normal_hint=None,
-                       require_button_channels=False):
+                       require_button_channels=False, contact_plane=None):
     """Read a UTF-8 (BOM/CRLF tolerant) local v2.jsonl file into TraceSamples."""
     text = Path(path).read_text(encoding="utf-8-sig")
     return v2_lines_to_trace(
@@ -166,4 +238,5 @@ def load_v2_jsonl_file(path, *, max_gap_s=0.125, wall_normal_hint=None,
         max_gap_s=max_gap_s,
         wall_normal_hint=wall_normal_hint,
         require_button_channels=require_button_channels,
+        contact_plane=contact_plane,
     )

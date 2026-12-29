@@ -333,11 +333,14 @@ def generate_46_session_template(revision, *, seed=20261229, extra_excluded=()):
     return {"manifest": manifest, "schedule": schedule}
 
 
-def audit_v2_schema_coverage(reference_traces=None):
+def audit_v2_schema_coverage(reference_traces=None, *, collision_contact_plane=None):
     """Audit which motion-90-v1 maneuvers survive strict MOTION_V2.md -> v2_adapter11 -> gate_extract11.
 
     Serializes canonical rollouts using ONLY official tools/check_motion.py channels
     (never inventing undocumented event names) so protocol gaps surface before capture.
+    Also verifies that supplying an explicit surveyed wall contact_plane closes the
+    collision gap to 10/10 at both 60 Hz and 20 Hz while separating first-contact vs
+    sustained wall-push tangent speeds (Report 113).
     """
     traces = build_canonical_10_rollouts() if reference_traces is None else reference_traces
     channels = ["jump", "double_jump", "land", "wall_start", "wall_end", "jump_press", "slide_start", "slide_end"]
@@ -349,11 +352,8 @@ def audit_v2_schema_coverage(reference_traces=None):
         "slide": ("slide_start",),
         "kick": ("wall_end", "jump"),
     }
-    coverage = {}
-    ready_count = 0
-    for skill in MANEUVER_ORDER:
-        samples = traces[skill]
-        ref_ext = gx.EXTRACTORS[skill](samples)
+
+    def _serialize(samples, skill_name):
         lines = []
         ev_id = 0
         for seq, s in enumerate(samples):
@@ -365,7 +365,7 @@ def audit_v2_schema_coverage(reference_traces=None):
                         ev_id += 1
             row = {
                 "version": 2,
-                "run_id": f"preflight_{skill}",
+                "run_id": f"preflight_{skill_name}",
                 "session": "preflight_s00",
                 "source": "server",
                 "map": "mp_angel_city",
@@ -387,6 +387,14 @@ def audit_v2_schema_coverage(reference_traces=None):
                 "events": evs,
             }
             lines.append(json.dumps(row))
+        return lines
+
+    coverage = {}
+    ready_count = 0
+    for skill in MANEUVER_ORDER:
+        samples = traces[skill]
+        ref_ext = gx.EXTRACTORS[skill](samples)
+        lines = _serialize(samples, skill)
         wn_hint = (-1.0, 0.0, 0.0) if skill in ("wall_run", "wall_kick") else None
         try:
             adapted, _ = v2a.v2_lines_to_trace(lines, wall_normal_hint=wn_hint, require_button_channels=True)
@@ -406,10 +414,36 @@ def audit_v2_schema_coverage(reference_traces=None):
                 "score": 0.0,
                 "gap": str(exc),
             }
+
+    # Verify surveyed contact_plane closes collision gap at both 60 Hz and 20 Hz.
+    plane = (
+        {"normal": (-1.0, 0.0, 0.0), "offset": -100.0, "half_width": 16.0}
+        if collision_contact_plane is None
+        else collision_contact_plane
+    )
+    col_ref = gx.EXTRACTORS["collision"](traces["collision"])
+    col_surveyed = {}
+    for label, stride in (("60hz", 1), ("20hz", 3)):
+        ds_col = downsample_trace(traces["collision"], stride, preserve_callbacks=False)
+        col_lines = _serialize(ds_col, f"collision_{label}")
+        ad_col, col_meta = v2a.v2_lines_to_trace(
+            col_lines, require_button_channels=True, contact_plane=plane
+        )
+        col_ext = gx.EXTRACTORS["collision"](ad_col)
+        col_comp = gx.pair_with_direction_check(col_ref, col_ext)
+        col_surveyed[label] = {
+            "passed_90": bool(col_comp["event_match"] and col_comp["direction_ok"] and col_comp["score"] >= 0.90),
+            "score": round(col_comp["score"], 6),
+            "diagnostic": col_meta["collision_diagnostic"],
+        }
+    col_closed = col_surveyed["60hz"]["passed_90"] and col_surveyed["20hz"]["passed_90"]
+
     return {
         "ready_maneuvers": ready_count,
+        "ready_with_surveyed_contact_plane": ready_count + (1 if col_closed and not coverage["collision"]["v2_ready"] else 0),
         "total_maneuvers": len(MANEUVER_ORDER),
         "schema_gaps": [k for k, v in coverage.items() if not v["v2_ready"]],
+        "collision_with_surveyed_plane": col_surveyed,
         "maneuvers": coverage,
     }
 

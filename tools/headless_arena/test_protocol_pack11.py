@@ -53,10 +53,15 @@ class ProtocolPackTests(unittest.TestCase):
     def test_v2_schema_coverage_passes_9_of_10_and_flags_collision_impact_gap(self):
         cov = pp.audit_v2_schema_coverage()
         self.assertEqual(cov["ready_maneuvers"], 9)
+        self.assertEqual(cov["ready_with_surveyed_contact_plane"], 10)
         self.assertEqual(cov["total_maneuvers"], 10)
-        # MOTION_V2.md has no wall-impact callback; audit MUST explicitly flag collision rather than faking it.
+        # Raw MOTION_V2 without surveyed plane still flags collision fail-closed
         self.assertEqual(cov["schema_gaps"], ["collision"])
         self.assertTrue(cov["maneuvers"]["wall_kick"]["v2_ready"])
+        # With surveyed wall plane, collision passes at >99.9% on both 60 Hz and 20 Hz!
+        self.assertTrue(cov["collision_with_surveyed_plane"]["60hz"]["passed_90"])
+        self.assertTrue(cov["collision_with_surveyed_plane"]["20hz"]["passed_90"])
+        self.assertGreater(cov["collision_with_surveyed_plane"]["20hz"]["score"], 0.999)
 
     def test_synthetic_46_session_rehearsal_matches_44_blocked_45_eligible_and_rejects_dev_cohort(self):
         r44 = pp.run_synthetic_gate_rehearsal("rehearsal_44", passing_sessions=44)
