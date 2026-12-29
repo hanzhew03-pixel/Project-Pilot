@@ -224,5 +224,10 @@
     "wall_ratio": 1.8,
     "slide_low": 370,
     "slide_decay": 0.37
+  },
+  "wall_camera": {
+    "response_rate": 5.57,
+    "outward_degrees": 10.0,
+    "max_inward": 40.0
   }
 }

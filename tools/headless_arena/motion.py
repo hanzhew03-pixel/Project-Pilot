@@ -52,6 +52,13 @@ def load(path=CONFIG):
         raise ValueError('invalid wall drive')
     if 'wall_idle_decay' in cfg and not valid(cfg['wall_idle_decay']):
         raise ValueError('invalid idle decay')
+    if 'wall_camera' in cfg:
+        profile=cfg['wall_camera']
+        if (not isinstance(profile,dict) or not all(valid(profile.get(k)) for k in
+                ('response_rate','outward_degrees','max_inward')) or
+                max(profile['outward_degrees'],profile['max_inward'])>=90 or
+                not math.isfinite(profile['response_rate']*cfg['wall_limit'])):
+            raise ValueError('invalid wall camera')
     for k in ('walk_start_accel','wall_transfer_reach','wall_turn_rate','kick_up','kick_out','kick_along'):
         if k in cfg and not valid(cfg[k]):raise ValueError(k)
     if 'walk_start_accel' in cfg and 'start_hz' not in cfg:raise ValueError('start rate missing')
@@ -100,6 +107,30 @@ class Arena:
             raise ValueError(mode)
         self.mode=mode
         self.follow_layer=False
+
+    def passive_wall_yaw(self,entry_yaw):
+        """Optional level, forward-only straight wall view with no mouse input.
+
+        Call before step with the original entry yaw. Never apply to measured
+        view samples. Return the original yaw outside the calibrated envelope.
+        """
+        if type(entry_yaw) not in (float,int) or not math.isfinite(entry_yaw):
+            raise ValueError('entry yaw')
+        p=self.cfg.get('wall_camera')
+        n=self.wall_normal
+        if (not p or n is None or self.turning or abs(n[2])>1e-6 or
+                not 0<self.wall_age<self.cfg['wall_limit']):
+            return entry_yaw
+        tangent=np.array([-n[1],n[0]])
+        along=float(tangent@self.vel[:2])
+        if abs(along)<1e-6:return entry_yaw
+        sign=1 if along>0 else -1
+        heading=math.degrees(math.atan2(sign*tangent[1],sign*tangent[0]))
+        inward=sign*((entry_yaw-heading+180)%360-180)
+        if not 0<=inward<=p['max_inward']:return entry_yaw
+        t=p['response_rate']*self.wall_age
+        shift=(inward+p['outward_degrees'])*(1-(1+t)*math.exp(-t))
+        return entry_yaw-sign*shift
 
     def half(self,crouch=False,cfg=None):
         cfg=self.cfg if cfg is None else cfg
