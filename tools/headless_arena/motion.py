@@ -5,6 +5,7 @@ import numpy as np
 from curve import distance_at_speed
 import dynamics4,dynamics5,dynamics6
 import tactical8
+import detach_clock13
 from series_math import world_axis
 
 CONFIG = Path(__file__).with_name('physics_config.json')
@@ -59,6 +60,13 @@ def load(path=CONFIG):
                 max(profile['outward_degrees'],profile['max_inward'])>=90 or
                 not math.isfinite(profile['response_rate']*cfg['wall_limit'])):
             raise ValueError('invalid wall camera')
+    if 'wall_detach' in cfg:
+        d=cfg['wall_detach']
+        if (not isinstance(d,dict) or not all(valid(d.get(k)) for k in
+                ('window','outward','vertical_cap','drop_speed')) or
+                not all(valid(cfg.get(k)) for k in ('kick_up','kick_along','kick_out','double_up'))
+                or d['window']>=cfg['wall_limit'] or d['vertical_cap']<=cfg['kick_up']):
+            raise ValueError('invalid wall detach')
     for k in ('walk_start_accel','wall_transfer_reach','wall_turn_rate','kick_up','kick_out','kick_along'):
         if k in cfg and not valid(cfg[k]):raise ValueError(k)
     if 'walk_start_accel' in cfg and 'start_hz' not in cfg:raise ValueError('start rate missing')
@@ -148,6 +156,7 @@ class Arena:
         self.mode=mode
         self.after_kick=False
         self.cfg=new
+        self.detach_state=None
         if "combat_tactical" not in new:self.tactical=tactical8.Tactical()
         self.air_duck_age=None
         self.flight_clock=None
@@ -193,6 +202,7 @@ class Arena:
         self.landed_coast=False
         self.after_kick=False
         self.kicked_from=None
+        self.detach_state=None
         self.turning=False
         self.double_available=False
         self.ground_transition=None
@@ -312,6 +322,12 @@ class Arena:
                     break
         # A full number of 60 Hz steps can accumulate just below the limit.
         wall_expired = self.wall_age >= c['wall_limit'] - 1e-12
+        natural=(wall_expired and previous is not None and wall is not None
+                 and not grounded and not self.turning and abs(previous[2])<1e-6
+                 and wall[1]@previous>.99999)
+        if natural and 'wall_detach' in c and pressed and (jump_offset or 0)<0:
+            # An edge just before expiry still belongs to the attached step.
+            natural=wall_expired=False
         if not wall or wall_expired:
             self.wall_normal=None
             self.turning=False
@@ -398,6 +414,19 @@ class Arena:
         drive=grounded and mag and not jump and not crouch and launch is not None
         if not drive:
             self.starting=None
+        detach=c.get('wall_detach')
+        eligible=(detach and not stim_motion and not crouch and view_pitch==0 and
+                  direction[0]>0 and not direction[1])
+        if grounded or wall or not eligible:self.detach_state=None
+        if natural and eligible:
+            self.kicked_from=previous.copy()
+            self.detach_state=(0.,previous.copy())
+            self.double_available=True
+            self.vel[:2]+=previous[:2]*(detach['outward']-self.vel[:2]@previous[:2])
+            self.vel[2]=-detach['drop_speed']
+            self.wall_age=0.
+            self.events=('wall_detach',)
+            wall=None
         if wall and not wall_expired:
             self.flight_clock=None
             tangent=np.cross(Z,wall[1])
@@ -557,6 +586,20 @@ class Arena:
             self.wall_age=0.
         elif not wall:
             self.wall_age=0.
+            if self.detach_state is not None:
+                age,normal=self.detach_state
+                action=detach_clock13.classify(age,bool(pressed),jump_offset,detach['window'],self.double_available)
+                self.detach_state=None if pressed or age>=detach['window']+dt else (age+dt,normal)
+                if action=='kick':
+                    tangent=np.cross(Z,normal)[:2]
+                    impulse=math.copysign(c['kick_along'],self.vel[:2]@tangent)
+                    self.vel[:2]+=impulse*tangent+c['kick_out']*normal[:2]
+                    self.vel[2]=min(c['kick_up'],self.vel[2]+detach['vertical_cap'])
+                    self.events+=('kick',)
+                    self.after_kick=True
+                    self.flight_clock=None
+                    self.air_age=None
+                    pressed=False
             second=pressed and self.double_available and 'double_up' in c
             if self.air_age is not None:
                 if view_yaw is not None and s5 and not second:

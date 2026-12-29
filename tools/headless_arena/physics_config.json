@@ -229,5 +229,11 @@
     "response_rate": 5.57,
     "outward_degrees": 10.0,
     "max_inward": 40.0
+  },
+  "wall_detach": {
+    "outward": 70,
+    "window": 0.2,
+    "vertical_cap": 343,
+    "drop_speed": 72.5
   }
 }
