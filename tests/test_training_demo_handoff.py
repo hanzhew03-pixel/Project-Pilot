@@ -259,6 +259,34 @@ class TestDemoCollectorAndRunnerHandoff(unittest.TestCase):
             finally:
                 runner_mod.evaluate_policy = orig_eval
 
+    def test_all_6_seen_and_3_unseen_courses_complete_including_double_wall_chain(self):
+        from training.baselines import scripted_pilot_policy
+        from training.env import PilotArenaEnv
+        from training.routes import make_course
+        from training.transfer_eval import UNSEEN_BLIND_SUITE, make_unseen_course
+
+        for cname in ("flat_sprint", "slide_hurdle", "wall_corridor", "double_wall", "mixed_five_point", "stim_combo_lane"):
+            env = PilotArenaEnv(make_course(cname, seed=0), decision_ticks=3, enable_sensors=True)
+            obs, _ = env.reset(seed=0)
+            while True:
+                obs, _, term, trunc, info = env.step(scripted_pilot_policy(obs))
+                if term or trunc:
+                    m = info["metrics"]
+                    self.assertTrue(m.completed, f"seen course {cname} failed: {m}")
+                    if cname == "double_wall":
+                        self.assertGreaterEqual(m.wallrun_count, 2)
+                    break
+
+        for cname, seed in UNSEEN_BLIND_SUITE:
+            env = PilotArenaEnv(make_unseen_course(cname, seed=seed), decision_ticks=3, enable_sensors=True)
+            obs, _ = env.reset(seed=seed)
+            while True:
+                obs, _, term, trunc, info = env.step(scripted_pilot_policy(obs))
+                if term or trunc:
+                    m = info["metrics"]
+                    self.assertTrue(m.completed, f"unseen course {cname} failed: {m}")
+                    break
+
 
 if __name__ == "__main__":
     unittest.main()

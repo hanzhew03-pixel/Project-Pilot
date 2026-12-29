@@ -71,19 +71,19 @@ def scripted_pilot_policy(obs, *, max_yaw_delta=18.0, use_stim=False):
                 wall_intent = "left"
             elif right_wall_run > 0.5 and right_wall_dist < 0.6:
                 wall_intent = "right"
-        # On a wall over a chasm: kick off cleanly before wall_limit or when aligned!
+        # On a wall over a chasm: kick off cleanly before wall_limit or when aiming off the wall toward target!
         elif wall_running and ground_under > 0.50:
             wall_age_norm = float(obs[12])
-            if wall_age_norm > 0.68 or (
-                dist_norm < 0.70 and (
-                    (wall_side_sign < 0.0 and sin_b > 0.15)
-                    or (wall_side_sign > 0.0 and sin_b < -0.15)
-                )
-            ):
+            v_right_norm = float(obs[1])
+            aiming_away_from_wall = (
+                (wall_side_sign < 0.0 and (sin_b > 0.15 or v_right_norm < -0.22))
+                or (wall_side_sign > 0.0 and (sin_b < -0.15 or v_right_norm > 0.22))
+            )
+            if wall_age_norm > 0.68 or (dist_norm < 0.78 and aiming_away_from_wall):
                 jump = True
                 yaw_delta = max(-max_yaw_delta, min(max_yaw_delta, bearing_deg * 0.85))
-        # Airborne over chasm with double jump available -> save double jump for real descent!
-        elif not grounded and not wall_running and double_avail and float(obs[3]) < -0.60 and ground_under > 0.75:
+        # Airborne over true chasm (no floor within 160 HU probe -> ground_under >= 0.95): save double jump!
+        elif not grounded and not wall_running and double_avail and float(obs[3]) < -0.60 and ground_under > 0.95:
             jump = True
 
     return PilotAction(
