@@ -286,10 +286,33 @@ class AirSteeringSubstepTests(unittest.TestCase):
         self.assertNotIn("lurch", base.events)
         self.assertLess(abs(base.vel[1]), 15.0)
 
-        # Large misalignment (> minimum_cos = 0.2 -> > 11.5 deg) does not trigger standing lurch.
+        # Collinear forward (+1) and reverse (-1) do not trigger standing lurch.
         self.assertIsNone(substep11.standing_air_lurch(
-            np.array([260.0, 0.0]), np.array(substep11.world_axis(25.0, 0, -1)), self.cfg, 0.10,
+            np.array([260.0, 0.0]), np.array([1.0, 0.0]), self.cfg, 0.10,
         ))
+        self.assertIsNone(substep11.standing_air_lurch(
+            np.array([260.0, 0.0]), np.array([-1.0, 0.0]), self.cfg, 0.10,
+        ))
+        # Pre-rotated W -> A/D (15-33 deg pre-switch yaw, lead13/cone13/slow13 regime)
+        # triggers smooth boundary-consistent projection with exact A/D mirror symmetry.
+        for yaw_deg in (12.5, 25.0, 32.6):
+            v_left = substep11.standing_air_lurch(
+                np.array([260.0, 0.0]), np.array(substep11.world_axis(yaw_deg, 0, -1)), self.cfg, 0.15,
+            )
+            v_right = substep11.standing_air_lurch(
+                np.array([260.0, 0.0]), np.array(substep11.world_axis(-yaw_deg, 0, 1)), self.cfg, 0.15,
+            )
+            with self.subTest(yaw_deg=yaw_deg):
+                self.assertIsNotNone(v_left)
+                self.assertIsNotNone(v_right)
+                self.assertAlmostEqual(v_left[0], v_right[0], places=10)
+                self.assertAlmostEqual(v_left[1], -v_right[1], places=10)
+                aligned = -math.sin(math.radians(yaw_deg))
+                expected_x = 260.0 - (260.0 - 158.7) * (1.0 - aligned)
+                expected_y = 154.8 * math.cos(math.radians(yaw_deg))
+                self.assertAlmostEqual(v_left[0], expected_x, places=10)
+                self.assertAlmostEqual(v_left[1], expected_y, places=10)
+                self.assertLess(float(np.linalg.norm(v_left)), 260.0)
         # Outside turn_curve window (> 0.436 + 0.5/60) does not trigger standing lurch.
         self.assertIsNone(substep11.standing_air_lurch(
             np.array([260.0, 0.0]), np.array([0.0, 1.0]), self.cfg, 0.60,
@@ -420,7 +443,58 @@ class WallrunSubstepTests(unittest.TestCase):
         env.step((1, 0), wall_side=(1, 0, 0), view_yaw=90.0, view_pitch=0.0)
         self.assertEqual(env.wall_transition["kind"], "limit")
         self.assertAlmostEqual(env.wall_transition["time"], 0.005, places=9)
+        self.assertAlmostEqual(env.wall_transition["post_dt"], 1.0 / 60.0 - 0.005, places=9)
         self.assertIsNone(env.wall_normal)
+        self.assertIsNotNone(env.kicked_from)
+        self.assertTrue(env.double_available)
+        # Holding wall_side on the next step must NOT spuriously re-attach to the expired wall.
+        env.step((1, 0), wall_side=(1, 0, 0), view_yaw=90.0, view_pitch=0.0)
+        self.assertNotIn("wall", env.events)
+        self.assertIsNone(env.wall_normal)
+        # Double jump remains available after natural timeout even without prior takeoff jump.
+        env.step((1, 0), jump=True, wall_side=(1, 0, 0), view_yaw=90.0, view_pitch=0.0)
+        self.assertIn("double", env.events)
+
+    def test_wall_substep_exact_timeout_pre_step_jump_and_active_yaw_precedence(self):
+        # 1. Exact-frame timeout with jump_offset < 0 stays attached and fires wall kick.
+        env = Arena(_tall_wall_world(), CANDIDATE, mode="off")
+        env.cfg["wall_limit"] = 1.75
+        env.reset([83.96, 0.0, 120.0])
+        env.vel[:] = [0.0, 350.0, 0.0]
+        env.wall_age = sum(1.0 / 60.0 for _ in range(104))
+        env.step((1, 0), sprint=True, view_yaw=90.0, view_pitch=0.0, wall_side=(1, 0, 0))
+        self.assertIsNotNone(env.wall_normal)
+        # At exact wall_limit (105th boundary), jump_offset = -0.001 precedes timeout -> kick!
+        env.step((1, 0), sprint=True, jump=True, jump_offset=-0.001,
+                 view_yaw=90.0, view_pitch=0.0, wall_side=(1, 0, 0))
+        self.assertIn("kick", env.events)
+        self.assertEqual(env.wall_transition["kind"], "kick")
+        self.assertTrue(env.double_available)
+
+        # 2. Exact-frame timeout without jump prevents same-wall re-attach and preserves double jump.
+        env.reset([83.96, 0.0, 120.0])
+        env.vel[:] = [0.0, 350.0, 0.0]
+        env.wall_age = sum(1.0 / 60.0 for _ in range(104))
+        env.step((1, 0), sprint=True, view_yaw=90.0, view_pitch=0.0, wall_side=(1, 0, 0))
+        env.step((1, 0), sprint=True, view_yaw=90.0, view_pitch=0.0, wall_side=(1, 0, 0))
+        self.assertEqual(env.wall_transition["kind"], "limit")
+        self.assertIsNone(env.wall_normal)
+        self.assertTrue(env.double_available)
+        env.step((1, 0), sprint=True, view_yaw=90.0, view_pitch=0.0, wall_side=(1, 0, 0))
+        self.assertNotIn("wall", env.events)
+        self.assertIsNone(env.wall_normal)
+
+        # 3. Active view_yaw precedence: wallrun kick direction obeys caller-supplied active view_yaw
+        #    without injecting any implicit passive wall yaw rotation onto measured view samples.
+        env.reset([83.96, 0.0, 120.0])
+        env.vel[:] = [0.0, 260.0, 0.0]
+        for _ in range(30):
+            env.step((1, 0), sprint=True, view_yaw=64.0, view_pitch=0.0, wall_side=(1, 0, 0))
+        self.assertAlmostEqual(env._last_view_yaw, 64.0, places=9)
+        env.step((1, 0), sprint=True, jump=True, view_yaw=64.0, view_pitch=0.0, wall_side=(1, 0, 0))
+        self.assertIn("kick", env.events)
+        # Inward 26 deg active yaw triggers kick_inward reduction (outward < 205 HU/s).
+        self.assertLess(abs(env.vel[0]), self.cand_cfg["kick_out"] - 20.0)
 
     def test_wall_substep_exact_frame_timeout_boundary_150_and_175(self):
         # Match Codex 719e27b exact-frame floating-point boundary protection for both

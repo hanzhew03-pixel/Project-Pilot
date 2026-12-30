@@ -188,3 +188,41 @@
 - 【已验证 / 待实测机制线索】
   - **23 趟 `W` 连续转向（`0e5d8e8`）**：按重力反推物理时钟，19 趟未饱和首步的视角生效相对时滞全部量化为 $1/144\text{ s}$ 的整数倍（`{2, 3, 5, 6, 7} / 144 s` = `13.9–48.6 ms`），分成 20 Hz 服务端快照相位簇（`2/144 s` 簇全过、`5–7/144 s` 簇全败），而非物理模型误差。
   - **松键后空转竖速（10 样本）**：候选配置按 Codex 建议保持 `idle_vertical="gravity"`（MAE `9.80` vs `decay` `57.51 HU/s`）；离线反演观察到按切向速度时钟对齐时实测更贴近线性阻力 $dv_z/dt = -600 - k v_z$（$k \approx 1.25\text{ s}^{-1}$，时钟无关 MAE 由 `14.15 → 0.23 HU/s`），该项记为待 Codex 独立验证线索，**未写入候选配置**。
+
+---
+
+## 7. Revision 3：响应 Codex `cf78c0a..17bcae9` 三项专项任务（侧键冲量投影、主动视角优先与子步超时边界）
+
+围绕 Codex 在 `codex/pr2-development-ab` 新增的 `lead13`/`cone13`/`slow13`/`rate13`/`span13`/`release13` 开发包及 `e33d66c`/`0e45ad4`/`17bcae9` 补丁，本轮**零新增拟合参数、零轨迹反馈**，完成以下三项修复与审计：
+
+### 7.1 先转后换键 `W -> A/D` 零参数边界一致投影律（`standing_air_lurch`）
+
+- 【已验证】**根因定位**：`c3964a2` 中的 `standing_air_lurch()` 沿用了 `abs(aligned) > minimum_cos (0.2)`（$\arcsin(0.2) = 11.54^\circ$）硬截断，在 `lead13`/`cone13`/`slow13` 中 8/12 趟预转角达到 `12.5°–32.6°` 时直接抑制侧键冲量（导致 12 趟仅 4/12 通过）；而若简单移除阈值并沿用 `v_hat * along + wish * across`，在预转角较大时会多扣反向分量 `-\text{across}\sin\theta`（例如 `lead13[2]` 预测 `vx=84` vs 实测 `160.1 HU/s`）。
+- 【已验证】**零参数边界一致投影公式**：令 $\hat{\mathbf{v}} = \mathbf{v}/\|\mathbf{v}\|$，$\hat{\mathbf{w}} = \mathbf{w}/\|\mathbf{w}\|$，内积 $c = \hat{\mathbf{v}}\cdot\hat{\mathbf{w}}$，垂向分量 $\mathbf{w}_\perp = \hat{\mathbf{w}} - c\hat{\mathbf{v}}$，仅复用已验证的 `air_response.turn_curve`（`along`, `across`）与 `speed_margin`：
+  $$v_{\text{along}} = \|\mathbf{v}\| - (\|\mathbf{v}\| - \text{along})(1 - c), \qquad \mathbf{v}_{\text{new}} = v_{\text{along}}\hat{\mathbf{v}} + \text{across}\,\mathbf{w}_\perp$$
+  - 精确满足全部边界恒等式：$\hat{\mathbf{w}} = +\hat{\mathbf{v}}$（$c=+1,\mathbf{w}_\perp=0$）返回 `None` 零阻力；$\hat{\mathbf{w}} = -\hat{\mathbf{v}}$（$c=-1,\mathbf{w}_\perp=0$）返回 `None` 排除纯反向；$\hat{\mathbf{w}} \perp \hat{\mathbf{v}}$（$c=0,\mathbf{w}_\perp=\hat{\mathbf{w}}$）退化为已验证 `dynamics4` 精确公式 `along * v_hat + across * w_hat`；全圆域连续平滑无截断悬崖。
+- 【已验证】**严格因果开环对照结果（全部 7 个开发包 36 趟，仅读初态与主机键鼠流，无轨迹反馈）**：
+
+| 数据包 | 趟数 | `c3964a2` (旧) 通过 | Revision 3 (步首鼠标) 通过 | 偏转角 MAE (°) | 侧移 MAE (HU) | 末速 MAE (HU/s) | 同帧切键前鼠标排序诊断 MAE (° / HU / HU/s) |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `host12.json` | 12 | 12/12 | **12/12** | 1.013 | 4.059 | 1.554 | 0.981 / 4.299 / 1.577 |
+| `general12.json` | 4 | 4/4 | **4/4** | 0.267 | 0.818 | 1.924 | 0.267 / 0.818 / 1.924 |
+| `lead13.json` (`15°–33°`) | 4 | 0/4 | **4/4** | 2.835 | 4.879 | 7.834 | **1.733 / 3.961 / 5.534** |
+| `cone13.json` (`5°–13°`) | 4 | 2/4 | **4/4** | 0.576 | 3.027 | 3.969 | 0.899 / 4.757 / 3.918 |
+| `slow13.json` (`8°–16°`) | 4 | 2/4 | **4/4** | 0.205 | 2.240 | 3.928 | **0.123 / 3.052 / 2.235** |
+| **核心 5 包合计** | **28** | **20/28** | **28/28** | — | — | — | **28/28** |
+| `rate13.json`（0.56 s 极小角） | 4 | 0/4 | 0/4 | 0.158 | 0.348 | 0.258 | 同左（实测 `0.16°`，不自动豁免） |
+| `span13.json`（0.80 s 纯 W） | 4 | 1/4 | 1/4 | 0.173 | 2.737 | 0.527 | 同左（方向/末速 4/4，侧移受落地高度差影响） |
+
+### 7.2 `e33d66c`（`passive_wall_yaw`）主动输入优先审计
+
+- 【已验证】核查 `e33d66c` 与 PR #2 `motion.py` / `substep11.py`：`Arena.step()` 始终严格服从调用方传入的主动 `view_yaw`，`CausalInputSchedule` 仅消费外部输入样本，**绝不**在有主动鼠标/实测视角样本时隐式叠加或覆盖被动回正视角。新增单测 `test_wall_substep_exact_timeout_pre_step_jump_and_active_yaw_precedence` 锁定该行为。
+
+### 7.3 `0e45ad4`/`17bcae9`（`wall_detach`）子步超时边界与 `release13` 审计
+
+- 【已验证】**定位并修复两项 `wall_substep` 超时边界缺陷（不重复实现 Codex 的 `wall_detach` 状态机）**：
+  1. **中步超时后次帧误重贴与 `double_available` 遗漏**：当 `midstep_entry=True` 在步内非零时刻上墙（形成分数 `wall_age`）时，`wall_limit` 会在第 105 步的步内由 `wall_step_substep` 触发 `hit_limit=True`。旧版在重置 `wall_normal=None, wall_age=0` 时未写入 `kicked_from` 与 `double_available=True`，导致持续按 `W` + `wall_side` 时第 106 步立刻重新贴回同一面墙。现已在 `wall_substep` 启用路径下于精确帧超时与步内超时统一写入 `kicked_from = normal`、`double_available = True` 并在 `wall_transition['limit']` 显式暴露 `post_dt`（剩余步内下落时间），同时默认 `physics_config.json` 保持 0 改动。
+  2. **同帧 `jump_offset < 0` 附墙优先**：在 `wall_substep` 启用路径下，若精确到达 `wall_limit` 帧出现 `pressed and (jump_offset or 0) < 0`，判定该起跳边沿发生在超时之前并执行附墙蹬跳（与 Codex `test_grace13.test_pre_step` 一致）。
+  3. **合并 `0e45ad4`/`17bcae9` 时的显式接口注意**：当 `wall_substep` 与 `wall_detach` 合并后，因 `midstep_entry` 会产生分数 `wall_age`，步顶 `wall_expired` 不会触发，必须在 `hit_limit` 分支同步接入 `wall_detach`（施加 `outward` 推力与 `-drop_speed`，并以 `detach_state = (post_dt, normal)` 启动 0.20 s 宽限窗计时）。
+- 【已验证】**`release13.json`（8 趟正反直墙松键）复核**：`wall_transition['release']['post_idle_vel'][2]`（首 144 Hz 空转步 `-600/144 = -4.167 HU/s`）使 8 趟 `release_vz` MAE 由 **`4.3485 → 0.5105 HU/s`**（8.5× 下降），在独立批次上再次验证了 `post_idle_vel` 机制。
+- 【已验证】**单测复跑**：`tools/headless_arena` **86/86 PASS**（新增 `standing_air_lurch` 预转角/对称性单测及 `wall_substep` 超时/同帧排序/主动视角优先单测），`tests/test_motion_gate` **14/14 PASS**。仍未进入正式 46 场验收与训练。

@@ -326,6 +326,10 @@ class Arena:
                     break
         # A full number of 60 Hz steps can accumulate just below the limit.
         wall_expired = self.wall_age >= c['wall_limit'] - 1e-12
+        if (wall_expired and wall_sub_cfg is not None and previous is not None
+                and wall is not None and pressed and (jump_offset or 0) < 0):
+            # An edge just before expiry still belongs to the attached step.
+            wall_expired = False
         if not wall or wall_expired:
             if previous is not None:
                 self.wall_transition=dict(
@@ -333,6 +337,9 @@ class Arena:
                     time=0.,normal=previous.copy(),pre_feet=feet_step_start.copy(),
                     pre_vel=self.vel.copy(),contact_feet=self.feet.copy(),
                     contact_vel=self.vel.copy(),wall_age=float(self.wall_age))
+            if wall_expired and wall_sub_cfg is not None and previous is not None:
+                self.kicked_from=previous.copy()
+                self.double_available=True
             self.wall_normal=None
             self.turning=False
             self._wall_sub=None
@@ -528,10 +535,13 @@ class Arena:
                         kind='limit',time=float(used_dt),normal=wall[1].copy(),
                         pre_feet=feet_step_start.copy(),pre_vel=vel_at_limit.copy(),
                         contact_feet=at_limit.copy(),contact_vel=vel_at_limit.copy(),
+                        post_dt=float(post_dt),
                         wall_age=float(c['wall_limit']))
                     tan_disp+=vt_end*post_dt
                     z_disp+=vz_end*post_dt-.5*c['gravity']*post_dt*post_dt
                     vz_end-=c['gravity']*post_dt
+                    self.kicked_from=wall[1].copy()
+                    self.double_available=True
                     self.wall_normal=None
                     self.wall_age=0.
                     self._wall_sub=None

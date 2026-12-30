@@ -197,29 +197,47 @@ class PlannedInputSchedule(CausalInputSchedule):
 
 
 def standing_air_lurch(v, wish, cfg, air_age):
-    """Standing pure-lateral rising-edge lurch using verified air_response.turn_curve.
+    """Standing side-edge lurch using verified air_response.turn_curve.
 
-    Reuses verified air_response constants (turn_curve, speed_margin, minimum_cos)
-    and exact dynamics4 velocity formula without introducing fitted parameters.
+    Zero new fitted parameters: reuses only verified turn_curve and speed_margin.
+    Decomposes unit wish w_hat along/perpendicular to velocity heading v_hat:
+        aligned = v_hat . w_hat
+        perp    = w_hat - aligned * v_hat
+        v_along = speed - (speed - along) * (1 - aligned)
+        v_new   = v_along * v_hat + across * perp
+
+    Boundary identities:
+    - At w_hat == +v_hat (aligned=+1, perp=0): returns None (pure forward, zero drag).
+    - At w_hat == -v_hat (aligned=-1, perp=0): returns None (collinear reverse).
+    - At w_hat perp v_hat (aligned=0, perp=w_hat): matches verified dynamics4
+      turn_curve identically (v_hat * along + w_hat * across).
+    - Smooth across pre-rotated W -> A/D transitions (e.g. 5-35 deg pre-switch yaw)
+      with no artificial minimum_cos cutoff cliff.
+
     Returns updated 2D velocity array when triggered, else None.
     """
     a = cfg.get("air_response")
     v_arr = np.asarray(v, dtype=float)
     w_arr = np.asarray(wish, dtype=float)
     speed = float(np.linalg.norm(v_arr))
-    if a is None or air_age is None or speed <= 1e-12 or not w_arr.any():
+    w_norm = float(np.linalg.norm(w_arr))
+    if a is None or air_age is None or speed <= 1e-12 or w_norm <= 1e-12:
         return None
     if abs(speed - float(cfg["sprint"])) > float(a["speed_margin"]):
         return None
-    aligned = float((v_arr @ w_arr) / speed)
-    if abs(aligned) > float(a["minimum_cos"]):
+    v_hat = v_arr / speed
+    w_hat = w_arr / w_norm
+    aligned = float(v_hat @ w_hat)
+    perp = w_hat - aligned * v_hat
+    if float(np.linalg.norm(perp)) <= 1e-9 or aligned >= 1.0 - 1e-9:
         return None
     knots = np.asarray(a["turn_curve"], dtype=float)
     if float(air_age) > float(knots[-1, 0]) + 0.5 / float(cfg["hz"]):
         return None
     along = float(np.interp(float(air_age), knots[:, 0], knots[:, 1]))
     across = float(np.interp(float(air_age), knots[:, 0], knots[:, 2]))
-    return v_arr * (along / speed) + w_arr * across
+    v_along = speed - (speed - along) * (1.0 - aligned)
+    return v_hat * v_along + perp * across
 
 
 @dataclass(frozen=True)
