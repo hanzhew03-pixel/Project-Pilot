@@ -1,7 +1,7 @@
 # 115 无渲染 RL 训练场架构、加速验证与 `motion-90-v1` 接入就绪报告
 
 - **基准分支 / 提交**：`codex/075-offline-probe-triage` @ `b881c1d8f4d09aab95c525d5e354c7f94097b5fd`
-- **日期**：2026-12-30（UTC+8，Revision 3 全栈零冲突与跨轨端到端验证）
+- **日期**：2026-12-30（UTC+8，Revision 4 零参数预转侧键冲量 28/28、子步超时边界审计与四轨零冲突验证）
 - **边界声明**：本批次全部工作严格离线，未修改 `main` 与 `codex/075-offline-probe-triage`，未操作游戏客户端或私服，未安装任何第三方包，未启动任何正式模型训练，未使用正式留出数据调参。所有大规模训练仍受 `docs/MOTION_GATE.md`（`motion-90-v1` 45/46 独立留出）与人工/Codex 双锁签审约束。
 
 ---
@@ -12,8 +12,8 @@
 
 | PR | 分支 / Base | 远端 SHA | 单测结果 | 核心能力 |
 |---|---|---|---|---|
-| **#2** | `antigravity/air-steer-wallrun-calibration` → `codex/075-offline-probe-triage` | `c3964a2` | `85/85` + `14/14` | 144 Hz 严格因果空中转向进位子步（`CausalInputSchedule` 墙钟防泄露 + `PlannedInputSchedule` 分离）、站姿 `W→A/D` `standing_air_lurch`（零新拟合参数，`host12.json`+`general12.json` **16/16 全过**）、步内入墙与 `post_idle_vel` 松键瞬态（`release_vz` MAE `4.19→0.13 HU/s`）、同步 `719e27b` 精确帧 `wall_limit` 边界保护 |
-| **#14** | `antigravity/open-loop-ab-harness` → `antigravity/air-steer-wallrun-calibration` | `530b7b6` | `89/89` | 统一严格因果零反馈开环 A/B CLI（`ab_replay11.py`），单命令复现全部 4 份 Codex 开发脱敏包：`host12.json`（12/12）、`general12.json`（4/4）、`wall12.json`（6/6，`96.89%–98.91%`）与 `0e5d8e8/traces.json`（5 趟直墙 `spatial_zy=0.334 HU`、`release_vz_post_idle=0.1341 HU/s` + 23 趟转向） |
+| **#2** | `antigravity/air-steer-wallrun-calibration` → `codex/075-offline-probe-triage` | `27a746b` | `86/86` + `14/14` | 144 Hz 严格因果空中转向进位子步（`CausalInputSchedule` 墙钟防泄露 + `PlannedInputSchedule` 分离）、零参数边界一致投影律 `standing_air_lurch`（核心 5 包 `host12`+`general12`+`lead13`+`cone13`+`slow13` **28/28 全过**，含 `15°–33°` 预转切键）、步内入墙与 `post_idle_vel` 松键瞬态（`0e5d8e8` `4.19→0.13`、`release13` `4.35→0.51 HU/s`）、同步 `719e27b` 精确帧 `wall_limit` 边界保护 + `wall_substep` 中步超时防次帧重贴/`double_available`/同帧 `jump_offset<0` 附墙优先与主动视角优先锁定 |
+| **#14** | `antigravity/open-loop-ab-harness` → `antigravity/air-steer-wallrun-calibration` | `1a6b65f` | `91/91` | 统一严格因果零反馈开环 A/B CLI（`ab_replay11.py`，含 `--key-yaw-order` 同帧键鼠顺序诊断），单命令复现全部 9 份 Codex 开发脱敏包：`host12`（12/12）、`general12`（4/4）、`lead13`（4/4）、`cone13`（4/4）、`slow13`（4/4）（**核心 28/28 全过**）、`rate13`/`span13`、`wall12`（6/6，`96.89%–98.91%`）与 `0e5d8e8/traces.json` |
 | **#5** | `antigravity/headless-arena-speedup` → `codex/075-offline-probe-triage` | `5e3baad` | `69/69` | 三角形 SAT 轴预计算 + **O(1) 有界 32k 热三角槽池**（748,310 三角天使城量级稳态 **+48%**：`1,251.2→1,849.4 phys steps/s`，单 worker 内存硬上限 `≤ 31.5 MB`）+ 按格打包 AABB（单射线 **+40%**）+ 共享起点 3-矩阵乘 `trace_rays_batch`（2,962 三角城市扇形 **+129%**，`1e-10` 精确等价） |
 | **#9** | `antigravity/motion-gate-extractor` → `codex/075-offline-probe-triage` | `5ad441b` | `69/69` | 实机与模拟共用的 `motion-90-v1` 十项动作提取器 + Rule #3 独立离散方向核验 + 回调倒序/`wall_touch`/缺失按钮时间严格拒收 |
 | **#12** | `antigravity/stim-v2-lock-tools` → `antigravity/motion-gate-extractor` | `5498370` | `77/77` + `2/2` | `stim-motion-v1` 配对兴奋剂连招门控（含多场 `lower95` 汇总、来源去重拦截与 `MOTION_V2` JSONL 命令行入口）+ `v2_adapter11`（`wall_running=True` 下 `land` 强制归类 `wall_touch`、显式 `wall_end+jump` 回调映射为 `kick`、保留 `event_times_rel`、**可选实测墙面 `contact_plane` 精确提取 25° 斜撞并分离首碰 `109.88` vs 持续推墙 `117.13 HU/s`**、上报缺失按钮通道）+ 本机 `tools/northstar_lock.py` 互斥锁 |
@@ -29,13 +29,13 @@
 
 ## 2. 全栈合并集成验证结果（【已验证】）
 
-在本地临时合入全部 4 条独立分支线（`#14 530b7b6 + #5 5e3baad + #11 5d47b13 + #13 e170d92`）后的端到端验证结果（测试平台：Windows 10 22H2, AMD Ryzen 5 5600, Python 3.11.9, NumPy 2.4.6，零额外依赖）：
+在本地临时合入全部 4 条独立分支线（`#14 1a6b65f + #5 5e3baad + #11 5d47b13 + #13 e170d92`）后的端到端验证结果（测试平台：Windows 10 22H2, AMD Ryzen 5 5600, Python 3.11.9, NumPy 2.4.6，零额外依赖）：
 
 1. **零合并冲突**：4 条线自动 `ort` 合并退出码 `0`，无任何文件冲突。
-2. **全仓库测试通过（1,196 / 1,196）**：
-   - `tools/headless_arena/test_*.py`：**110/110 通过**（耗时 `1.997 s`）。
+2. **全套测试通过**：
+   - `tools/headless_arena/test_*.py`：**112/112 通过**（耗时 `2.036 s`）。
    - `tests/test_training_*.py`：**43/43 通过**（含 `value_clip_eps` `float64` 中心差分 `< 1e-6`、D-016 最优检查点保全、6 套内置课程含 `double_wall` + 3 套盲测路线共 **9/9 100% 完赛**）。
-   - `tests/test_motion_gate.py`：**14/14 通过**；`tests/test_northstar_lock.py`：**2/2 通过**；`tests/test_client_probe_triage.py` 与全部存量测试均通过。
+   - `tests/test_motion_gate.py` + `tests/test_northstar_lock.py`：**16/16 通过**（`14 + 2`）；全部存量测试均通过。
 3. **跨轨端到端闭环验证（纯合成内存彩排，未启动正式训练）**：
    - `protocol_pack11.run_synthetic_gate_rehearsal()`（PR #13）直接对接 `training.gate_guard.assert_training_authorized()`（PR #11）：`44/46` 严格触发 `TrainingGateError` 阻断；`45/46` + 显式双签通过。
    - 在 `config_candidate_substep11.json`（PR #2）下，`demo_collector` 4/4 合成课程 100% 完赛（458 步）→ `BCUpdater` 热启动 → `.npz` 无损检查点交接 → `GatedExperimentRunner(use_subproc=True, config_path=..., init_checkpoint=...)` 全程通过，脱敏报告仅记录配置基名（不泄露本机绝对路径）。
@@ -64,5 +64,6 @@
 ## 3. 距离正式授权首轮短训的剩余前置项
 
 1. **【`MOTION_V2` 10/10 已闭环】**：通过 PR #12（`4ad711e`）与 PR #13（`514acc1`），现行 `docs/MOTION_V2.md`（无需修改北极星 v2 采数脚本或 `tools/check_motion.py`）在为 `collision` 显式提供实测墙面 `contact_plane` 后，全部 **10/10** 项动作已于 60 Hz 与 20 Hz 端到端打通（其中 25° 斜撞精度 `99.97%` 且自动分离首碰 `109.88 HU/s` 与持续推墙 `117.13 HU/s`；未提供 `contact_plane` 时仍严格拒收）。
-2. **【Codex 主线】完成 `motion-90-v1` 46 场独立留出实测与兴奋剂配对复核**：接入 PR #9/#12/#13 对称提取 10 项动作指标并核查离散方向、`wall_touch` 重分类与回调顺序；结合 PR #2/#14 复核空中大偏角切键与墙跑 1.75 s 末端行为，待达到 `45/46`（单侧 95% 置信下界 ≥ 90%）且 `frozen=true, reviewed=true`。
+2. **【建议冻结线与合入顺序】**：
+   - 开发微样本主干现已充分覆盖空中连续转向（`28/28`）、直墙持键超时（`6/6`）、松键（`release13` `0.51 HU/s`）、被动回正（`kick13` 18/18）与自然离墙宽限窗（`grace_summary13` 36/36、`chain13` 6/6）。建议以当前修订版作为**开发冻结线**，不再继续追加 dev 微样本，直接合入四条零冲突分支线（`#2/#14` + `#5` + `#9/#12/#13` + `#4/#6/#7/#8/#11` + `#10`），随即进入 `motion-90-v1` 46 场正式独立留出实测（目标 `45/46`，单侧 95% 置信下界 ≥ 90% 且 `frozen=true, reviewed=true`）与 D-043 `stim-motion-v1` 配对实测。
 3. **【用户 + Codex 签审】**：物理门槛通过后，由用户与 Codex 共同确认 `TrainingSignoff`（目标修订号、随机种子、基线、步数与时长上限），再启用 `training/runner.py` 执行首轮小规模对照实验（D-016）。
