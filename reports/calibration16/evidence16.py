@@ -30,8 +30,12 @@ def check_source(markers,expected,run_id):
 
 
 def events(path):
+    return decode(Path(path).read_bytes())
+
+
+def decode(blob):
     # Ignore unrelated log lines and console compilation echoes.
-    for raw in Path(path).read_bytes().splitlines():
+    for raw in blob.splitlines():
         if b"[SCRIPT SV] [info] PP_M90 " not in raw:
             continue
         payload=raw.split(b"[SCRIPT SV] [info] PP_M90 ",1)[1].decode("utf8").split()
@@ -41,12 +45,17 @@ def events(path):
 
 
 def check_log(path,expected,run_id):
+    return validate(list(events(path)),expected,run_id)
+
+
+def validate(records,expected,run_id):
     markers=[]
     active=None
     counts=Counter()
     widths={'PRE':4,'T':6,'F':22,'A':12,'E':11}
     last={}
-    for p in events(path):
+    prepared=set()
+    for p in records:
         kind,run,tid=p[:3]
         if widths.get(kind)!=len(p):
             raise ValueError("partial or unknown runtime line")
@@ -54,11 +63,14 @@ def check_log(path,expected,run_id):
             raise ValueError("mixed sources")
         if kind=="PRE":
             idx=len(markers)//2
-            if active or idx>=len(expected) or (tid,p[3])!=expected[idx]:
+            if active or tid in prepared or idx>=len(expected) or (tid,p[3])!=expected[idx]:
                 raise ValueError("unexpected preamble")
+            prepared.add(tid)
         elif kind=="T":
             if len(p)!=6:raise ValueError("invalid boundary")
             markers.append((run,tid,p[3],p[4],float(p[5])))
+            if p[4]=="end" and last.get(tid,-1)>float(p[5])+1e-6:
+                raise ValueError("frame beyond end")
             active=tid if p[4]=="start" else None
         elif tid!=active:
             raise ValueError("record outside trial")
@@ -66,11 +78,36 @@ def check_log(path,expected,run_id):
             seq=int(p[3])
             if seq!=counts[tid]+1 or not all(math.isfinite(float(v)) for v in p[4:]):
                 raise ValueError("frame gap or nonfinite data")
-            if float(p[4])<=last.get(tid,-1):
+            if any(x not in ('0','1') for x in p[15:]):
+                raise ValueError("invalid flag")
+            if float(p[4])<=last.get(tid,-1) or float(p[4])<markers[-1][4]-1e-6:
                 raise ValueError("frame clock regression")
             last[tid]=float(p[4])
             counts[tid]+=1
+        elif kind in ("A","E"):
+            # Callback times and visual frames are different clock domains.
+            values=p[4:] if kind=="E" else p[3:]
+            if not all(math.isfinite(float(v)) for v in values):
+                raise ValueError("nonfinite event")
     check_source(markers,expected,run_id)
     if any(counts[t]<4 for t,_ in expected):
         raise ValueError("insufficient frames")
     return sum(counts.values())
+
+
+def verified_sources(sources):
+    """Accept complete, distinct runs only. Yield nothing until all have passed."""
+    runs=set()
+    trials=set()
+    outputs=[]
+    for path,expected,run_id in sources:
+        if run_id in runs or any(t in trials for t,_ in expected):
+            raise ValueError("reused run or trial ID")
+        records=list(events(path))
+        count=validate(records,expected,run_id)
+        runs.add(run_id)
+        trials.update(t for t,_ in expected)
+        outputs.append((count,records))
+    if not outputs:
+        raise ValueError("no evidence")
+    return outputs

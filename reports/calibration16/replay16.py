@@ -6,7 +6,7 @@ import sys
 SRC=Path(__file__).resolve().parents[2]/"tools/headless_arena"
 sys.path.insert(0,str(SRC))
 import live_gate_runner11 as l
-from evidence16 import check_log,events
+from evidence16 import verified_sources
 
 
 def expected(mode):
@@ -19,8 +19,8 @@ def expected(mode):
 def replay(path,mode):
     run="dryrun_v2_"+mode[0]
     exp=expected(mode)
-    frames=check_log(path,exp,run)
-    trials=l.parse_m90_log("PP_M90 "+" ".join(p) for p in events(path))
+    [(frames,records)]=verified_sources([(path,exp,run)])
+    trials=l.parse_m90_log("PP_M90 "+" ".join(p) for p in records)
     print("verified boundaries",len(exp),"frames",frames)
     arena=l.Arena(l.Geometry(l.DEFAULT_ANGEL_CITY_ROOT),l.DEFAULT_CANDIDATE_CONFIG)
     if mode=='motion':
