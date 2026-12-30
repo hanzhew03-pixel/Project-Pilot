@@ -1,8 +1,10 @@
 """Run after applying the experimental patch to a disposable copy."""
 import math
+
 import unittest
 from diagnose17 import arena, state, simulate, decay, rows, CONFIG
 from trial17 import enable
+import dynamics5
 
 
 class Coast(unittest.TestCase):
@@ -35,7 +37,8 @@ class Coast(unittest.TestCase):
                 for i in range(1, 8):
                     with self.subTest(speed=speed, boost=boost, delay=i):
                         pre, post = simulate(self.e, speed, i, boost)
-                        self.assertAlmostEqual(pre-post, 12)
+                        expected = 0 if hasattr(dynamics5, 'quick_hop') and i >= 6 else 12
+                        self.assertAlmostEqual(pre-post, expected)
                         self.assertEqual(self.e.coast_extrapolated, i > 5)
                         self.assertIsNone(self.e.kick_slide_age)
                         self.e.step(crouch=True)

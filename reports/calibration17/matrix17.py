@@ -70,12 +70,13 @@ def main():
             for lag in (-1, 0, 1):
                 for delay, *data in branches(e, *approach(e, p, boost, lag)):
                     groups[delay-1].append(data)
-        print("late" if boost else "base", "delay n complete over loss12 mean_air min_pre max_pre extrapolated")
+        print("late" if boost else "base", "delay n complete over loss12 mean_air min_pre max_pre extrapolated loss0")
         for i, group in enumerate(groups):
             ok, peaks, pre, post, extra = zip(*group)
             print(i+1, len(group), sum(ok), sum(x > r.sg.ROUTE_SAFETY_CAP_HU_S for x in peaks),
                   sum(valid and abs(x-y-12) < .001 for valid, x, y in zip(ok, pre, post)),
-                  round(mean(post), 3), round(min(pre), 3), round(max(pre), 3), sum(extra))
+                  round(mean(post), 3), round(min(pre), 3), round(max(pre), 3), sum(extra),
+                  sum(valid and abs(x-y) < .001 for valid, x, y in zip(ok, pre, post)))
 
 
 if __name__ == "__main__":
