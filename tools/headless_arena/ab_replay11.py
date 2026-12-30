@@ -61,17 +61,27 @@ def make_straight_wall_world(*, axis="y", wall_plane=33.1587):
     return g
 
 
-def replay_host_turn(trial, cfg_path=CONFIG, *, max_steps=240):
+def replay_host_turn(trial, cfg_path=CONFIG, *, max_steps=240, key_yaw_order=False):
     """Replay one host-key/mouse air-turn trial strictly causally and open-loop.
 
     At each 60 Hz step t_step, applies ONLY host key and calibrated mouse events
-    with timestamp <= t_step. Never reads measured sample positions or velocities.
+    with timestamp <= t_step. When key_yaw_order=True, evaluates the rising A/D
+    side-key edge at the last mouse sample with timestamp <= t_key_press (still
+    strictly causal) to diagnose same-step key-vs-mouse ordering.
+    Never reads measured sample positions or velocities.
     """
     env = Arena(make_flat_world(), cfg_path, mode="off")
     env.reset([0.0, 0.0, 0.0])
     dt = 1.0 / float(env.cfg["hz"])
     keys = trial["keys"]
     mouse = trial["mouse"]
+    ad_times = [float(tk) for tk, key, down in keys if key in ("A", "D") and int(down) == 1]
+    t_ad = ad_times[0] if ad_times else None
+    yaw_at_ad = 0.0
+    if t_ad is not None:
+        for tm, _, yaw_est in mouse:
+            if float(tm) <= t_ad + 1e-12:
+                yaw_at_ad = float(yaw_est)
 
     def _causal_input(t_step):
         kstate = {"W": 0, "S": 0, "A": 0, "D": 0, "jump": 0}
@@ -86,8 +96,12 @@ def replay_host_turn(trial, cfg_path=CONFIG, *, max_steps=240):
 
     took_off = False
     takeoff_pos = None
+    ad_used = False
     for step_idx in range(max_steps):
         direction, jump, yaw = _causal_input(step_idx * dt)
+        if key_yaw_order and not ad_used and direction[0] == 0 and direction[1] != 0:
+            yaw = yaw_at_ad
+            ad_used = True
         prev_vel = env.vel.copy()
         env.step(direction, sprint=True, jump=jump, view_yaw=yaw)
         if not took_off and "jump" in env.events:
@@ -118,7 +132,7 @@ def _within_10_pct(real_val, sim_val):
     return abs(sim_val - real_val) / abs(real_val) <= 0.10
 
 
-def evaluate_host_bundle(trials, cfg_a=CONFIG, cfg_b=None, *, batches=None):
+def evaluate_host_bundle(trials, cfg_a=CONFIG, cfg_b=None, *, batches=None, key_yaw_order=False):
     """Evaluate A vs optional B on a host-input air-turn bundle."""
     selected = []
     for idx, t in enumerate(trials):
@@ -136,7 +150,7 @@ def evaluate_host_bundle(trials, cfg_a=CONFIG, cfg_b=None, *, batches=None):
         passed = 0
         rows = []
         for idx, t in selected:
-            sim = replay_host_turn(t, cfg_p)
+            sim = replay_host_turn(t, cfg_p, key_yaw_order=key_yaw_order)
             base = t["baseline"]
             rd = float(base["turn_degrees"][0])
             rl = float(base["lateral_distance"][0])
@@ -516,15 +530,17 @@ def main(argv=None):
     p.add_argument("--traces", default=None, help="Sanitized 0e5d8e8 traces.json path")
     p.add_argument("--ab-ref", default=None, help="Optional 0e5d8e8 ab.json path for turn reference metrics")
     p.add_argument("--wall-limit", type=float, default=None, help="Optional wall_limit override (e.g. 1.75)")
+    p.add_argument("--key-yaw-order", action="store_true",
+                   help="Evaluate rising A/D edge at mouse yaw timestamp <= key press time (same-step ordering diagnostic)")
     args = p.parse_args(argv)
 
-    summary = {"config_a": args.config_a, "config_b": args.config_b}
+    summary = {"config_a": args.config_a, "config_b": args.config_b, "key_yaw_order": args.key_yaw_order}
     if args.host:
         summary["host_bundles"] = {}
         for hpath in args.host:
             trials = json.loads(Path(hpath).read_bytes())
             summary["host_bundles"][Path(hpath).name] = evaluate_host_bundle(
-                trials, cfg_a=args.config_a, cfg_b=args.config_b
+                trials, cfg_a=args.config_a, cfg_b=args.config_b, key_yaw_order=args.key_yaw_order
             )
     if args.wall12:
         wtrials = json.loads(Path(args.wall12).read_bytes())

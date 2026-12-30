@@ -108,6 +108,37 @@ class ABReplayHarnessTests(unittest.TestCase):
         sim_b = ab.replay_traces0e5_wall(wall_trial, CANDIDATE)
         self.assertLess(sim_b["release_vz_post_idle"], sim_b["release_vz_contact"])
 
+    def test_prerotated_lurch_and_key_yaw_order_diagnostic(self):
+        # Synthetic pre-rotated W -> A transition (25 deg before switch, mouse continues
+        # inside the same 60 Hz step from 25 -> 30 deg after key press).
+        trial = {
+            "batch": 5,
+            "keys": [
+                [0.0, "W", 1],
+                [0.20, "jump", 1],
+                [0.27, "jump", 0],
+                [0.39, "W", 0],
+                [0.39, "A", 1],
+                [0.95, "A", 0],
+            ],
+            "mouse": [
+                [0.30, -400, 12.0],
+                [0.388, -400, 25.0],
+                [0.395, -200, 30.0],
+                [0.50, -600, 60.0],
+                [0.65, -600, 90.0],
+            ],
+        }
+        r_step = ab.replay_host_turn(trial, CANDIDATE, key_yaw_order=False)
+        r_key = ab.replay_host_turn(trial, CANDIDATE, key_yaw_order=True)
+        # Both must trigger smooth lurch (> 70 deg turn, > 180 HU/s exit speed) and
+        # key_yaw_order uses the earlier 25 deg yaw rather than 30 deg at the edge.
+        self.assertGreater(r_step["turn_degrees"], 70.0)
+        self.assertGreater(r_key["turn_degrees"], 70.0)
+        self.assertGreater(r_step["exit_speed"], 180.0)
+        self.assertGreater(r_key["exit_speed"], 180.0)
+        self.assertNotAlmostEqual(r_step["exit_speed"], r_key["exit_speed"], places=2)
+
 
 if __name__ == "__main__":
     unittest.main()
