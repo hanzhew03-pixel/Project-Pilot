@@ -1,0 +1,91 @@
+--- a/tools/headless_arena/motion.py
++++ b/tools/headless_arena/motion.py
+@@ -162,6 +162,7 @@
+             raise ValueError('new hull obstructed; reset before switching')
+         self.mode=mode
+         self.after_kick=False
++        self.neutral_kick_slide=False
+         self.detach_state=None
+         self.cfg=new
+         if "combat_tactical" not in new:self.tactical=tactical8.Tactical()
+@@ -212,6 +213,7 @@
+         self.air_duck_age=None
+         self.landed_coast=False
+         self.after_kick=False
++        self.neutral_kick_slide=False
+         self.detach_state=None
+         self.kicked_from=None
+         self.turning=False
+@@ -443,8 +445,14 @@
+         from_air=landing and flat and flat['entry']<=speed<=max(flat['entry_max']+s5['landing_tolerance'],flat['cap'] if self.recovery>0 else 0)
+         high=c.get('kick_coast')
+         if wall or (grounded and not crouch):self.after_kick=False
++        # The entry envelope applies on landing. Preserve an established
++        # neutral kick slide while it is still above the normal slide cap.
++        continuing=bool(self.neutral_kick_slide and flat and (from_slide or (self.in_slide and self.landed_coast))
++                        and speed>flat['cap'])
+         fast=bool(high and self.after_kick and grounded and not mag and crouch and not grade
+-                  and high[0]<=speed<=high[1] and (landing or self.landed_coast or from_slide))
++                  and speed<=high[1] and (high[0]<=speed or continuing)
++                  and (landing or self.landed_coast or from_slide))
++        self.neutral_kick_slide=bool(fast and eligible and not jump)
+         stim_motion=bool(boosted and 'wall_ratio' in ability)
+         stim_slide=bool(stim_motion and grounded and floor[1][2]>=c['slide_floor_z']
+                         and ability['slide_low']<=speed<=c['sprint']*ability['sprint_ratio']+.01
+--- /dev/null
++++ b/tools/headless_arena/test_coast16.py
+@@ -0,0 +1,54 @@
++import unittest
++from motion import Arena, CONFIG
++from test_geometry import world
++
++
++class CoastContinuity(unittest.TestCase):
++    def make(self,speed,kick=True):
++        e=Arena(world(),CONFIG.with_name("config_motion_90_v1_frozen.json"),mode="off")
++        e.reset([0,0,.01],crouch=True)
++        e.vel[:]=[0,speed,0]
++        e.after_kick=kick
++        e.land_slide=True
++        e.air_age=1.
++        return e
++
++    def test_entry_boundaries(self):
++        for v,expected in [(469.999,False),(470,True),(495,True),(495.001,False)]:
++            with self.subTest(v=v):
++                e=self.make(v)
++                e.step(crouch=True)
++                self.assertEqual(e.neutral_kick_slide,expected)
++
++    def test_cross_low_during_established_coast(self):
++        for boosted in (False,True):
++            for ticks in (1,2,3,4):
++                with self.subTest(boosted=boosted,ticks=ticks):
++                    e=self.make(480.777)
++                    for i in range(ticks):e.step(crouch=True,tactical=boosted and not i)
++                    v=e.vel[1]
++                    if ticks>=3:self.assertLess(v,470)
++                    e.step(crouch=True,jump=True)
++                    self.assertIn("jump",e.events)
++                    self.assertAlmostEqual(v-e.vel[1],12)
++                    self.assertFalse(e.neutral_kick_slide)
++
++    def test_non_kick_does_not_arm(self):
++        e=self.make(479,False)
++        e.step(crouch=True)
++        self.assertFalse(e.neutral_kick_slide)
++
++    def test_cancel_or_reset(self):
++        for mode in ("stand","reset","drive","cap","reload"):
++            with self.subTest(mode=mode):
++                e=self.make(480)
++                e.step(crouch=True)
++                self.assertTrue(e.neutral_kick_slide)
++                if mode=="stand":e.step()
++                if mode=="reset":e.reset([0,0,.01])
++                if mode=="drive":e.step((0,1),crouch=True)
++                if mode=="reload":e.reload(CONFIG)
++                if mode=="cap":
++                    e.vel[:]=[0,e.cfg["flat_slide"]["cap"],0]
++                    e.step(crouch=True)
++                self.assertFalse(e.neutral_kick_slide)
