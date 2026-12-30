@@ -1,0 +1,96 @@
+--- a/tools/headless_arena/motion.py
++++ b/tools/headless_arena/motion.py
+@@ -44,6 +44,18 @@
+     if not (type(cfg['sv_friction']) in (float,int) and 0<=cfg['sv_friction']<math.inf and
+             cfg['wall_normal_z']<cfg['floor_z']<=1 and cfg['hull'] in cfg['hulls']):
+         raise ValueError('config')
++    if 'post_kick_trial' in cfg:
++        trial=cfg['post_kick_trial']
++        band=cfg.get('kick_coast')
++        if not (type(trial) is dict and set(trial)=={'entry_hold_s','coast_window_s','use_stim_decay'}
++                and type(trial['use_stim_decay']) is bool
++                and valid(trial['coast_window_s']) and trial['coast_window_s']>=1/cfg['hz']
++                and type(trial['entry_hold_s']) in (float,int)
++                and 0<=trial['entry_hold_s']<=1/cfg['hz']
++                and type(band) is list and len(band)==3 and all(valid(x) for x in band)
++                and 'series' in cfg and 'flat_slide' in cfg
++                and band[2]<cfg['flat_slide']['cap']<band[0]<band[1]):
++            raise ValueError('invalid post-kick trial')
+     if cfg.get('brake_model','source') not in ('source','effective'):
+         raise ValueError('unknown braking law')
+     if cfg.get('brake_model')=='effective' and not (valid(cfg.get('brake_decel')) and valid(cfg.get('brake_hz'))):
+@@ -162,6 +174,8 @@
+             raise ValueError('new hull obstructed; reset before switching')
+         self.mode=mode
+         self.after_kick=False
++        self.kick_slide_age=None
++        self.coast_extrapolated=False
+         self.detach_state=None
+         self.cfg=new
+         if "combat_tactical" not in new:self.tactical=tactical8.Tactical()
+@@ -212,6 +226,8 @@
+         self.air_duck_age=None
+         self.landed_coast=False
+         self.after_kick=False
++        self.kick_slide_age=None
++        self.coast_extrapolated=False
+         self.detach_state=None
+         self.kicked_from=None
+         self.turning=False
+@@ -445,10 +461,30 @@
+         if wall or (grounded and not crouch):self.after_kick=False
+         fast=bool(high and self.after_kick and grounded and not mag and crouch and not grade
+                   and high[0]<=speed<=high[1] and (landing or self.landed_coast or from_slide))
++        trial=c.get('post_kick_trial')
++        hold=0.
++        self.coast_extrapolated=False
++        if trial:
++            continuing=(self.kick_slide_age is not None and (self.in_slide or from_slide)
++                        and flat['cap']<speed<=high[1])
++            entering=landing and high[0]<=speed<=high[1]
++            fast=bool(self.after_kick and grounded and crouch and not grade and not mag
++                      and not sliding and floor[1][2]>=c['slide_floor_z'] and (entering or continuing))
++            if fast and continuing and not entering:
++                self.coast_extrapolated=self.kick_slide_age>trial['coast_window_s']+1e-9
++            if fast and eligible:
++                age=0. if entering else self.kick_slide_age
++                if entering:
++                    hold=trial['entry_hold_s']
++                self.kick_slide_age=age+dt
++            else:
++                self.kick_slide_age=None
+         stim_motion=bool(boosted and 'wall_ratio' in ability)
+         stim_slide=bool(stim_motion and grounded and floor[1][2]>=c['slide_floor_z']
+                         and ability['slide_low']<=speed<=c['sprint']*ability['sprint_ratio']+.01
+                         and ((not was_low and forward) or landing or self.in_slide))
++        if trial and fast and stim_motion and trial['use_stim_decay']:
++            stim_slide=True
+         if eligible and stim_slide:
+             self.in_slide=True
+             self.landed_coast=True
+@@ -729,13 +765,14 @@
+                 axis=self.vel[:2]/speed
+                 if stim_slide:
+                     rate=ability['slide_decay']
+-                    end=speed*math.exp(-rate*dt)
+-                    dx=(speed-end)/rate
++                    end=speed*math.exp(-rate*(dt-hold))
++                    dx=speed*hold+(speed-end)/rate
+                     exit_slide=False
+                 elif grade:
+                     dx,end,exit_slide=dynamics5.slope_slide(speed,dt,c,floor[1],axis)
+                 else:
+-                    dx,end,exit_slide=dynamics4.slide_step(speed,forward,dt,c)
++                    dx,end,exit_slide=dynamics4.slide_step(speed,forward,dt-hold,c)
++                    dx+=speed*hold
+                 terminal=axis*end
+                 self.vel[:2]=axis*(dx/dt)
+                 if exit_slide:
+@@ -1010,6 +1047,7 @@
+                 if wall_tangent is None or abs(n[:2]@wall_tangent)>1e-5:
+                     terminal=None
+                 self.in_slide=False
++                self.kick_slide_age=None
+                 turn_velocity=None
+             if abs(n[2])>1e-5:
+                 terminal_z=None
