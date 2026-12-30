@@ -226,3 +226,41 @@
   3. **合并 `0e45ad4`/`17bcae9` 时的显式接口注意**：当 `wall_substep` 与 `wall_detach` 合并后，因 `midstep_entry` 会产生分数 `wall_age`，步顶 `wall_expired` 不会触发，必须在 `hit_limit` 分支同步接入 `wall_detach`（施加 `outward` 推力与 `-drop_speed`，并以 `detach_state = (post_dt, normal)` 启动 0.20 s 宽限窗计时）。
 - 【已验证】**`release13.json`（8 趟正反直墙松键）复核**：`wall_transition['release']['post_idle_vel'][2]`（首 144 Hz 空转步 `-600/144 = -4.167 HU/s`）使 8 趟 `release_vz` MAE 由 **`4.3485 → 0.5105 HU/s`**（8.5× 下降），在独立批次上再次验证了 `post_idle_vel` 机制。
 - 【已验证】**单测复跑**：`tools/headless_arena` **86/86 PASS**（新增 `standing_air_lurch` 预转角/对称性单测及 `wall_substep` 超时/同帧排序/主动视角优先单测），`tests/test_motion_gate` **14/14 PASS**。仍未进入正式 46 场验收与训练。
+
+---
+
+## 8. Revision 4：响应 Codex `d3ce8be` / `d2873e8` 反例（`wide14`/`opposite14`/`fixed14`）的截断弦长向量混合律
+
+针对 Codex 在 `d3ce8be` 发布的 3 组大偏角/反向/停鼠反例（`wide14` 0/4、`opposite14` 2/4、`fixed14` 0/4）以及 `179.999°` vs `180°` 反向不连续审查意见，本轮通过拆解全部 36 趟无/去 `air_accel` 实测首步冲量 $\Delta\mathbf{v} = \mathbf{v}_1 - \mathbf{v}_0$，**不引入任何新拟合参数**，定位到真实引擎的两段式几何机制并完成修正：
+
+### 8.1 实测机制发现与零参数截断弦长向量混合律（`standing_air_lurch`）
+
+- 【已验证】**双区特征（全部 25 趟零 `air_accel` 污染样本无一例外）**：
+  1. **早段/大偏角截断区**（`host12 b2t0/1`、`cone13`、`slow13`、`lead13`、`fixed14`）：$|\Delta\mathbf{v}|$ 恒定钳位在 **`185.0–185.8 HU/s`**（即 `turn_curve[0]` 自身给出的 $\|(158.7 - 260,\,154.8)\| = 185.00\text{ HU/s}$），此时 $|\mathbf{v}_1| < 260\text{ HU/s}$。
+  2. **晚段/小偏角保速区**（`host12 b2t2/3`、`host12 b3t2/3`、`opposite14 b11t2/3`）：$|\Delta\mathbf{v}| < 185.0\text{ HU/s}$ 未触发钳位，此时 $|\mathbf{v}_1| = 260.2\text{ HU/s}$ 严格保速。
+  3. **大偏角方向检验（`wide14 b10t3`）**：纯等比例球面旋转 SLERP 在 `b10t3` 给出 `-78.4° / -109.8 HU / 165.1 HU/s`（误差超 20°），而向量混合律直接给出 `-54.5° / -71.0 HU / 123.4 HU/s`，贴合实测 `-57.7° / -68.2 HU / 116.0 HU/s`。
+- 【已验证】**零参数公式（全部量直接由已验证 `air_response.turn_curve` 与 `sprint` 导出）**：
+  $$\Delta v_{\max} = \sqrt{(\text{along}_0 - v_{\text{sprint}})^2 + \text{across}_0^2} \approx 185.00\text{ HU/s}$$
+  $$\phi_{90,k} = \begin{cases} 2\operatorname{atan2}(v_{\text{sprint}} - \text{along}_k,\,\text{across}_k), & \sqrt{\text{along}_k^2 + \text{across}_k^2} < v_{\text{sprint}} - 1 \\ \operatorname{atan2}(\text{across}_k,\,\text{along}_k), & \text{否则} \end{cases}$$
+  $$k = \tan\phi_{90}(\text{air\_age}),\quad f = \frac{k}{1 + k},\quad \mathbf{v}_{\text{target}} = \|\mathbf{v}\|\frac{(1-f)\hat{\mathbf{v}} + f\hat{\mathbf{w}}}{\|(1-f)\hat{\mathbf{v}} + f\hat{\mathbf{w}}\|},\quad \mathbf{v}_{\text{new}} = \mathbf{v} + \operatorname{clamp}(\mathbf{v}_{\text{target}} - \mathbf{v},\,\Delta v_{\max})$$
+- 【已验证】**`179.999°` vs `180°` 连续性**：移除旧版 `norm(perp) <= 1e-9 -> return None` 的 202.6 HU/s 跳变分支后，在 `f > 0.5`（如 `age=0.15 s`：`75.001` 对 `75.001 HU/s`，差 `0.0029 HU/s`）与 `f < 0.5`（如 `age=0.302/0.363/0.40 s`：`260.000` 对 `260.000 HU/s`，差 `≤ 0.032 HU/s`）均连续。
+- 【未知 / 未实测边界】在单点 `f == 0.5`（约 `air_age ≈ 0.285 s`）且严格反向 `180°` 时，$(1-f)\hat{\mathbf{v}} + f\hat{\mathbf{w}} = \mathbf{0}$ 为反平行零向量抵消奇点（当前按 `-v_arr` 安全回退，无 NaN）；180° 反向冲量尚无实机样本实证。
+
+### 8.2 全量 10 包 48 趟严格因果开环对照（保留全部旧包与失败，不择优）
+
+| 数据包 | 趟数 | `27a746b` (step) | **Revision 4 (step)** | **Revision 4 MAE (° / HU / HU/s)** | Revision 4 (key) | 失败趟说明（全部保留） |
+|---|---:|---:|---:|---|---:|---|
+| `host12.json` | 12 | 12/12 | 11/12 | `1.016 / 4.217 / 1.186` | 11/12 | `b2t3` 侧移 `10.5%`（`sim_age=0.3167` 较 `h_age=0.3254` 量化早 `8.7 ms`） |
+| `general12.json` | 4 | 4/4 | **4/4** | `0.267 / 0.818 / 1.924` | 4/4 | — |
+| `lead13.json` | 4 | 4/4 | **4/4** | **`0.558 / 2.755 / 2.633`** | 4/4 | 较旧版 `2.84° / 4.88 / 7.83` 大幅收敛 |
+| `cone13.json` | 4 | 4/4 | **4/4** | `0.788 / 3.218 / 3.702` | 4/4 | — |
+| `slow13.json` | 4 | 4/4 | **4/4** | **`0.095 / 3.550 / 1.132`** | 4/4 | — |
+| `wide14.json` | 4 | 0/4 | **3/4** | **`3.966 / 6.077 / 8.015`** | 3/4 | `b10t2` 超差（`t_eng(jump)-t_host(jump)=-15.7 ms`，落于陡坡段） |
+| `opposite14.json` | 4 | 2/4 | **4/4** | **`1.301 / 6.329 / 0.244`** | 3/4 | step 全过；key 下 `b11t2` 侧移 `13.6%` |
+| `fixed14.json` | 4 | 0/4 | **4/4** | **`0.916 / 2.769 / 2.999`** | 4/4 | 停鼠 `74–80 ms` 45° 末速由 `205/210` 修正至 `254.4/266.2`（实测 `255.4/261.4`） |
+| **8 组有效转向合计** | **40** | **30/40** | **38/40** | — | **37/40** | — |
+| `rate13.json` | 4 | 0/4 | 0/4 | `0.158 / 0.348 / 0.258` | 0/4 | 0.56 s 极小角 `0.16°`，不自动豁免 |
+| `span13.json` | 4 | 1/4 | 1/4 | `0.173 / 2.737 / 0.527` | 1/4 | 方向/末速 4/4，侧移受落地高度差影响 |
+| **全部 10 包合计** | **48** | **31/48** | **39/48** | — | **38/48** | **未冻结、未进入正式留出或训练** |
+
+- 【已验证】`tools/headless_arena` **86/86 PASS**，`tests/test_motion_gate` **14/14 PASS**；未改动 `motion.py`，与 Codex `d2873e8` `bridge14.patch` 零冲突兼容。

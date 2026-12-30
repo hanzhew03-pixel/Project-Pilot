@@ -197,22 +197,28 @@ class PlannedInputSchedule(CausalInputSchedule):
 
 
 def standing_air_lurch(v, wish, cfg, air_age):
-    """Standing side-edge lurch using verified air_response.turn_curve.
+    """Standing side-edge lurch via clamped-chord vector blend using verified turn_curve.
 
-    Zero new fitted parameters: reuses only verified turn_curve and speed_margin.
-    Decomposes unit wish w_hat along/perpendicular to velocity heading v_hat:
-        aligned = v_hat . w_hat
-        perp    = w_hat - aligned * v_hat
-        v_along = speed - (speed - along) * (1 - aligned)
-        v_new   = v_along * v_hat + across * perp
+    Zero new fitted parameters: derives both the 90-deg desired rotation angle
+    phi90(air_age) and the chord impulse cap max_dv directly from the verified
+    air_response.turn_curve knots and sprint speed:
+        max_dv   = ||(along_0 - sprint, across_0)||            (~185.00 HU/s)
+        phi90_k  = 2 * atan2(sprint - along_k, across_k)       if ||(along_k, across_k)|| < sprint - 1
+                   atan2(across_k, along_k)                    otherwise
+        k        = tan(phi90(air_age)),   f = k / (1 + k)
+        v_blend  = (1 - f) * v_hat + f * w_hat
+        v_target = speed * normalize(v_blend)
+        dv       = clamp(v_target - v, max_dv)
+        v_new    = v + dv
 
-    Boundary identities:
-    - At w_hat == +v_hat (aligned=+1, perp=0): returns None (pure forward, zero drag).
-    - At w_hat == -v_hat (aligned=-1, perp=0): returns None (collinear reverse).
-    - At w_hat perp v_hat (aligned=0, perp=w_hat): matches verified dynamics4
-      turn_curve identically (v_hat * along + w_hat * across).
-    - Smooth across pre-rotated W -> A/D transitions (e.g. 5-35 deg pre-switch yaw)
-      with no artificial minimum_cos cutoff cliff.
+    Properties:
+    - Exact identity at w_hat == +v_hat (returns None; zero drag).
+    - Reproduces verified dynamics4 turn_curve at 90 deg across both the
+      clamped early plateau (|v| = 221.7, |dv| = 185.0) and unclamped late
+      decay (|v| = 260.0, |dv| < 185.0).
+    - No norm(perp) branch cutoff at 180 deg: continuous between 179.999 deg
+      and 180 deg everywhere away from the single antiparallel cancellation
+      point f == 0.5 (which remains unmeasured by real 180-deg reverse trials).
 
     Returns updated 2D velocity array when triggered, else None.
     """
@@ -223,21 +229,37 @@ def standing_air_lurch(v, wish, cfg, air_age):
     w_norm = float(np.linalg.norm(w_arr))
     if a is None or air_age is None or speed <= 1e-12 or w_norm <= 1e-12:
         return None
-    if abs(speed - float(cfg["sprint"])) > float(a["speed_margin"]):
-        return None
-    v_hat = v_arr / speed
-    w_hat = w_arr / w_norm
-    aligned = float(v_hat @ w_hat)
-    perp = w_hat - aligned * v_hat
-    if float(np.linalg.norm(perp)) <= 1e-9 or aligned >= 1.0 - 1e-9:
+    sprint = float(cfg["sprint"])
+    if abs(speed - sprint) > float(a["speed_margin"]):
         return None
     knots = np.asarray(a["turn_curve"], dtype=float)
     if float(air_age) > float(knots[-1, 0]) + 0.5 / float(cfg["hz"]):
         return None
-    along = float(np.interp(float(air_age), knots[:, 0], knots[:, 1]))
-    across = float(np.interp(float(air_age), knots[:, 0], knots[:, 2]))
-    v_along = speed - (speed - along) * (1.0 - aligned)
-    return v_hat * v_along + perp * across
+    v_hat = v_arr / speed
+    w_hat = w_arr / w_norm
+    if float(v_hat @ w_hat) >= 1.0 - 1e-9:
+        return None
+    max_dv = math.hypot(float(knots[0, 1]) - sprint, float(knots[0, 2]))
+    phis = [
+        2.0 * math.atan2(sprint - float(al), float(ac))
+        if math.hypot(float(al), float(ac)) < sprint - 1.0
+        else math.atan2(float(ac), float(al))
+        for al, ac in knots[:, 1:]
+    ]
+    phi90 = float(np.interp(float(air_age), knots[:, 0], phis))
+    k = math.tan(phi90)
+    f = k / (1.0 + k)
+    v_blend = (1.0 - f) * v_hat + f * w_hat
+    n_blend = float(np.linalg.norm(v_blend))
+    if n_blend <= 1e-9:
+        v_target = -v_arr
+    else:
+        v_target = speed * (v_blend / n_blend)
+    dv = v_target - v_arr
+    dv_norm = float(np.linalg.norm(dv))
+    if dv_norm > max_dv:
+        dv = dv * (max_dv / dv_norm)
+    return v_arr + dv
 
 
 @dataclass(frozen=True)
