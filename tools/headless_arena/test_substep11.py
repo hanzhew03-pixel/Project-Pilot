@@ -286,33 +286,60 @@ class AirSteeringSubstepTests(unittest.TestCase):
         self.assertNotIn("lurch", base.events)
         self.assertLess(abs(base.vel[1]), 15.0)
 
-        # Collinear forward (+1) and reverse (-1) do not trigger standing lurch.
+        # Collinear forward (+1) returns None (zero drag).
         self.assertIsNone(substep11.standing_air_lurch(
             np.array([260.0, 0.0]), np.array([1.0, 0.0]), self.cfg, 0.10,
         ))
-        self.assertIsNone(substep11.standing_air_lurch(
-            np.array([260.0, 0.0]), np.array([-1.0, 0.0]), self.cfg, 0.10,
-        ))
-        # Pre-rotated W -> A/D (15-33 deg pre-switch yaw, lead13/cone13/slow13 regime)
-        # triggers smooth boundary-consistent projection with exact A/D mirror symmetry.
-        for yaw_deg in (12.5, 25.0, 32.6):
+        # Reverse continuity: 179.999 deg and 180.0 deg agree smoothly (no norm(perp) jump)
+        # across both clamped (f > 0.5) and unclamped (f < 0.5) air_age regimes.
+        for age in (0.15, 0.302, 0.363, 0.40):
+            v179 = substep11.standing_air_lurch(
+                np.array([260.0, 0.0]),
+                np.array([math.cos(math.radians(179.999)), math.sin(math.radians(179.999))]),
+                self.cfg, age,
+            )
+            v180 = substep11.standing_air_lurch(
+                np.array([260.0, 0.0]), np.array([-1.0, 0.0]), self.cfg, age,
+            )
+            with self.subTest(reverse_age=age):
+                self.assertIsNotNone(v179)
+                self.assertIsNotNone(v180)
+                self.assertLess(float(np.linalg.norm(v179 - v180)), 0.1)
+        # Exact 90-deg turn_curve knots: early plateau clamped (|dv|=185.0, |v|=221.7)
+        # and late decay unclamped (|v|=260.0).
+        v_early = substep11.standing_air_lurch(
+            np.array([260.0, 0.0]), np.array([0.0, 1.0]), self.cfg, 0.15,
+        )
+        self.assertAlmostEqual(v_early[0], 158.7, places=5)
+        self.assertAlmostEqual(v_early[1], 154.8, places=5)
+        v_late = substep11.standing_air_lurch(
+            np.array([260.0, 0.0]), np.array([0.0, 1.0]), self.cfg, 0.302,
+        )
+        self.assertAlmostEqual(v_late[0], 195.6, delta=0.2)
+        self.assertAlmostEqual(v_late[1], 171.5, delta=0.2)
+        self.assertAlmostEqual(float(np.linalg.norm(v_late)), 260.0, places=5)
+        # Wide pre-rotated same-side (+25/+45 deg, fixed14/wide14) and opposite-side (-30 deg,
+        # opposite14) transitions preserve exact A/D mirror symmetry and chord impulse cap <= max_dv.
+        max_dv = math.hypot(158.7 - 260.0, 154.8)
+        for yaw_deg, age in ((12.5, 0.15), (25.0, 0.316), (45.0, 0.325), (-30.0, 0.270)):
             v_left = substep11.standing_air_lurch(
-                np.array([260.0, 0.0]), np.array(substep11.world_axis(yaw_deg, 0, -1)), self.cfg, 0.15,
+                np.array([260.0, 0.0]), np.array(substep11.world_axis(yaw_deg, 0, -1)), self.cfg, age,
             )
             v_right = substep11.standing_air_lurch(
-                np.array([260.0, 0.0]), np.array(substep11.world_axis(-yaw_deg, 0, 1)), self.cfg, 0.15,
+                np.array([260.0, 0.0]), np.array(substep11.world_axis(-yaw_deg, 0, 1)), self.cfg, age,
             )
-            with self.subTest(yaw_deg=yaw_deg):
+            with self.subTest(yaw_deg=yaw_deg, age=age):
                 self.assertIsNotNone(v_left)
                 self.assertIsNotNone(v_right)
                 self.assertAlmostEqual(v_left[0], v_right[0], places=10)
                 self.assertAlmostEqual(v_left[1], -v_right[1], places=10)
-                aligned = -math.sin(math.radians(yaw_deg))
-                expected_x = 260.0 - (260.0 - 158.7) * (1.0 - aligned)
-                expected_y = 154.8 * math.cos(math.radians(yaw_deg))
-                self.assertAlmostEqual(v_left[0], expected_x, places=10)
-                self.assertAlmostEqual(v_left[1], expected_y, places=10)
-                self.assertLess(float(np.linalg.norm(v_left)), 260.0)
+                self.assertLessEqual(float(np.linalg.norm(v_left - np.array([260.0, 0.0]))), max_dv + 1e-9)
+                self.assertLessEqual(float(np.linalg.norm(v_left)), 260.0 + 1e-9)
+        # Fixed14 45-deg sanity: at age=0.325, post-lurch speed stays near ~250 HU/s (not ~200).
+        v_f45 = substep11.standing_air_lurch(
+            np.array([260.0, 0.0]), np.array(substep11.world_axis(45.0, 0, -1)), self.cfg, 0.325,
+        )
+        self.assertGreater(float(np.linalg.norm(v_f45)), 245.0)
         # Outside turn_curve window (> 0.436 + 0.5/60) does not trigger standing lurch.
         self.assertIsNone(substep11.standing_air_lurch(
             np.array([260.0, 0.0]), np.array([0.0, 1.0]), self.cfg, 0.60,
