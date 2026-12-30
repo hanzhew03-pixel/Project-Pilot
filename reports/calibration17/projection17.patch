@@ -1,0 +1,28 @@
+--- a/tools/headless_arena/motion.py
++++ b/tools/headless_arena/motion.py
+@@ -113,6 +113,9 @@
+     if 'wall_contact_margin' in cfg and not (valid(cfg['wall_contact_margin']) and
+             cfg['skin']<=cfg['wall_contact_margin']<cfg['wall_reach']):
+         raise ValueError('wall approach margin')
++    if 'kick_projection_min' in cfg and not (
++            valid(cfg['kick_projection_min']) and .93 <= cfg['kick_projection_min'] <= 1):
++        raise ValueError('kick projection envelope')
+     if 'entry_trial' in cfg:
+         import contact17
+         contact17.validate(cfg)
+@@ -592,6 +595,15 @@
+                         loss=1-max(math.cos(math.radians(response['degrees'])),abs(wish@tangent[:2]))
+                         outward-=response['normal']*loss
+                         impulse-=math.copysign(response['along']*loss,impulse)
++                    # Tangential impulse is the projection of the full forward input.
++                    # Keep the existing normal response, including inward attenuation.
++                    threshold=c.get('kick_projection_min')
++                    if (threshold is not None and view_pitch==0 and view_yaw is not None
++                            and direction[0]==1 and not direction[1] and abs(wall[1][2])<1e-6
++                            and component*impulse>0):
++                        projected=float(wish@tangent[:2])
++                        if abs(projected)>=threshold:
++                            impulse=c['kick_along']*projected
+                     self.vel[:2]=(component+impulse)*tangent[:2]+normal*outward
+                 self.turning=False
+                 turn_velocity=None

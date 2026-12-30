@@ -1,0 +1,140 @@
+--- a/tools/headless_arena/motion.py
++++ b/tools/headless_arena/motion.py
+@@ -113,6 +113,9 @@
+     if 'wall_contact_margin' in cfg and not (valid(cfg['wall_contact_margin']) and
+             cfg['skin']<=cfg['wall_contact_margin']<cfg['wall_reach']):
+         raise ValueError('wall approach margin')
++    if 'entry_trial' in cfg:
++        import contact17
++        contact17.validate(cfg)
+     return cfg
+
+
+@@ -635,7 +638,7 @@
+                     component,vz_step_start,target,dt,c,wall_age=self.wall_age,
+                     level=level,pitched=pitched,view_pitch=view_pitch,
+                     turning=self.turning,vertical_wall=abs(wall[1][2])<1e-6,
+-                    state=self._wall_sub)
++                    state=self._wall_sub,entry_low=crouch)
+                 post_dt=dt-used_dt
+                 push=None
+                 if hit_limit and post_dt>1e-12:
+@@ -1037,7 +1040,7 @@
+                     tan_disp,z_disp,vt_end,vz_end,used_dt,_,next_wstate=substep11.wall_step_substep(
+                         component,vz_hit,target,rem,c,wall_age=0.,level=level,
+                         pitched=pitched,view_pitch=view_pitch,turning=False,
+-                        vertical_wall=abs(n[2])<1e-6,state=None)
++                        vertical_wall=abs(n[2])<1e-6,state=None,entry_low=crouch)
+                     self.wall_age+=used_dt
+                     self._wall_sub=next_wstate
+                     self.vel[:2]=tangent[:2]*(tan_disp/rem)
+--- a/tools/headless_arena/substep11.py
++++ b/tools/headless_arena/substep11.py
+@@ -467,7 +467,7 @@
+ def wall_step_substep(v_tan, vz, target, dt, cfg, *, wall_age=0.0, level=None,
+                       pitched=False, view_pitch=None, turning=False,
+                       vertical_wall=True, state=None, rate=None,
+-                      idle_vertical=None):
++                      idle_vertical=None, entry_low=False):
+     """Integrate wallrun tangential & vertical motion on a carried 144 Hz grid.
+
+     Preserves all verified wallrun exponential laws and wall_pitch envelope.
+@@ -494,6 +494,14 @@
+     if used_dt <= 1e-12:
+         return 0.0, 0.0, float(v_tan), float(vz), 0.0, True, None
+
++    if 'entry_trial' in cfg:
++        import contact17
++        if vertical_wall and not turning and level and view_pitch == 0 and not hit_limit:
++            result=contact17.advance(cfg,v_tan,vz,target,dt,wall_age,state,entry_low)
++            if result is not None:
++                return result
++        if isinstance(state,contact17.Contact):
++            state=None
+     dt_sub = 1.0 / float(rate)
+     if state is None:
+         vt = float(v_tan)
+--- /dev/null
++++ b/tools/headless_arena/contact17.py
+@@ -0,0 +1,81 @@
++"""Isolated development adapter. No training or live access."""
++import math
++from dataclasses import dataclass
++
++@dataclass(frozen=True)
++class Contact:
++    v_tan: float
++    vz: float
++    u0: float
++    v0: float
++    age: float
++
++
++def validate(c):
++    if "entry_trial" not in c:
++        return
++    s = c["entry_trial"]
++    def valid(x):
++        return type(x) in (float,int) and math.isfinite(x)
++    keys = {"entry_impulse","max_age","target_ratio","tangent_band","vertical_band","slow","fast"}
++    if type(s) != dict or set(s) != keys:
++        raise ValueError("entry trial keys")
++    for k in keys:
++        if k in ("slow","fast","tangent_band","vertical_band"):
++            size = 4 if k in ("slow","fast") else 2
++            if type(s[k]) != list or len(s[k]) != size or not all(valid(x) for x in s[k]):
++                raise ValueError("entry profile")
++        elif not valid(s[k]):
++            raise ValueError("entry value")
++    lo, hi = s["vertical_band"]
++    a,b = s["tangent_band"]
++    if not ("wall_substep" in c and 0 < a < b < c["wall_speed"] and
++            0 < s["entry_impulse"] and -s["entry_impulse"] < lo < hi <= 0 and
++            0 < s["max_age"] <= min(.8, c["wall_limit"]) and 0 < s["target_ratio"] <= 1 and
++            min(s["slow"][:2]+s["fast"][:2]) > 0):
++        raise ValueError("invalid wall entry envelope")
++
++
++def profile(t, u, v, target, s):
++    high = math.hypot(u, v) > target
++    rate, k, a, b = s["fast" if high else "slow"]
++    if not 0 <= t <= s["max_age"]+1e-10:
++        raise ValueError("age")
++    if high:
++        decay = math.exp(-k*t)
++        vz = (v-a)*decay+a+b*t
++        dz = (v-a)*(1-decay)/k+a*t+.5*b*t*t
++        vt = target+(u-target)*math.exp(-rate*t)
++        dx = target*t+(u-target)*(1-math.exp(-rate*t))/rate
++    else:
++        z = t/k
++        shape = a+b*v
++        vz = v*(1-z)+shape*z*(1-z)
++        dz = v*t*(1-z/2)+shape*t*(z/2-z*z/3)
++        vt = target+(u-target)*max(0., 1-rate*t)
++        active = min(t, 1/rate)
++        dx = target*t+(u-target)*active*(1-rate*active/2)
++    return dx,dz,vt,vz
++
++
++def advance(c, u, v, target, dt, age, state, low):
++    s = c["entry_trial"]
++    cap = c["wall_speed"]
++    if not (s["target_ratio"]*cap <= abs(target) <= cap+.001 and u*target > 0
++            and age+dt <= s["max_age"]+1e-10):
++        return None
++    sign = 1 if u > 0 else -1
++    if isinstance(state, Contact):
++        if abs(state.age-age)>1e-8 or abs(state.v_tan-u)>1e-5 or abs(state.vz-v)>1e-5:
++            return None
++        u0, v0 = state.u0, state.v0
++    elif (age == 0 and low and state is None and
++          s["tangent_band"][0] <= abs(u) <= s["tangent_band"][1] and
++          s["vertical_band"][0] <= v < s["vertical_band"][1]):
++        u0, v0 = abs(u), v+s["entry_impulse"]
++    else:
++        return None
++    x0,z0,_,_ = profile(age,u0,v0,cap,s)
++    x,z,ut,vt = profile(age+dt,u0,v0,cap,s)
++    return ((x-x0)*sign,z-z0,ut*sign,vt,dt,False,
++            Contact(ut*sign,vt,u0,v0,age+dt))
