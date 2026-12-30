@@ -1,0 +1,237 @@
+"""Unit and Angel City offline self-consistency tests for live_gate_runner11."""
+import json
+import math
+from pathlib import Path
+import sys
+import unittest
+import numpy as np
+
+_REPO = Path(__file__).resolve().parents[1]
+_ARENA = _REPO / "tools" / "headless_arena"
+for _p in (str(_ARENA), str(_REPO)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import live_gate_runner11 as lgr  # noqa: E402
+import gate_extract11 as gx  # noqa: E402
+import stim_gate11 as sg  # noqa: E402
+from motion import Arena  # noqa: E402
+import protocol_pack11 as pp  # noqa: E402
+from tools import motion_gate  # noqa: E402
+
+
+def _sim_to_m90_frames(arena, step_specs, *, start_pos, start_vel=(0.0, 0.0, 0.0),
+                       start_yaw=0.0, start_crouch=False, stim_active=False):
+    """Synthesize M90Frames directly from Arena to verify parser + causal open-loop replay."""
+    arena.reset(start_pos, crouch=start_crouch)
+    arena.vel[:] = np.asarray(start_vel, dtype=float)
+    dt = 1.0 / float(arena.cfg["hz"])
+    frames = [
+        lgr.M90Frame(
+            seq=0, t=10.0,
+            pos=tuple(float(x) for x in arena.feet),
+            vel=tuple(float(x) for x in arena.vel),
+            yaw=float(start_yaw), pitch=0.0,
+            fwd=0.0, right=0.0,
+            grounded=gx._arena_grounded(arena),
+            wall_running=arena.wall_normal is not None,
+            crouched=bool(arena.crouched),
+            sliding_flag=1 if arena.in_slide else 0,
+            stim_active=bool(stim_active),
+            held_jump=False, held_duck=bool(start_crouch),
+        )
+    ]
+    events = []
+    for k, spec in enumerate(step_specs, start=1):
+        fwd, right = spec.get("direction", (0.0, 0.0))
+        yaw = float(spec.get("view_yaw", start_yaw))
+        jump = bool(spec.get("jump", False))
+        crouch = bool(spec.get("crouch", False))
+        tact = bool(spec.get("tactical", False))
+        arena.step(
+            direction=(fwd, right),
+            sprint=bool(spec.get("sprint", (abs(fwd) > 0.05 or abs(right) > 0.05) and not crouch)),
+            crouch=crouch,
+            jump=jump,
+            wall_side=spec.get("wall_side"),
+            view_yaw=yaw,
+            view_pitch=spec.get("view_pitch"),
+            tactical=tact,
+        )
+        t_cur = 10.0 + k * dt
+        for ev in arena.events:
+            mapped = {
+                "jump": "jump",
+                "double": "double_jump",
+                "wall": "wall_start",
+                "kick": "jump",
+            }.get(ev)
+            if mapped:
+                events.append(lgr.M90Event(
+                    kind=mapped, t=t_cur,
+                    pos=tuple(float(x) for x in arena.feet),
+                    vel=tuple(float(x) for x in arena.vel),
+                ))
+        frames.append(lgr.M90Frame(
+            seq=k, t=t_cur,
+            pos=tuple(float(x) for x in arena.feet),
+            vel=tuple(float(x) for x in arena.vel),
+            yaw=yaw, pitch=0.0,
+            fwd=float(fwd), right=float(right),
+            grounded=gx._arena_grounded(arena),
+            wall_running=arena.wall_normal is not None,
+            crouched=bool(arena.crouched),
+            sliding_flag=1 if arena.in_slide else 0,
+            stim_active=bool(stim_active or tact),
+            held_jump=jump, held_duck=crouch,
+        ))
+    return frames, events
+
+
+class TestLiveGateRunner11(unittest.TestCase):
+    def test_frozen_manifest_schema_and_determinism(self):
+        p1 = lgr.build_frozen_motion_90_plan("abc1234", seed=20261230, reviewed=False)
+        p2 = lgr.build_frozen_motion_90_plan("abc1234", seed=20261230, reviewed=False)
+        self.assertEqual(p1, p2)
+        m = p1["manifest"]
+        self.assertEqual(m["protocol"], motion_gate.VERSION)
+        self.assertEqual(len(m["sessions"]), motion_gate.TRIALS)
+        self.assertEqual(len(set(m["sessions"])), motion_gate.TRIALS)
+        self.assertTrue(m["frozen"])
+        self.assertFalse(m["reviewed"])
+        self.assertFalse(set(m["sessions"]).intersection(m["excluded"]))
+        # Must cover both +Y and -Y walls and both left and right air turns
+        wall_signs = {pl["trials"]["wall_run"]["wall_sign"] for pl in p1["plans"]}
+        lurch_keys = {pl["trials"]["air_turn"]["lurch_key"] for pl in p1["plans"]}
+        self.assertEqual(wall_signs, {-1, 1})
+        self.assertEqual(lurch_keys, {"a", "d"})
+
+    def test_frozen_stim_plan(self):
+        sp = lgr.build_frozen_stim_plan("abc1234", sessions_count=12)
+        self.assertEqual(sp["protocol"], sg.STIM_PROTOCOL)
+        self.assertEqual(len(sp["sessions"]), 12)
+        self.assertEqual({s["wall_sign"] for s in sp["sessions"]}, {-1, 1})
+        self.assertEqual({tuple(s["pair_order"]) for s in sp["sessions"]},
+                         {("no_stim", "with_stim"), ("with_stim", "no_stim")})
+
+    def test_parse_m90_log_and_monotonic_guard(self):
+        lines = [
+            "[info] PP_M90 T run1 t0 sprint_brake start 10.000000",
+            "[info] PP_M90 F run1 t0 1 10.000000 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0",
+            "[info] PP_M90 F run1 t0 2 10.016667 1 0 0 50 0 0 0 0 1 0 1 0 0 0 0 0 0",
+            "[info] PP_M90 E run1 t0 jump 10.016667 1 0 0 50 0 297.95",
+            "[info] PP_M90 T run1 t0 sprint_brake end 10.033333",
+        ]
+        parsed = lgr.parse_m90_log(lines)
+        rec = parsed[("run1", "t0")]
+        self.assertEqual(rec["skill"], "sprint_brake")
+        self.assertEqual(len(rec["frames"]), 2)
+        self.assertEqual(len(rec["events"]), 1)
+        self.assertEqual(rec["events"][0].kind, "jump")
+
+        # Reversed timestamp must fail closed
+        bad = [
+            "PP_M90 F run1 t0 1 10.016667 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0",
+            "PP_M90 F run1 t0 2 10.000000 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0",
+        ]
+        with self.assertRaises(ValueError):
+            lgr.parse_m90_log(bad)
+
+    def test_squirrel_probe_commands_compact(self):
+        cmds = lgr.make_squirrel_probe_commands("dryrun_s00")
+        self.assertGreaterEqual(len(cmds), 5)
+        for c in cmds:
+            self.assertTrue(c.startswith("script "))
+            # Keep every line safely below Source/Northstar 512-byte console buffer limits
+            self.assertLess(len(c), 500)
+
+    def test_causal_open_loop_all_10_maneuvers_on_preflight_world(self):
+        geo = pp.build_preflight_world()
+        geo.layers["calibrated"] = None
+        arena = Arena(geo, lgr.DEFAULT_CANDIDATE_CONFIG)
+        wall_plane = {"normal": (-1.0, 0.0, 0.0), "offset": 100.0, "half_width": 16.0, "tol": 0.35}
+
+        # Build synthetic ground-truth trials for all 9 slots (10 skills) on preflight world
+        trials = {}
+
+        # 1. sprint_brake (yaw=90 -> +Y along wall-free lane at x=0)
+        sb_steps = [{"direction": (0.0, 0.0), "view_yaw": 90.0}] * 3
+        sb_steps += [{"direction": (1.0, 0.0), "view_yaw": 90.0}] * 36
+        sb_steps += [{"direction": (0.0, 0.0), "view_yaw": 90.0}] * 24
+        f, e = _sim_to_m90_frames(arena, sb_steps, start_pos=(0.0, 0.0, 0.0), start_yaw=90.0)
+        trials["sprint_brake"] = {"frames": f, "events": e}
+
+        # 2. freefall
+        ff_steps = [{"direction": (0.0, 0.0), "view_yaw": 90.0}] * 55
+        f, e = _sim_to_m90_frames(arena, ff_steps, start_pos=(0.0, 0.0, 180.0), start_yaw=90.0)
+        trials["freefall"] = {"frames": f, "events": e}
+
+        # 3. jump
+        j_steps = [{"direction": (1.0, 0.0), "view_yaw": 90.0}] * 15
+        j_steps += [{"direction": (1.0, 0.0), "view_yaw": 90.0, "jump": True}] * 3
+        j_steps += [{"direction": (1.0, 0.0), "view_yaw": 90.0}] * 65
+        f, e = _sim_to_m90_frames(arena, j_steps, start_pos=(0.0, 0.0, 0.0), start_yaw=90.0)
+        trials["jump"] = {"frames": f, "events": e}
+
+        # 4. double_jump
+        dj_steps = [{"direction": (1.0, 0.0), "view_yaw": 90.0}] * 15
+        dj_steps += [{"direction": (1.0, 0.0), "view_yaw": 90.0, "jump": True}] * 3
+        dj_steps += [{"direction": (1.0, 0.0), "view_yaw": 90.0}] * 22
+        dj_steps += [{"direction": (1.0, 0.0), "view_yaw": 90.0, "jump": True}] * 3
+        dj_steps += [{"direction": (1.0, 0.0), "view_yaw": 90.0}] * 75
+        f, e = _sim_to_m90_frames(arena, dj_steps, start_pos=(0.0, 0.0, 0.0), start_yaw=90.0)
+        trials["double_jump"] = {"frames": f, "events": e}
+
+        # 5. air_turn (left lurch -> -X away from x=100 wall)
+        at_steps = [{"direction": (1.0, 0.0), "view_yaw": 90.0}] * 15
+        at_steps += [{"direction": (1.0, 0.0), "view_yaw": 90.0, "jump": True}] * 3
+        at_steps += [{"direction": (1.0, 0.0), "view_yaw": 90.0}] * 10
+        at_steps += [{"direction": (0.0, -1.0), "view_yaw": 90.0}] * 24
+        at_steps += [{"direction": (0.0, 0.0), "view_yaw": 90.0}] * 35
+        f, e = _sim_to_m90_frames(arena, at_steps, start_pos=(0.0, 0.0, 0.0), start_yaw=90.0)
+        trials["air_turn"] = {"frames": f, "events": e}
+
+        # 6. slide
+        sl_steps = [{"direction": (1.0, 0.0), "view_yaw": 90.0}] * 16
+        sl_steps += [{"direction": (1.0, 0.0), "view_yaw": 90.0, "crouch": True}] * 45
+        sl_steps += [{"direction": (1.0, 0.0), "view_yaw": 90.0, "crouch": False}] * 8
+        f, e = _sim_to_m90_frames(arena, sl_steps, start_pos=(0.0, 0.0, 0.0), start_yaw=90.0)
+        trials["slide"] = {"frames": f, "events": e}
+
+        # 7. wall_run (+Y along x=100 wall)
+        wr_steps = [{"direction": (1.0, 0.0), "view_yaw": 64.0, "view_pitch": 0.0, "wall_side": (1.0, 0.0, 0.0)}] * 40
+        f, e = _sim_to_m90_frames(arena, wr_steps, start_pos=(66.81, 0.0, 12.0), start_vel=(217.54, 142.47, 272.86), start_yaw=64.0)
+        trials["wall_run"] = {"frames": f, "events": e}
+
+        # 8. wall_kick (+Y along x=100 wall then kick)
+        wk_steps = [{"direction": (1.0, 0.0), "view_yaw": 64.0, "view_pitch": 0.0, "wall_side": (1.0, 0.0, 0.0)}] * 18
+        wk_steps += [{"direction": (1.0, 0.0), "view_yaw": 64.0, "view_pitch": 0.0, "wall_side": (1.0, 0.0, 0.0), "jump": True}] * 3
+        wk_steps += [{"direction": (1.0, 0.0), "view_yaw": 64.0, "view_pitch": 0.0, "wall_side": (1.0, 0.0, 0.0)}] * 60
+        f, e = _sim_to_m90_frames(arena, wk_steps, start_pos=(66.81, 0.0, 12.0), start_vel=(217.54, 142.47, 272.86), start_yaw=64.0)
+        trials["wall_kick"] = {"frames": f, "events": e}
+
+        # 9. collision (oblique 50 deg into x=100 wall)
+        col_steps = [{"direction": (0.0, 0.0), "view_yaw": 50.0}] * 2
+        col_steps += [{"direction": (1.0, 0.0), "view_yaw": 50.0}] * 55
+        f, e = _sim_to_m90_frames(arena, col_steps, start_pos=(-10.0, 0.0, 0.0), start_yaw=50.0)
+        trials["collision"] = {"frames": f, "events": e}
+
+        # Replay all 10 maneuvers through slice_and_replay_maneuver & extract symmetrically
+        real_traces, sim_traces = {}, {}
+        for skill in motion_gate.REQUIRED:
+            slot = "sprint_brake" if skill in ("sprint", "brake") else skill
+            r_s, s_s = lgr.slice_and_replay_maneuver(
+                arena, skill, trials[slot]["frames"], trials[slot]["events"], wall_plane=wall_plane,
+            )
+            real_traces[skill] = r_s
+            sim_traces[skill] = s_s
+
+        row, audit = gx.build_session_row("m90_s01", "src_self_test", "abc1234", real_traces, sim_traces)
+        self.assertTrue(audit["all_directions_ok"], f"direction failures: {audit['direction_failures']}")
+        for skill, info in audit["per_skill"].items():
+            self.assertTrue(info["event_match"], f"{skill} event mismatch")
+            self.assertGreaterEqual(info["score"], 0.95, f"{skill} self-consistency score {info['score']}")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,5331 @@
+{
+  "manifest": {
+    "protocol": "motion-90-v1",
+    "revision": "84f4b39a0df2",
+    "sessions": [
+      "m90_s01",
+      "m90_s02",
+      "m90_s03",
+      "m90_s04",
+      "m90_s05",
+      "m90_s06",
+      "m90_s07",
+      "m90_s08",
+      "m90_s09",
+      "m90_s10",
+      "m90_s11",
+      "m90_s12",
+      "m90_s13",
+      "m90_s14",
+      "m90_s15",
+      "m90_s16",
+      "m90_s17",
+      "m90_s18",
+      "m90_s19",
+      "m90_s20",
+      "m90_s21",
+      "m90_s22",
+      "m90_s23",
+      "m90_s24",
+      "m90_s25",
+      "m90_s26",
+      "m90_s27",
+      "m90_s28",
+      "m90_s29",
+      "m90_s30",
+      "m90_s31",
+      "m90_s32",
+      "m90_s33",
+      "m90_s34",
+      "m90_s35",
+      "m90_s36",
+      "m90_s37",
+      "m90_s38",
+      "m90_s39",
+      "m90_s40",
+      "m90_s41",
+      "m90_s42",
+      "m90_s43",
+      "m90_s44",
+      "m90_s45",
+      "m90_s46"
+    ],
+    "excluded": [
+      "report_056",
+      "report_075",
+      "edges9",
+      "span9",
+      "ten9",
+      "return9",
+      "report_113_dev",
+      "pr2_development_ab",
+      "ten15",
+      "return15",
+      "height15",
+      "clock15",
+      "contact15",
+      "oblique15",
+      "dryrun_s00"
+    ],
+    "frozen": true,
+    "reviewed": false
+  },
+  "seed": 20261230,
+  "config": "tools/headless_arena/config_motion_90_v1_frozen.json",
+  "wall_plane": {
+    "normal": [
+      -1.0,
+      0.0,
+      0.0
+    ],
+    "offset": 2296.0,
+    "half_width": 16.0,
+    "tol": 0.35
+  },
+  "plans": [
+    {
+      "session": "m90_s01",
+      "order": [
+        "air_turn",
+        "sprint_brake",
+        "jump",
+        "wall_run",
+        "wall_kick",
+        "freefall",
+        "slide",
+        "collision",
+        "double_jump"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1481.3,
+            -769.66,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.564
+        },
+        "freefall": {
+          "origin": [
+            1628.1,
+            -767.33,
+            316.6313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 188.6
+        },
+        "jump": {
+          "origin": [
+            1481.3,
+            -769.66,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.249
+        },
+        "double_jump": {
+          "origin": [
+            1481.3,
+            -769.66,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.288,
+          "dj_delay_s": 0.363
+        },
+        "air_turn": {
+          "origin": [
+            2151.98,
+            -780.07,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.226,
+          "lurch_delay_s": 0.213,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.354
+        },
+        "slide": {
+          "origin": [
+            1481.3,
+            -769.66,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.248,
+          "slide_hold_s": 0.714
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -817.37,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.7,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -438.78,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.333,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2192.0,
+            -768.82,
+            120.0313
+          ],
+          "yaw": 31.0,
+          "hold_s": 0.922
+        }
+      }
+    },
+    {
+      "session": "m90_s02",
+      "order": [
+        "jump",
+        "air_turn",
+        "slide",
+        "wall_kick",
+        "collision",
+        "wall_run",
+        "sprint_brake",
+        "double_jump",
+        "freefall"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2120.1,
+            -773.66,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.627
+        },
+        "freefall": {
+          "origin": [
+            2118.85,
+            -718.61,
+            323.2313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 203.2
+        },
+        "jump": {
+          "origin": [
+            2120.1,
+            -773.66,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.244
+        },
+        "double_jump": {
+          "origin": [
+            2120.1,
+            -773.66,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.221,
+          "dj_delay_s": 0.427
+        },
+        "air_turn": {
+          "origin": [
+            2147.84,
+            -450.97,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.245,
+          "lurch_delay_s": 0.23,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.318
+        },
+        "slide": {
+          "origin": [
+            2120.1,
+            -773.66,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.314,
+          "slide_hold_s": 0.724
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -440.2,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.615,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -811.87,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.284,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2187.05,
+            -766.05,
+            120.0313
+          ],
+          "yaw": 45.0,
+          "hold_s": 1.011
+        }
+      }
+    },
+    {
+      "session": "m90_s03",
+      "order": [
+        "slide",
+        "sprint_brake",
+        "double_jump",
+        "freefall",
+        "jump",
+        "air_turn",
+        "wall_kick",
+        "collision",
+        "wall_run"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1482.29,
+            -770.34,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.533
+        },
+        "freefall": {
+          "origin": [
+            1643.15,
+            -781.42,
+            328.3313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 200.3
+        },
+        "jump": {
+          "origin": [
+            1482.29,
+            -770.34,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.221
+        },
+        "double_jump": {
+          "origin": [
+            1482.29,
+            -770.34,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.261,
+          "dj_delay_s": 0.452
+        },
+        "air_turn": {
+          "origin": [
+            2157.65,
+            -797.57,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.263,
+          "lurch_delay_s": 0.253,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.331
+        },
+        "slide": {
+          "origin": [
+            1482.29,
+            -770.34,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.316,
+          "slide_hold_s": 0.794
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -819.33,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.641,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -439.62,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.315,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2177.65,
+            -789.5,
+            120.0313
+          ],
+          "yaw": 50.0,
+          "hold_s": 0.866
+        }
+      }
+    },
+    {
+      "session": "m90_s04",
+      "order": [
+        "wall_kick",
+        "collision",
+        "double_jump",
+        "air_turn",
+        "wall_run",
+        "sprint_brake",
+        "freefall",
+        "jump",
+        "slide"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2139.62,
+            -768.79,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.639
+        },
+        "freefall": {
+          "origin": [
+            2130.67,
+            -649.39,
+            316.3313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 196.3
+        },
+        "jump": {
+          "origin": [
+            2139.62,
+            -768.79,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.227
+        },
+        "double_jump": {
+          "origin": [
+            2139.62,
+            -768.79,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.226,
+          "dj_delay_s": 0.373
+        },
+        "air_turn": {
+          "origin": [
+            2145.28,
+            -445.36,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.243,
+          "lurch_delay_s": 0.224,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.343
+        },
+        "slide": {
+          "origin": [
+            2139.62,
+            -768.79,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.244,
+          "slide_hold_s": 0.702
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -435.34,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.664,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -816.01,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.314,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2185.13,
+            -755.31,
+            120.0313
+          ],
+          "yaw": 60.0,
+          "hold_s": 0.903
+        }
+      }
+    },
+    {
+      "session": "m90_s05",
+      "order": [
+        "slide",
+        "double_jump",
+        "freefall",
+        "wall_kick",
+        "jump",
+        "sprint_brake",
+        "air_turn",
+        "collision",
+        "wall_run"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1498.9,
+            -792.57,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.507
+        },
+        "freefall": {
+          "origin": [
+            1620.62,
+            -791.07,
+            301.5313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 173.5
+        },
+        "jump": {
+          "origin": [
+            1498.9,
+            -792.57,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.263
+        },
+        "double_jump": {
+          "origin": [
+            1498.9,
+            -792.57,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.282,
+          "dj_delay_s": 0.367
+        },
+        "air_turn": {
+          "origin": [
+            2145.93,
+            -798.02,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.265,
+          "lurch_delay_s": 0.217,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.29
+        },
+        "slide": {
+          "origin": [
+            1498.9,
+            -792.57,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.262,
+          "slide_hold_s": 0.767
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -816.21,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.614,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -438.98,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.279,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2185.33,
+            -537.29,
+            120.0313
+          ],
+          "yaw": -31.0,
+          "hold_s": 0.93
+        }
+      }
+    },
+    {
+      "session": "m90_s06",
+      "order": [
+        "double_jump",
+        "slide",
+        "air_turn",
+        "freefall",
+        "sprint_brake",
+        "jump",
+        "wall_kick",
+        "collision",
+        "wall_run"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2101.0,
+            -780.24,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.62
+        },
+        "freefall": {
+          "origin": [
+            2127.93,
+            -606.95,
+            318.7313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 198.7
+        },
+        "jump": {
+          "origin": [
+            2101.0,
+            -780.24,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.244
+        },
+        "double_jump": {
+          "origin": [
+            2101.0,
+            -780.24,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.256,
+          "dj_delay_s": 0.374
+        },
+        "air_turn": {
+          "origin": [
+            2149.4,
+            -437.88,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.221,
+          "lurch_delay_s": 0.186,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.321
+        },
+        "slide": {
+          "origin": [
+            2101.0,
+            -780.24,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.264,
+          "slide_hold_s": 0.731
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -435.1,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.587,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -813.18,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.325,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2187.44,
+            -539.55,
+            120.0313
+          ],
+          "yaw": -45.0,
+          "hold_s": 0.966
+        }
+      }
+    },
+    {
+      "session": "m90_s07",
+      "order": [
+        "sprint_brake",
+        "jump",
+        "wall_run",
+        "double_jump",
+        "slide",
+        "freefall",
+        "collision",
+        "wall_kick",
+        "air_turn"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1505.04,
+            -789.83,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.506
+        },
+        "freefall": {
+          "origin": [
+            1554.81,
+            -770.74,
+            298.3313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 170.3
+        },
+        "jump": {
+          "origin": [
+            1505.04,
+            -789.83,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.231
+        },
+        "double_jump": {
+          "origin": [
+            1505.04,
+            -789.83,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.271,
+          "dj_delay_s": 0.444
+        },
+        "air_turn": {
+          "origin": [
+            2148.09,
+            -802.15,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.26,
+          "lurch_delay_s": 0.246,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.356
+        },
+        "slide": {
+          "origin": [
+            1505.04,
+            -789.83,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.275,
+          "slide_hold_s": 0.759
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -812.67,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.636,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -436.45,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.253,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2182.35,
+            -523.75,
+            120.0313
+          ],
+          "yaw": -50.0,
+          "hold_s": 0.908
+        }
+      }
+    },
+    {
+      "session": "m90_s08",
+      "order": [
+        "freefall",
+        "jump",
+        "wall_run",
+        "double_jump",
+        "wall_kick",
+        "collision",
+        "sprint_brake",
+        "slide",
+        "air_turn"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2109.94,
+            -800.07,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.538
+        },
+        "freefall": {
+          "origin": [
+            2143.6,
+            -542.07,
+            288.4313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 168.4
+        },
+        "jump": {
+          "origin": [
+            2109.94,
+            -800.07,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.279
+        },
+        "double_jump": {
+          "origin": [
+            2109.94,
+            -800.07,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.288,
+          "dj_delay_s": 0.406
+        },
+        "air_turn": {
+          "origin": [
+            2150.88,
+            -428.5,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.268,
+          "lurch_delay_s": 0.206,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.309
+        },
+        "slide": {
+          "origin": [
+            2109.94,
+            -800.07,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.315,
+          "slide_hold_s": 0.755
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -440.1,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.657,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -820.52,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.277,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2176.97,
+            -513.65,
+            120.0313
+          ],
+          "yaw": -60.0,
+          "hold_s": 0.907
+        }
+      }
+    },
+    {
+      "session": "m90_s09",
+      "order": [
+        "wall_kick",
+        "freefall",
+        "jump",
+        "wall_run",
+        "slide",
+        "double_jump",
+        "sprint_brake",
+        "collision",
+        "air_turn"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1482.8,
+            -776.94,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.526
+        },
+        "freefall": {
+          "origin": [
+            1579.55,
+            -784.88,
+            289.9313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 161.9
+        },
+        "jump": {
+          "origin": [
+            1482.8,
+            -776.94,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.236
+        },
+        "double_jump": {
+          "origin": [
+            1482.8,
+            -776.94,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.251,
+          "dj_delay_s": 0.367
+        },
+        "air_turn": {
+          "origin": [
+            2154.41,
+            -790.53,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.221,
+          "lurch_delay_s": 0.227,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.336
+        },
+        "slide": {
+          "origin": [
+            1482.8,
+            -776.94,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.308,
+          "slide_hold_s": 0.74
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -813.34,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.568,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -429.4,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.25,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2188.73,
+            -794.91,
+            120.0313
+          ],
+          "yaw": 31.0,
+          "hold_s": 0.929
+        }
+      }
+    },
+    {
+      "session": "m90_s10",
+      "order": [
+        "freefall",
+        "wall_kick",
+        "slide",
+        "collision",
+        "double_jump",
+        "wall_run",
+        "jump",
+        "sprint_brake",
+        "air_turn"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2113.96,
+            -766.32,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.513
+        },
+        "freefall": {
+          "origin": [
+            2130.48,
+            -573.7,
+            294.7313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 174.7
+        },
+        "jump": {
+          "origin": [
+            2113.96,
+            -766.32,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.238
+        },
+        "double_jump": {
+          "origin": [
+            2113.96,
+            -766.32,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.223,
+          "dj_delay_s": 0.434
+        },
+        "air_turn": {
+          "origin": [
+            2157.51,
+            -438.63,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.263,
+          "lurch_delay_s": 0.245,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.337
+        },
+        "slide": {
+          "origin": [
+            2113.96,
+            -766.32,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.25,
+          "slide_hold_s": 0.755
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -436.25,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.553,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -809.11,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.281,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2189.62,
+            -755.49,
+            120.0313
+          ],
+          "yaw": 45.0,
+          "hold_s": 0.944
+        }
+      }
+    },
+    {
+      "session": "m90_s11",
+      "order": [
+        "wall_run",
+        "air_turn",
+        "sprint_brake",
+        "collision",
+        "double_jump",
+        "slide",
+        "jump",
+        "freefall",
+        "wall_kick"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1470.09,
+            -779.94,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.577
+        },
+        "freefall": {
+          "origin": [
+            1648.43,
+            -789.7,
+            307.9313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 179.9
+        },
+        "jump": {
+          "origin": [
+            1470.09,
+            -779.94,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.265
+        },
+        "double_jump": {
+          "origin": [
+            1470.09,
+            -779.94,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.223,
+          "dj_delay_s": 0.375
+        },
+        "air_turn": {
+          "origin": [
+            2141.88,
+            -778.24,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.279,
+          "lurch_delay_s": 0.199,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.301
+        },
+        "slide": {
+          "origin": [
+            1470.09,
+            -779.94,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.276,
+          "slide_hold_s": 0.781
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -821.41,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.651,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -428.71,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.262,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2180.87,
+            -766.06,
+            120.0313
+          ],
+          "yaw": 50.0,
+          "hold_s": 0.955
+        }
+      }
+    },
+    {
+      "session": "m90_s12",
+      "order": [
+        "wall_run",
+        "air_turn",
+        "sprint_brake",
+        "slide",
+        "freefall",
+        "wall_kick",
+        "collision",
+        "jump",
+        "double_jump"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2101.18,
+            -771.11,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.608
+        },
+        "freefall": {
+          "origin": [
+            2151.38,
+            -658.54,
+            316.8313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 196.8
+        },
+        "jump": {
+          "origin": [
+            2101.18,
+            -771.11,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.244
+        },
+        "double_jump": {
+          "origin": [
+            2101.18,
+            -771.11,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.267,
+          "dj_delay_s": 0.435
+        },
+        "air_turn": {
+          "origin": [
+            2143.04,
+            -443.85,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.22,
+          "lurch_delay_s": 0.232,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.289
+        },
+        "slide": {
+          "origin": [
+            2101.18,
+            -771.11,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.272,
+          "slide_hold_s": 0.782
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -434.97,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.556,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -809.12,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.312,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2186.63,
+            -771.85,
+            120.0313
+          ],
+          "yaw": 60.0,
+          "hold_s": 0.922
+        }
+      }
+    },
+    {
+      "session": "m90_s13",
+      "order": [
+        "wall_kick",
+        "air_turn",
+        "double_jump",
+        "sprint_brake",
+        "slide",
+        "jump",
+        "freefall",
+        "wall_run",
+        "collision"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1504.94,
+            -762.26,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.509
+        },
+        "freefall": {
+          "origin": [
+            1576.9,
+            -793.55,
+            287.7313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 159.7
+        },
+        "jump": {
+          "origin": [
+            1504.94,
+            -762.26,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.295
+        },
+        "double_jump": {
+          "origin": [
+            1504.94,
+            -762.26,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.259,
+          "dj_delay_s": 0.452
+        },
+        "air_turn": {
+          "origin": [
+            2141.75,
+            -799.08,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.237,
+          "lurch_delay_s": 0.206,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.281
+        },
+        "slide": {
+          "origin": [
+            1504.94,
+            -762.26,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.299,
+          "slide_hold_s": 0.795
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -816.21,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.665,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -441.64,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.32,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2185.3,
+            -524.71,
+            120.0313
+          ],
+          "yaw": -31.0,
+          "hold_s": 0.933
+        }
+      }
+    },
+    {
+      "session": "m90_s14",
+      "order": [
+        "sprint_brake",
+        "double_jump",
+        "collision",
+        "jump",
+        "air_turn",
+        "wall_run",
+        "slide",
+        "freefall",
+        "wall_kick"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2131.9,
+            -792.71,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.6
+        },
+        "freefall": {
+          "origin": [
+            2164.46,
+            -594.48,
+            288.6313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 168.6
+        },
+        "jump": {
+          "origin": [
+            2131.9,
+            -792.71,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.279
+        },
+        "double_jump": {
+          "origin": [
+            2131.9,
+            -792.71,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.278,
+          "dj_delay_s": 0.447
+        },
+        "air_turn": {
+          "origin": [
+            2156.9,
+            -450.28,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.221,
+          "lurch_delay_s": 0.258,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.351
+        },
+        "slide": {
+          "origin": [
+            2131.9,
+            -792.71,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.246,
+          "slide_hold_s": 0.782
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -442.3,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.574,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -819.13,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.294,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2191.77,
+            -534.08,
+            120.0313
+          ],
+          "yaw": -45.0,
+          "hold_s": 0.904
+        }
+      }
+    },
+    {
+      "session": "m90_s15",
+      "order": [
+        "freefall",
+        "wall_kick",
+        "slide",
+        "double_jump",
+        "jump",
+        "sprint_brake",
+        "collision",
+        "wall_run",
+        "air_turn"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1474.95,
+            -782.6,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.538
+        },
+        "freefall": {
+          "origin": [
+            1614.77,
+            -777.05,
+            307.7313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 179.7
+        },
+        "jump": {
+          "origin": [
+            1474.95,
+            -782.6,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.286
+        },
+        "double_jump": {
+          "origin": [
+            1474.95,
+            -782.6,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.235,
+          "dj_delay_s": 0.443
+        },
+        "air_turn": {
+          "origin": [
+            2157.79,
+            -796.11,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.226,
+          "lurch_delay_s": 0.254,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.333
+        },
+        "slide": {
+          "origin": [
+            1474.95,
+            -782.6,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.306,
+          "slide_hold_s": 0.716
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -807.6,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.62,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -439.74,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.301,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2181.02,
+            -536.34,
+            120.0313
+          ],
+          "yaw": -50.0,
+          "hold_s": 0.984
+        }
+      }
+    },
+    {
+      "session": "m90_s16",
+      "order": [
+        "slide",
+        "air_turn",
+        "collision",
+        "freefall",
+        "wall_kick",
+        "wall_run",
+        "jump",
+        "sprint_brake",
+        "double_jump"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2123.6,
+            -792.18,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.628
+        },
+        "freefall": {
+          "origin": [
+            2125.64,
+            -697.9,
+            280.3313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 160.3
+        },
+        "jump": {
+          "origin": [
+            2123.6,
+            -792.18,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.243
+        },
+        "double_jump": {
+          "origin": [
+            2123.6,
+            -792.18,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.267,
+          "dj_delay_s": 0.443
+        },
+        "air_turn": {
+          "origin": [
+            2158.0,
+            -452.38,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.222,
+          "lurch_delay_s": 0.213,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.336
+        },
+        "slide": {
+          "origin": [
+            2123.6,
+            -792.18,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.269,
+          "slide_hold_s": 0.746
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -436.73,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.663,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -812.02,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.268,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2178.77,
+            -540.79,
+            120.0313
+          ],
+          "yaw": -60.0,
+          "hold_s": 0.975
+        }
+      }
+    },
+    {
+      "session": "m90_s17",
+      "order": [
+        "jump",
+        "air_turn",
+        "wall_kick",
+        "sprint_brake",
+        "wall_run",
+        "double_jump",
+        "collision",
+        "slide",
+        "freefall"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1473.23,
+            -764.67,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.518
+        },
+        "freefall": {
+          "origin": [
+            1631.25,
+            -783.15,
+            286.8313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 158.8
+        },
+        "jump": {
+          "origin": [
+            1473.23,
+            -764.67,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.265
+        },
+        "double_jump": {
+          "origin": [
+            1473.23,
+            -764.67,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.249,
+          "dj_delay_s": 0.415
+        },
+        "air_turn": {
+          "origin": [
+            2145.39,
+            -776.49,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.242,
+          "lurch_delay_s": 0.256,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.326
+        },
+        "slide": {
+          "origin": [
+            1473.23,
+            -764.67,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.281,
+          "slide_hold_s": 0.734
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -808.61,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.66,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -439.88,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.334,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2185.75,
+            -773.83,
+            120.0313
+          ],
+          "yaw": 31.0,
+          "hold_s": 0.94
+        }
+      }
+    },
+    {
+      "session": "m90_s18",
+      "order": [
+        "jump",
+        "freefall",
+        "collision",
+        "wall_kick",
+        "sprint_brake",
+        "wall_run",
+        "double_jump",
+        "air_turn",
+        "slide"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2109.54,
+            -775.84,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.565
+        },
+        "freefall": {
+          "origin": [
+            2158.44,
+            -665.54,
+            320.7313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 200.7
+        },
+        "jump": {
+          "origin": [
+            2109.54,
+            -775.84,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.231
+        },
+        "double_jump": {
+          "origin": [
+            2109.54,
+            -775.84,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.262,
+          "dj_delay_s": 0.416
+        },
+        "air_turn": {
+          "origin": [
+            2150.4,
+            -426.28,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.248,
+          "lurch_delay_s": 0.215,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.339
+        },
+        "slide": {
+          "origin": [
+            2109.54,
+            -775.84,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.25,
+          "slide_hold_s": 0.784
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -436.74,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.66,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -812.1,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.332,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2190.18,
+            -794.37,
+            120.0313
+          ],
+          "yaw": 45.0,
+          "hold_s": 1.034
+        }
+      }
+    },
+    {
+      "session": "m90_s19",
+      "order": [
+        "freefall",
+        "air_turn",
+        "double_jump",
+        "wall_kick",
+        "slide",
+        "wall_run",
+        "collision",
+        "sprint_brake",
+        "jump"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1518.83,
+            -772.73,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.56
+        },
+        "freefall": {
+          "origin": [
+            1571.74,
+            -784.15,
+            297.5313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 169.5
+        },
+        "jump": {
+          "origin": [
+            1518.83,
+            -772.73,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.293
+        },
+        "double_jump": {
+          "origin": [
+            1518.83,
+            -772.73,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.237,
+          "dj_delay_s": 0.45
+        },
+        "air_turn": {
+          "origin": [
+            2143.51,
+            -778.11,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.272,
+          "lurch_delay_s": 0.234,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.333
+        },
+        "slide": {
+          "origin": [
+            1518.83,
+            -772.73,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.303,
+          "slide_hold_s": 0.793
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -807.74,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.627,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -431.41,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.301,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2185.8,
+            -766.07,
+            120.0313
+          ],
+          "yaw": 50.0,
+          "hold_s": 0.891
+        }
+      }
+    },
+    {
+      "session": "m90_s20",
+      "order": [
+        "slide",
+        "collision",
+        "freefall",
+        "sprint_brake",
+        "air_turn",
+        "wall_kick",
+        "jump",
+        "wall_run",
+        "double_jump"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2134.68,
+            -786.89,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.541
+        },
+        "freefall": {
+          "origin": [
+            2124.15,
+            -580.03,
+            293.1313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 173.1
+        },
+        "jump": {
+          "origin": [
+            2134.68,
+            -786.89,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.236
+        },
+        "double_jump": {
+          "origin": [
+            2134.68,
+            -786.89,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.26,
+          "dj_delay_s": 0.417
+        },
+        "air_turn": {
+          "origin": [
+            2140.85,
+            -443.4,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.261,
+          "lurch_delay_s": 0.251,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.325
+        },
+        "slide": {
+          "origin": [
+            2134.68,
+            -786.89,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.243,
+          "slide_hold_s": 0.684
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -437.44,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.638,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -807.12,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.314,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2177.01,
+            -766.06,
+            120.0313
+          ],
+          "yaw": 60.0,
+          "hold_s": 1.049
+        }
+      }
+    },
+    {
+      "session": "m90_s21",
+      "order": [
+        "wall_kick",
+        "air_turn",
+        "sprint_brake",
+        "slide",
+        "jump",
+        "wall_run",
+        "double_jump",
+        "freefall",
+        "collision"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1512.68,
+            -785.27,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.542
+        },
+        "freefall": {
+          "origin": [
+            1522.09,
+            -785.62,
+            326.4313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 198.4
+        },
+        "jump": {
+          "origin": [
+            1512.68,
+            -785.27,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.264
+        },
+        "double_jump": {
+          "origin": [
+            1512.68,
+            -785.27,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.227,
+          "dj_delay_s": 0.458
+        },
+        "air_turn": {
+          "origin": [
+            2142.74,
+            -776.77,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.26,
+          "lurch_delay_s": 0.21,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.34
+        },
+        "slide": {
+          "origin": [
+            1512.68,
+            -785.27,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.267,
+          "slide_hold_s": 0.728
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -807.46,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.591,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -438.18,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.325,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2191.2,
+            -541.49,
+            120.0313
+          ],
+          "yaw": -31.0,
+          "hold_s": 1.047
+        }
+      }
+    },
+    {
+      "session": "m90_s22",
+      "order": [
+        "wall_kick",
+        "freefall",
+        "jump",
+        "air_turn",
+        "wall_run",
+        "slide",
+        "sprint_brake",
+        "collision",
+        "double_jump"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2120.45,
+            -799.49,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.519
+        },
+        "freefall": {
+          "origin": [
+            2115.65,
+            -584.49,
+            283.0313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 163.0
+        },
+        "jump": {
+          "origin": [
+            2120.45,
+            -799.49,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.254
+        },
+        "double_jump": {
+          "origin": [
+            2120.45,
+            -799.49,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.287,
+          "dj_delay_s": 0.374
+        },
+        "air_turn": {
+          "origin": [
+            2159.73,
+            -453.57,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.225,
+          "lurch_delay_s": 0.258,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.313
+        },
+        "slide": {
+          "origin": [
+            2120.45,
+            -799.49,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.253,
+          "slide_hold_s": 0.776
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -442.53,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.591,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -809.0,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.32,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2191.2,
+            -527.02,
+            120.0313
+          ],
+          "yaw": -45.0,
+          "hold_s": 0.966
+        }
+      }
+    },
+    {
+      "session": "m90_s23",
+      "order": [
+        "jump",
+        "sprint_brake",
+        "slide",
+        "air_turn",
+        "double_jump",
+        "freefall",
+        "wall_kick",
+        "wall_run",
+        "collision"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1492.25,
+            -785.43,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.574
+        },
+        "freefall": {
+          "origin": [
+            1602.78,
+            -791.79,
+            294.5313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 166.5
+        },
+        "jump": {
+          "origin": [
+            1492.25,
+            -785.43,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.283
+        },
+        "double_jump": {
+          "origin": [
+            1492.25,
+            -785.43,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.241,
+          "dj_delay_s": 0.431
+        },
+        "air_turn": {
+          "origin": [
+            2153.83,
+            -795.28,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.252,
+          "lurch_delay_s": 0.241,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.329
+        },
+        "slide": {
+          "origin": [
+            1492.25,
+            -785.43,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.3,
+          "slide_hold_s": 0.78
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -821.09,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.633,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -428.44,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.283,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2181.7,
+            -533.88,
+            120.0313
+          ],
+          "yaw": -50.0,
+          "hold_s": 0.921
+        }
+      }
+    },
+    {
+      "session": "m90_s24",
+      "order": [
+        "jump",
+        "slide",
+        "collision",
+        "wall_kick",
+        "double_jump",
+        "wall_run",
+        "air_turn",
+        "freefall",
+        "sprint_brake"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2114.89,
+            -797.68,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.543
+        },
+        "freefall": {
+          "origin": [
+            2144.75,
+            -570.24,
+            301.2313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 181.2
+        },
+        "jump": {
+          "origin": [
+            2114.89,
+            -797.68,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.222
+        },
+        "double_jump": {
+          "origin": [
+            2114.89,
+            -797.68,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.227,
+          "dj_delay_s": 0.449
+        },
+        "air_turn": {
+          "origin": [
+            2158.56,
+            -427.79,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.258,
+          "lurch_delay_s": 0.186,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.341
+        },
+        "slide": {
+          "origin": [
+            2114.89,
+            -797.68,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.28,
+          "slide_hold_s": 0.71
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -436.43,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.645,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -821.94,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.269,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2183.71,
+            -518.38,
+            120.0313
+          ],
+          "yaw": -60.0,
+          "hold_s": 0.862
+        }
+      }
+    },
+    {
+      "session": "m90_s25",
+      "order": [
+        "collision",
+        "wall_kick",
+        "double_jump",
+        "sprint_brake",
+        "freefall",
+        "slide",
+        "air_turn",
+        "jump",
+        "wall_run"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1491.67,
+            -774.7,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.528
+        },
+        "freefall": {
+          "origin": [
+            1582.76,
+            -782.17,
+            331.9313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 203.9
+        },
+        "jump": {
+          "origin": [
+            1491.67,
+            -774.7,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.244
+        },
+        "double_jump": {
+          "origin": [
+            1491.67,
+            -774.7,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.249,
+          "dj_delay_s": 0.371
+        },
+        "air_turn": {
+          "origin": [
+            2154.43,
+            -783.75,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.237,
+          "lurch_delay_s": 0.184,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.294
+        },
+        "slide": {
+          "origin": [
+            1491.67,
+            -774.7,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.282,
+          "slide_hold_s": 0.774
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -812.92,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.657,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -432.4,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.26,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2185.82,
+            -776.73,
+            120.0313
+          ],
+          "yaw": 31.0,
+          "hold_s": 0.963
+        }
+      }
+    },
+    {
+      "session": "m90_s26",
+      "order": [
+        "wall_run",
+        "collision",
+        "air_turn",
+        "wall_kick",
+        "double_jump",
+        "jump",
+        "freefall",
+        "sprint_brake",
+        "slide"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2121.96,
+            -773.43,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.554
+        },
+        "freefall": {
+          "origin": [
+            2136.37,
+            -596.17,
+            300.6313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 180.6
+        },
+        "jump": {
+          "origin": [
+            2121.96,
+            -773.43,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.297
+        },
+        "double_jump": {
+          "origin": [
+            2121.96,
+            -773.43,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.234,
+          "dj_delay_s": 0.387
+        },
+        "air_turn": {
+          "origin": [
+            2156.22,
+            -453.65,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.274,
+          "lurch_delay_s": 0.219,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.303
+        },
+        "slide": {
+          "origin": [
+            2121.96,
+            -773.43,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.3,
+          "slide_hold_s": 0.711
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -431.32,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.559,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -820.67,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.264,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2183.92,
+            -791.2,
+            120.0313
+          ],
+          "yaw": 45.0,
+          "hold_s": 1.048
+        }
+      }
+    },
+    {
+      "session": "m90_s27",
+      "order": [
+        "collision",
+        "wall_run",
+        "air_turn",
+        "freefall",
+        "wall_kick",
+        "slide",
+        "sprint_brake",
+        "double_jump",
+        "jump"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1502.47,
+            -765.51,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.535
+        },
+        "freefall": {
+          "origin": [
+            1668.34,
+            -775.28,
+            288.6313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 160.6
+        },
+        "jump": {
+          "origin": [
+            1502.47,
+            -765.51,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.268
+        },
+        "double_jump": {
+          "origin": [
+            1502.47,
+            -765.51,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.249,
+          "dj_delay_s": 0.456
+        },
+        "air_turn": {
+          "origin": [
+            2149.91,
+            -783.59,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.279,
+          "lurch_delay_s": 0.243,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.283
+        },
+        "slide": {
+          "origin": [
+            1502.47,
+            -765.51,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.292,
+          "slide_hold_s": 0.739
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -811.37,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.636,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -427.1,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.307,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2176.24,
+            -755.62,
+            120.0313
+          ],
+          "yaw": 50.0,
+          "hold_s": 0.924
+        }
+      }
+    },
+    {
+      "session": "m90_s28",
+      "order": [
+        "jump",
+        "slide",
+        "freefall",
+        "sprint_brake",
+        "air_turn",
+        "wall_run",
+        "double_jump",
+        "collision",
+        "wall_kick"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2106.59,
+            -776.99,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.549
+        },
+        "freefall": {
+          "origin": [
+            2153.17,
+            -629.28,
+            295.7313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 175.7
+        },
+        "jump": {
+          "origin": [
+            2106.59,
+            -776.99,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.248
+        },
+        "double_jump": {
+          "origin": [
+            2106.59,
+            -776.99,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.273,
+          "dj_delay_s": 0.428
+        },
+        "air_turn": {
+          "origin": [
+            2140.08,
+            -436.11,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.26,
+          "lurch_delay_s": 0.237,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.349
+        },
+        "slide": {
+          "origin": [
+            2106.59,
+            -776.99,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.299,
+          "slide_hold_s": 0.721
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -432.71,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.697,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -821.23,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.27,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2177.38,
+            -763.82,
+            120.0313
+          ],
+          "yaw": 60.0,
+          "hold_s": 0.861
+        }
+      }
+    },
+    {
+      "session": "m90_s29",
+      "order": [
+        "sprint_brake",
+        "jump",
+        "wall_kick",
+        "collision",
+        "slide",
+        "double_jump",
+        "freefall",
+        "wall_run",
+        "air_turn"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1492.92,
+            -794.95,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.606
+        },
+        "freefall": {
+          "origin": [
+            1606.48,
+            -770.74,
+            284.5313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 156.5
+        },
+        "jump": {
+          "origin": [
+            1492.92,
+            -794.95,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.227
+        },
+        "double_jump": {
+          "origin": [
+            1492.92,
+            -794.95,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.24,
+          "dj_delay_s": 0.368
+        },
+        "air_turn": {
+          "origin": [
+            2151.16,
+            -782.87,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.239,
+          "lurch_delay_s": 0.248,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.334
+        },
+        "slide": {
+          "origin": [
+            1492.92,
+            -794.95,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.27,
+          "slide_hold_s": 0.707
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -808.53,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.653,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -431.61,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.292,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2189.99,
+            -535.89,
+            120.0313
+          ],
+          "yaw": -31.0,
+          "hold_s": 0.863
+        }
+      }
+    },
+    {
+      "session": "m90_s30",
+      "order": [
+        "double_jump",
+        "jump",
+        "collision",
+        "air_turn",
+        "wall_kick",
+        "slide",
+        "wall_run",
+        "freefall",
+        "sprint_brake"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2134.64,
+            -780.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.527
+        },
+        "freefall": {
+          "origin": [
+            2121.93,
+            -702.77,
+            313.3313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 193.3
+        },
+        "jump": {
+          "origin": [
+            2134.64,
+            -780.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.24
+        },
+        "double_jump": {
+          "origin": [
+            2134.64,
+            -780.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.294,
+          "dj_delay_s": 0.45
+        },
+        "air_turn": {
+          "origin": [
+            2149.8,
+            -438.7,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.233,
+          "lurch_delay_s": 0.191,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.312
+        },
+        "slide": {
+          "origin": [
+            2134.64,
+            -780.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.292,
+          "slide_hold_s": 0.694
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -438.95,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.683,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -808.94,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.306,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2191.38,
+            -544.21,
+            120.0313
+          ],
+          "yaw": -45.0,
+          "hold_s": 0.966
+        }
+      }
+    },
+    {
+      "session": "m90_s31",
+      "order": [
+        "sprint_brake",
+        "collision",
+        "slide",
+        "jump",
+        "wall_kick",
+        "freefall",
+        "air_turn",
+        "wall_run",
+        "double_jump"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1512.77,
+            -776.91,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.536
+        },
+        "freefall": {
+          "origin": [
+            1511.04,
+            -779.75,
+            322.8313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 194.8
+        },
+        "jump": {
+          "origin": [
+            1512.77,
+            -776.91,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.228
+        },
+        "double_jump": {
+          "origin": [
+            1512.77,
+            -776.91,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.284,
+          "dj_delay_s": 0.397
+        },
+        "air_turn": {
+          "origin": [
+            2147.16,
+            -780.3,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.242,
+          "lurch_delay_s": 0.257,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.282
+        },
+        "slide": {
+          "origin": [
+            1512.77,
+            -776.91,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.315,
+          "slide_hold_s": 0.738
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -819.33,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.608,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -432.43,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.317,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2179.73,
+            -529.11,
+            120.0313
+          ],
+          "yaw": -50.0,
+          "hold_s": 1.019
+        }
+      }
+    },
+    {
+      "session": "m90_s32",
+      "order": [
+        "sprint_brake",
+        "wall_run",
+        "jump",
+        "double_jump",
+        "air_turn",
+        "freefall",
+        "collision",
+        "slide",
+        "wall_kick"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2104.58,
+            -789.82,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.593
+        },
+        "freefall": {
+          "origin": [
+            2131.12,
+            -528.03,
+            299.8313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 179.8
+        },
+        "jump": {
+          "origin": [
+            2104.58,
+            -789.82,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.263
+        },
+        "double_jump": {
+          "origin": [
+            2104.58,
+            -789.82,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.251,
+          "dj_delay_s": 0.362
+        },
+        "air_turn": {
+          "origin": [
+            2156.59,
+            -432.31,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.242,
+          "lurch_delay_s": 0.183,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.309
+        },
+        "slide": {
+          "origin": [
+            2104.58,
+            -789.82,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.319,
+          "slide_hold_s": 0.712
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -428.27,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.64,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -819.45,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.337,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2182.76,
+            -507.09,
+            120.0313
+          ],
+          "yaw": -60.0,
+          "hold_s": 0.928
+        }
+      }
+    },
+    {
+      "session": "m90_s33",
+      "order": [
+        "wall_run",
+        "freefall",
+        "double_jump",
+        "air_turn",
+        "collision",
+        "slide",
+        "sprint_brake",
+        "wall_kick",
+        "jump"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1492.4,
+            -788.21,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.533
+        },
+        "freefall": {
+          "origin": [
+            1647.55,
+            -777.34,
+            298.7313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 170.7
+        },
+        "jump": {
+          "origin": [
+            1492.4,
+            -788.21,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.29
+        },
+        "double_jump": {
+          "origin": [
+            1492.4,
+            -788.21,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.284,
+          "dj_delay_s": 0.411
+        },
+        "air_turn": {
+          "origin": [
+            2154.56,
+            -778.98,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.227,
+          "lurch_delay_s": 0.231,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.347
+        },
+        "slide": {
+          "origin": [
+            1492.4,
+            -788.21,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.257,
+          "slide_hold_s": 0.759
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -809.93,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.681,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -434.64,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.316,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2184.26,
+            -786.93,
+            120.0313
+          ],
+          "yaw": 31.0,
+          "hold_s": 0.96
+        }
+      }
+    },
+    {
+      "session": "m90_s34",
+      "order": [
+        "jump",
+        "wall_kick",
+        "air_turn",
+        "wall_run",
+        "sprint_brake",
+        "slide",
+        "freefall",
+        "collision",
+        "double_jump"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2102.58,
+            -794.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.625
+        },
+        "freefall": {
+          "origin": [
+            2136.65,
+            -528.43,
+            278.7313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 158.7
+        },
+        "jump": {
+          "origin": [
+            2102.58,
+            -794.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.273
+        },
+        "double_jump": {
+          "origin": [
+            2102.58,
+            -794.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.222,
+          "dj_delay_s": 0.441
+        },
+        "air_turn": {
+          "origin": [
+            2148.98,
+            -432.25,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.248,
+          "lurch_delay_s": 0.22,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.327
+        },
+        "slide": {
+          "origin": [
+            2102.58,
+            -794.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.304,
+          "slide_hold_s": 0.789
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -433.5,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.665,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -813.22,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.253,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2177.51,
+            -792.32,
+            120.0313
+          ],
+          "yaw": 45.0,
+          "hold_s": 0.991
+        }
+      }
+    },
+    {
+      "session": "m90_s35",
+      "order": [
+        "collision",
+        "air_turn",
+        "double_jump",
+        "freefall",
+        "jump",
+        "slide",
+        "sprint_brake",
+        "wall_run",
+        "wall_kick"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1488.74,
+            -784.73,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.578
+        },
+        "freefall": {
+          "origin": [
+            1630.37,
+            -786.78,
+            325.6313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 197.6
+        },
+        "jump": {
+          "origin": [
+            1488.74,
+            -784.73,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.263
+        },
+        "double_jump": {
+          "origin": [
+            1488.74,
+            -784.73,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.283,
+          "dj_delay_s": 0.369
+        },
+        "air_turn": {
+          "origin": [
+            2144.24,
+            -792.46,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.224,
+          "lurch_delay_s": 0.255,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.358
+        },
+        "slide": {
+          "origin": [
+            1488.74,
+            -784.73,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.27,
+          "slide_hold_s": 0.694
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -818.0,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.557,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -436.17,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.306,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2177.91,
+            -784.33,
+            120.0313
+          ],
+          "yaw": 50.0,
+          "hold_s": 0.941
+        }
+      }
+    },
+    {
+      "session": "m90_s36",
+      "order": [
+        "air_turn",
+        "slide",
+        "jump",
+        "wall_run",
+        "freefall",
+        "sprint_brake",
+        "wall_kick",
+        "collision",
+        "double_jump"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2109.53,
+            -799.27,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.547
+        },
+        "freefall": {
+          "origin": [
+            2122.32,
+            -629.97,
+            296.5313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 176.5
+        },
+        "jump": {
+          "origin": [
+            2109.53,
+            -799.27,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.268
+        },
+        "double_jump": {
+          "origin": [
+            2109.53,
+            -799.27,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.287,
+          "dj_delay_s": 0.374
+        },
+        "air_turn": {
+          "origin": [
+            2151.99,
+            -438.63,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.238,
+          "lurch_delay_s": 0.246,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.353
+        },
+        "slide": {
+          "origin": [
+            2109.53,
+            -799.27,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.287,
+          "slide_hold_s": 0.714
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -441.25,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.627,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -815.97,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.263,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2181.91,
+            -764.66,
+            120.0313
+          ],
+          "yaw": 60.0,
+          "hold_s": 0.962
+        }
+      }
+    },
+    {
+      "session": "m90_s37",
+      "order": [
+        "double_jump",
+        "wall_run",
+        "collision",
+        "sprint_brake",
+        "jump",
+        "air_turn",
+        "wall_kick",
+        "freefall",
+        "slide"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1471.04,
+            -769.97,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.633
+        },
+        "freefall": {
+          "origin": [
+            1590.17,
+            -785.98,
+            329.7313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 201.7
+        },
+        "jump": {
+          "origin": [
+            1471.04,
+            -769.97,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.228
+        },
+        "double_jump": {
+          "origin": [
+            1471.04,
+            -769.97,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.298,
+          "dj_delay_s": 0.36
+        },
+        "air_turn": {
+          "origin": [
+            2158.66,
+            -783.86,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.239,
+          "lurch_delay_s": 0.235,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.341
+        },
+        "slide": {
+          "origin": [
+            1471.04,
+            -769.97,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.283,
+          "slide_hold_s": 0.748
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -817.25,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.592,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -437.17,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.254,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2179.02,
+            -519.37,
+            120.0313
+          ],
+          "yaw": -31.0,
+          "hold_s": 1.041
+        }
+      }
+    },
+    {
+      "session": "m90_s38",
+      "order": [
+        "freefall",
+        "wall_kick",
+        "slide",
+        "sprint_brake",
+        "collision",
+        "jump",
+        "air_turn",
+        "double_jump",
+        "wall_run"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2133.7,
+            -765.21,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.525
+        },
+        "freefall": {
+          "origin": [
+            2145.12,
+            -601.4,
+            283.0313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 163.0
+        },
+        "jump": {
+          "origin": [
+            2133.7,
+            -765.21,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.258
+        },
+        "double_jump": {
+          "origin": [
+            2133.7,
+            -765.21,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.269,
+          "dj_delay_s": 0.374
+        },
+        "air_turn": {
+          "origin": [
+            2142.75,
+            -451.48,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.248,
+          "lurch_delay_s": 0.184,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.305
+        },
+        "slide": {
+          "origin": [
+            2133.7,
+            -765.21,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.277,
+          "slide_hold_s": 0.773
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -432.02,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.673,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -807.01,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.267,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2188.33,
+            -505.78,
+            120.0313
+          ],
+          "yaw": -45.0,
+          "hold_s": 0.958
+        }
+      }
+    },
+    {
+      "session": "m90_s39",
+      "order": [
+        "air_turn",
+        "jump",
+        "collision",
+        "double_jump",
+        "freefall",
+        "wall_kick",
+        "sprint_brake",
+        "slide",
+        "wall_run"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1484.85,
+            -782.6,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.521
+        },
+        "freefall": {
+          "origin": [
+            1599.06,
+            -786.24,
+            291.1313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 163.1
+        },
+        "jump": {
+          "origin": [
+            1484.85,
+            -782.6,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.234
+        },
+        "double_jump": {
+          "origin": [
+            1484.85,
+            -782.6,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.265,
+          "dj_delay_s": 0.384
+        },
+        "air_turn": {
+          "origin": [
+            2146.32,
+            -796.37,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.247,
+          "lurch_delay_s": 0.208,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.296
+        },
+        "slide": {
+          "origin": [
+            1484.85,
+            -782.6,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.305,
+          "slide_hold_s": 0.694
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -811.93,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.689,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -428.87,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.254,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2189.55,
+            -519.65,
+            120.0313
+          ],
+          "yaw": -50.0,
+          "hold_s": 1.049
+        }
+      }
+    },
+    {
+      "session": "m90_s40",
+      "order": [
+        "air_turn",
+        "double_jump",
+        "wall_kick",
+        "wall_run",
+        "jump",
+        "sprint_brake",
+        "slide",
+        "freefall",
+        "collision"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2117.73,
+            -784.62,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.542
+        },
+        "freefall": {
+          "origin": [
+            2141.12,
+            -524.42,
+            308.6313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 188.6
+        },
+        "jump": {
+          "origin": [
+            2117.73,
+            -784.62,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.295
+        },
+        "double_jump": {
+          "origin": [
+            2117.73,
+            -784.62,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.24,
+          "dj_delay_s": 0.44
+        },
+        "air_turn": {
+          "origin": [
+            2153.2,
+            -430.31,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.244,
+          "lurch_delay_s": 0.188,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.344
+        },
+        "slide": {
+          "origin": [
+            2117.73,
+            -784.62,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.292,
+          "slide_hold_s": 0.705
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -440.64,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.578,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -819.5,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.302,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2184.77,
+            -505.49,
+            120.0313
+          ],
+          "yaw": -60.0,
+          "hold_s": 1.047
+        }
+      }
+    },
+    {
+      "session": "m90_s41",
+      "order": [
+        "slide",
+        "wall_kick",
+        "double_jump",
+        "air_turn",
+        "wall_run",
+        "jump",
+        "collision",
+        "sprint_brake",
+        "freefall"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1496.43,
+            -770.88,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.617
+        },
+        "freefall": {
+          "origin": [
+            1516.63,
+            -780.35,
+            323.8313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 195.8
+        },
+        "jump": {
+          "origin": [
+            1496.43,
+            -770.88,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.297
+        },
+        "double_jump": {
+          "origin": [
+            1496.43,
+            -770.88,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.281,
+          "dj_delay_s": 0.425
+        },
+        "air_turn": {
+          "origin": [
+            2152.37,
+            -792.83,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.268,
+          "lurch_delay_s": 0.249,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.32
+        },
+        "slide": {
+          "origin": [
+            1496.43,
+            -770.88,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.301,
+          "slide_hold_s": 0.765
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -807.8,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.653,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -436.78,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.279,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2187.71,
+            -775.66,
+            120.0313
+          ],
+          "yaw": 31.0,
+          "hold_s": 1.019
+        }
+      }
+    },
+    {
+      "session": "m90_s42",
+      "order": [
+        "slide",
+        "jump",
+        "air_turn",
+        "wall_run",
+        "collision",
+        "wall_kick",
+        "double_jump",
+        "sprint_brake",
+        "freefall"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2137.38,
+            -802.35,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.611
+        },
+        "freefall": {
+          "origin": [
+            2159.78,
+            -590.67,
+            294.9313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 174.9
+        },
+        "jump": {
+          "origin": [
+            2137.38,
+            -802.35,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.277
+        },
+        "double_jump": {
+          "origin": [
+            2137.38,
+            -802.35,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.26,
+          "dj_delay_s": 0.416
+        },
+        "air_turn": {
+          "origin": [
+            2145.2,
+            -437.25,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.238,
+          "lurch_delay_s": 0.185,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.303
+        },
+        "slide": {
+          "origin": [
+            2137.38,
+            -802.35,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.243,
+          "slide_hold_s": 0.719
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -432.36,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.637,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -817.83,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.301,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2186.3,
+            -769.09,
+            120.0313
+          ],
+          "yaw": 45.0,
+          "hold_s": 1.023
+        }
+      }
+    },
+    {
+      "session": "m90_s43",
+      "order": [
+        "jump",
+        "sprint_brake",
+        "wall_run",
+        "wall_kick",
+        "slide",
+        "air_turn",
+        "collision",
+        "double_jump",
+        "freefall"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1511.31,
+            -774.54,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.527
+        },
+        "freefall": {
+          "origin": [
+            1557.16,
+            -792.22,
+            330.1313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 202.1
+        },
+        "jump": {
+          "origin": [
+            1511.31,
+            -774.54,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.291
+        },
+        "double_jump": {
+          "origin": [
+            1511.31,
+            -774.54,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.243,
+          "dj_delay_s": 0.383
+        },
+        "air_turn": {
+          "origin": [
+            2142.32,
+            -775.6,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.271,
+          "lurch_delay_s": 0.225,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.305
+        },
+        "slide": {
+          "origin": [
+            1511.31,
+            -774.54,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.309,
+          "slide_hold_s": 0.796
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -808.88,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.652,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -438.18,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.25,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2189.4,
+            -780.9,
+            120.0313
+          ],
+          "yaw": 50.0,
+          "hold_s": 0.983
+        }
+      }
+    },
+    {
+      "session": "m90_s44",
+      "order": [
+        "jump",
+        "slide",
+        "collision",
+        "wall_kick",
+        "freefall",
+        "double_jump",
+        "wall_run",
+        "sprint_brake",
+        "air_turn"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2120.18,
+            -775.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.551
+        },
+        "freefall": {
+          "origin": [
+            2124.47,
+            -690.24,
+            296.3313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 176.3
+        },
+        "jump": {
+          "origin": [
+            2120.18,
+            -775.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.271
+        },
+        "double_jump": {
+          "origin": [
+            2120.18,
+            -775.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.248,
+          "dj_delay_s": 0.412
+        },
+        "air_turn": {
+          "origin": [
+            2158.59,
+            -454.64,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.276,
+          "lurch_delay_s": 0.256,
+          "lurch_key": "d",
+          "lurch_hold_s": 0.291
+        },
+        "slide": {
+          "origin": [
+            2120.18,
+            -775.29,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.312,
+          "slide_hold_s": 0.681
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -442.3,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.609,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -810.82,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.324,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2186.84,
+            -783.72,
+            120.0313
+          ],
+          "yaw": 60.0,
+          "hold_s": 0.959
+        }
+      }
+    },
+    {
+      "session": "m90_s45",
+      "order": [
+        "collision",
+        "jump",
+        "slide",
+        "freefall",
+        "double_jump",
+        "sprint_brake",
+        "wall_run",
+        "air_turn",
+        "wall_kick"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            1499.53,
+            -783.4,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "hold_s": 0.649
+        },
+        "freefall": {
+          "origin": [
+            1572.93,
+            -766.12,
+            296.5313
+          ],
+          "yaw": 0.0,
+          "drop_hu": 168.5
+        },
+        "jump": {
+          "origin": [
+            1499.53,
+            -783.4,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.237
+        },
+        "double_jump": {
+          "origin": [
+            1499.53,
+            -783.4,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.225,
+          "dj_delay_s": 0.427
+        },
+        "air_turn": {
+          "origin": [
+            2141.51,
+            -781.74,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.269,
+          "lurch_delay_s": 0.194,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.281
+        },
+        "slide": {
+          "origin": [
+            1499.53,
+            -783.4,
+            128.0313
+          ],
+          "yaw": 0.0,
+          "pre_run_s": 0.257,
+          "slide_hold_s": 0.753
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -817.75,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_hold_s": 0.579,
+          "wall_sign": 1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -438.37,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_pre_kick_s": 0.257,
+          "wall_sign": -1
+        },
+        "collision": {
+          "origin": [
+            2183.29,
+            -516.23,
+            120.0313
+          ],
+          "yaw": -31.0,
+          "hold_s": 1.031
+        }
+      }
+    },
+    {
+      "session": "m90_s46",
+      "order": [
+        "freefall",
+        "slide",
+        "sprint_brake",
+        "air_turn",
+        "double_jump",
+        "wall_run",
+        "jump",
+        "wall_kick",
+        "collision"
+      ],
+      "trials": {
+        "sprint_brake": {
+          "origin": [
+            2136.63,
+            -779.83,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "hold_s": 0.62
+        },
+        "freefall": {
+          "origin": [
+            2159.34,
+            -535.1,
+            310.4313
+          ],
+          "yaw": 90.0,
+          "drop_hu": 190.4
+        },
+        "jump": {
+          "origin": [
+            2136.63,
+            -779.83,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.288
+        },
+        "double_jump": {
+          "origin": [
+            2136.63,
+            -779.83,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.299,
+          "dj_delay_s": 0.368
+        },
+        "air_turn": {
+          "origin": [
+            2140.07,
+            -452.47,
+            120.0313
+          ],
+          "yaw": -90.0,
+          "pre_run_s": 0.246,
+          "lurch_delay_s": 0.208,
+          "lurch_key": "a",
+          "lurch_hold_s": 0.334
+        },
+        "slide": {
+          "origin": [
+            2136.63,
+            -779.83,
+            120.0313
+          ],
+          "yaw": 90.0,
+          "pre_run_s": 0.278,
+          "slide_hold_s": 0.693
+        },
+        "wall_run": {
+          "origin": [
+            2262.81,
+            -440.09,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            -142.47,
+            272.86
+          ],
+          "yaw": -64.0,
+          "wall_hold_s": 0.684,
+          "wall_sign": -1
+        },
+        "wall_kick": {
+          "origin": [
+            2262.81,
+            -817.51,
+            122.0313
+          ],
+          "launch_vel": [
+            217.54,
+            142.47,
+            272.86
+          ],
+          "yaw": 64.0,
+          "wall_pre_kick_s": 0.317,
+          "wall_sign": 1
+        },
+        "collision": {
+          "origin": [
+            2187.22,
+            -542.81,
+            120.0313
+          ],
+          "yaw": -45.0,
+          "hold_s": 1.047
+        }
+      }
+    }
+  ]
+}

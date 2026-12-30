@@ -1,0 +1,248 @@
+{
+  "protocol": "stim-motion-v1",
+  "revision": "84f4b39a0df2",
+  "seed": 202612301,
+  "config": "tools/headless_arena/config_motion_90_v1_frozen.json",
+  "sessions": [
+    {
+      "session": "stim_s01",
+      "pair_order": [
+        "no_stim",
+        "with_stim"
+      ],
+      "origin": [
+        2262.81,
+        -809.3,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        142.47,
+        272.86
+      ],
+      "yaw": 64.0,
+      "wall_pre_kick_s": 0.264,
+      "wall_sign": 1
+    },
+    {
+      "session": "stim_s02",
+      "pair_order": [
+        "with_stim",
+        "no_stim"
+      ],
+      "origin": [
+        2262.81,
+        -433.8,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        -142.47,
+        272.86
+      ],
+      "yaw": -64.0,
+      "wall_pre_kick_s": 0.329,
+      "wall_sign": -1
+    },
+    {
+      "session": "stim_s03",
+      "pair_order": [
+        "no_stim",
+        "with_stim"
+      ],
+      "origin": [
+        2262.81,
+        -807.1,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        142.47,
+        272.86
+      ],
+      "yaw": 64.0,
+      "wall_pre_kick_s": 0.306,
+      "wall_sign": 1
+    },
+    {
+      "session": "stim_s04",
+      "pair_order": [
+        "with_stim",
+        "no_stim"
+      ],
+      "origin": [
+        2262.81,
+        -435.79,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        -142.47,
+        272.86
+      ],
+      "yaw": -64.0,
+      "wall_pre_kick_s": 0.29,
+      "wall_sign": -1
+    },
+    {
+      "session": "stim_s05",
+      "pair_order": [
+        "no_stim",
+        "with_stim"
+      ],
+      "origin": [
+        2262.81,
+        -808.09,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        142.47,
+        272.86
+      ],
+      "yaw": 64.0,
+      "wall_pre_kick_s": 0.265,
+      "wall_sign": 1
+    },
+    {
+      "session": "stim_s06",
+      "pair_order": [
+        "with_stim",
+        "no_stim"
+      ],
+      "origin": [
+        2262.81,
+        -427.01,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        -142.47,
+        272.86
+      ],
+      "yaw": -64.0,
+      "wall_pre_kick_s": 0.275,
+      "wall_sign": -1
+    },
+    {
+      "session": "stim_s07",
+      "pair_order": [
+        "no_stim",
+        "with_stim"
+      ],
+      "origin": [
+        2262.81,
+        -807.71,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        142.47,
+        272.86
+      ],
+      "yaw": 64.0,
+      "wall_pre_kick_s": 0.281,
+      "wall_sign": 1
+    },
+    {
+      "session": "stim_s08",
+      "pair_order": [
+        "with_stim",
+        "no_stim"
+      ],
+      "origin": [
+        2262.81,
+        -438.11,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        -142.47,
+        272.86
+      ],
+      "yaw": -64.0,
+      "wall_pre_kick_s": 0.266,
+      "wall_sign": -1
+    },
+    {
+      "session": "stim_s09",
+      "pair_order": [
+        "no_stim",
+        "with_stim"
+      ],
+      "origin": [
+        2262.81,
+        -807.9,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        142.47,
+        272.86
+      ],
+      "yaw": 64.0,
+      "wall_pre_kick_s": 0.325,
+      "wall_sign": 1
+    },
+    {
+      "session": "stim_s10",
+      "pair_order": [
+        "with_stim",
+        "no_stim"
+      ],
+      "origin": [
+        2262.81,
+        -432.21,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        -142.47,
+        272.86
+      ],
+      "yaw": -64.0,
+      "wall_pre_kick_s": 0.275,
+      "wall_sign": -1
+    },
+    {
+      "session": "stim_s11",
+      "pair_order": [
+        "no_stim",
+        "with_stim"
+      ],
+      "origin": [
+        2262.81,
+        -820.49,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        142.47,
+        272.86
+      ],
+      "yaw": 64.0,
+      "wall_pre_kick_s": 0.255,
+      "wall_sign": 1
+    },
+    {
+      "session": "stim_s12",
+      "pair_order": [
+        "with_stim",
+        "no_stim"
+      ],
+      "origin": [
+        2262.81,
+        -433.94,
+        122.0313
+      ],
+      "launch_vel": [
+        217.54,
+        -142.47,
+        272.86
+      ],
+      "yaw": -64.0,
+      "wall_pre_kick_s": 0.283,
+      "wall_sign": -1
+    }
+  ]
+}

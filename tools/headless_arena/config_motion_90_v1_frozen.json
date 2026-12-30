@@ -1,0 +1,256 @@
+{
+  "gravity": 600,
+  "walk": 173.5,
+  "sprint": 260,
+  "crouch": 80,
+  "jump": 297.95,
+  "wall_speed": 380,
+  "wall_decay": 3.5714285714285716,
+  "wall_limit": 1.75,
+  "kick_double_drive": true,
+  "wall_reach": 9,
+  "wall_normal_z": 0.15,
+  "sv_friction": 4,
+  "stopspeed": 100,
+  "accel": 1200,
+  "hz": 60,
+  "skin": 0.03125,
+  "floor_z": 0.7,
+  "hull": "candidate",
+  "hulls": {
+    "legacy": {
+      "half": 12,
+      "stand": 64,
+      "crouch": 36
+    },
+    "candidate": {
+      "half": 16,
+      "stand": 72,
+      "crouch": 47
+    },
+    "standing_verified": {
+      "half": 16,
+      "stand": 72,
+      "crouch": 36,
+      "crouch_half": 12
+    }
+  },
+  "alternatives": {
+    "crouch": 105,
+    "jump": 300,
+    "wall_limit": 1.5
+  },
+  "brake_model": "effective",
+  "brake_decel": 1500,
+  "brake_hz": 144,
+  "clip_mode": "calibrated",
+  "start_accel": 2500,
+  "start_hz": 144,
+  "wall_idle_decay": 4,
+  "wall_vertical_decay": 4,
+  "wall_down_speed": 60,
+  "wall_drive": "tangent",
+  "walk_start_accel": 2500,
+  "kick_up": 230,
+  "kick_out": 205,
+  "kick_along": 80,
+  "wall_transfer_reach": 13,
+  "wall_turn_rate": 150,
+  "double_up": 300,
+  "slide_decel": 50,
+  "slide_retention": 0.7,
+  "slide_window": [
+    127,
+    318
+  ],
+  "slide_floor_z": 0.999,
+  "flat_slide": {
+    "entry": 200,
+    "entry_max": 260,
+    "boost": 150,
+    "cap": 400,
+    "exit": 125,
+    "forward_decel": 63,
+    "recovery": 2.0
+  },
+  "air_response": {
+    "turn_curve": [
+      [
+        0.13,
+        158.7,
+        154.8
+      ],
+      [
+        0.2,
+        158.7,
+        154.8
+      ],
+      [
+        0.302,
+        195.6,
+        171.5
+      ],
+      [
+        0.363,
+        234.2,
+        113.1
+      ],
+      [
+        0.436,
+        255.2,
+        60.1
+      ]
+    ],
+    "jump_drive": 180,
+    "side_keep": 0.2226,
+    "side_drive": 183.6,
+    "speed_margin": 1,
+    "alignment_margin": 0.025,
+    "minimum_cos": 0.2,
+    "min_speed": 220,
+    "max_speed": 263,
+    "diagonal": [
+      220.85,
+      137.55
+    ],
+    "diagonal_window": 0.15
+  },
+  "series": {
+    "projection": 60,
+    "air_accel": 500,
+    "slope_z": 0.97,
+    "slide_jump": 271.6,
+    "landing_tolerance": 1,
+    "step_height": 8.25,
+    "tangent_scale": 1.066,
+    "jump_band": [
+      314,
+      338
+    ],
+    "jump_along": 350
+  },
+  "hop": {
+    "window": 0.1,
+    "scale": 0.865,
+    "early_boost_window": 0.16,
+    "report_height": 3.5
+  },
+  "level_wall": {
+    "rise_cutoff": 120,
+    "rise_decay": 5.3,
+    "sink": 58
+  },
+  "wall_contact_margin": 0.125,
+  "wall_ground_release": 200,
+  "wall_pitch": {
+    "up_limit": 30,
+    "down_limit": 18,
+    "intercept": 428,
+    "slope": 6.1
+  },
+  "wall_ledge": {
+    "out": 8.125,
+    "drop": 6.125
+  },
+  "air_duck_time": 0.4,
+  "coast_rejump": true,
+  "wall_down_curve": [
+    [
+      18,
+      90,
+      6.5,
+      58
+    ],
+    [
+      24,
+      60,
+      6.7,
+      58
+    ],
+    [
+      29,
+      0,
+      8.5,
+      58
+    ],
+    [
+      29.3,
+      0,
+      10,
+      66
+    ],
+    [
+      29.5,
+      0,
+      5.5,
+      150
+    ],
+    [
+      42,
+      0,
+      5.5,
+      150
+    ]
+  ],
+  "wall_glide": [
+    24.9,
+    35.1,
+    49.9,
+    65.1
+  ],
+  "kick_inward": {
+    "normal": 320,
+    "along": 74,
+    "degrees": 33
+  },
+  "air_hull_delay": 0.45,
+  "slide_lurch": [
+    0.075,
+    0.15,
+    375,
+    400
+  ],
+  "kick_coast": [
+    470,
+    495,
+    12
+  ],
+  "combat_tactical": {
+    "primary": "stim",
+    "duration": 3.0,
+    "speed_time": 3.1,
+    "ready_time": 21.4,
+    "sprint_ratio": 1.8,
+    "regen_ratio": 2.0,
+    "wall_ratio": 1.8,
+    "slide_low": 370,
+    "slide_decay": 0.37
+  },
+  "wall_camera": {
+    "response_rate": 5.57,
+    "outward_degrees": 10.0,
+    "max_inward": 40.0
+  },
+  "wall_detach": {
+    "outward": 70,
+    "window": 0.2,
+    "vertical_cap": 343,
+    "drop_speed": 72.5
+  },
+  "air_substep": {
+    "rate": 144,
+    "input_delay": 0.0,
+    "yaw_mode": "hold",
+    "standing_lurch": true,
+    "delay_bounds": [
+      0.014,
+      0.056
+    ]
+  },
+  "wall_substep": {
+    "rate": 144,
+    "midstep_entry": true,
+    "idle_vertical": "gravity",
+    "height_rule": "trapezoid"
+  }
+}
