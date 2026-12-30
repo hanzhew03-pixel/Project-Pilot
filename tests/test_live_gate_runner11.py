@@ -48,6 +48,8 @@ def _sim_to_m90_frames(arena, step_specs, *, start_pos, start_vel=(0.0, 0.0, 0.0
         jump = bool(spec.get("jump", False))
         crouch = bool(spec.get("crouch", False))
         tact = bool(spec.get("tactical", False))
+        pre_pos = tuple(float(x) for x in arena.feet)
+        pre_vel = tuple(float(x) for x in arena.vel)
         arena.step(
             direction=(fwd, right),
             sprint=bool(spec.get("sprint", (abs(fwd) > 0.05 or abs(right) > 0.05) and not crouch)),
@@ -67,10 +69,21 @@ def _sim_to_m90_frames(arena, step_specs, *, start_pos, start_vel=(0.0, 0.0, 0.0
                 "kick": "jump",
             }.get(ev)
             if mapped:
+                # Match real TF2 engine callbacks: jump/double_jump fire pre-impulse; wall_start fires at wall contact
+                if mapped == "wall_start" and arena.wall_transition is not None:
+                    epos = tuple(float(x) for x in arena.wall_transition["contact_feet"])
+                    evel = tuple(float(x) for x in arena.wall_transition["contact_vel"])
+                    et = t_cur - dt + float(arena.wall_transition["time"])
+                elif mapped in ("jump", "double_jump"):
+                    epos, evel = pre_pos, pre_vel
+                    et = t_cur - (dt if mapped == "jump" else 0.0)
+                else:
+                    epos = tuple(float(x) for x in arena.feet)
+                    evel = tuple(float(x) for x in arena.vel)
+                    et = t_cur
                 events.append(lgr.M90Event(
-                    kind=mapped, t=t_cur,
-                    pos=tuple(float(x) for x in arena.feet),
-                    vel=tuple(float(x) for x in arena.vel),
+                    kind=mapped, t=et,
+                    pos=epos, vel=evel,
                 ))
         frames.append(lgr.M90Frame(
             seq=k, t=t_cur,
@@ -203,10 +216,17 @@ class TestLiveGateRunner11(unittest.TestCase):
         f, e = _sim_to_m90_frames(arena, wr_steps, start_pos=(66.81, 0.0, 12.0), start_vel=(217.54, 142.47, 272.86), start_yaw=64.0)
         trials["wall_run"] = {"frames": f, "events": e}
 
-        # 8. wall_kick (+Y along x=100 wall then kick)
-        wk_steps = [{"direction": (1.0, 0.0), "view_yaw": 64.0, "view_pitch": 0.0, "wall_side": (1.0, 0.0, 0.0)}] * 18
-        wk_steps += [{"direction": (1.0, 0.0), "view_yaw": 64.0, "view_pitch": 0.0, "wall_side": (1.0, 0.0, 0.0), "jump": True}] * 3
-        wk_steps += [{"direction": (1.0, 0.0), "view_yaw": 64.0, "view_pitch": 0.0, "wall_side": (1.0, 0.0, 0.0)}] * 60
+        # 8. wall_kick (+Y along x=100 wall with passive_wall_yaw matching TF2 wall camera, then kick)
+        arena.reset((66.81, 0.0, 12.0))
+        arena.vel[:] = (217.54, 142.47, 272.86)
+        wk_steps = []
+        last_y = 64.0
+        for s_i in range(81):
+            vy = float(arena.passive_wall_yaw(64.0)) if arena.wall_normal is not None else last_y
+            last_y = vy
+            jmp = (18 <= s_i < 21)
+            arena.step(direction=(1.0, 0.0), sprint=True, jump=jmp, view_yaw=vy, view_pitch=0.0, wall_side=(1.0, 0.0, 0.0))
+            wk_steps.append({"direction": (1.0, 0.0), "view_yaw": vy, "view_pitch": 0.0, "wall_side": (1.0, 0.0, 0.0), "jump": jmp})
         f, e = _sim_to_m90_frames(arena, wk_steps, start_pos=(66.81, 0.0, 12.0), start_vel=(217.54, 142.47, 272.86), start_yaw=64.0)
         trials["wall_kick"] = {"frames": f, "events": e}
 

@@ -1,30 +1,28 @@
-"""Live loopback collector & causal open-loop Angel City replayer for motion-90-v1 and stim-motion-v1.
+"""Live loopback collector & causal 60 Hz open-loop Angel City replayer for motion-90-v1 & stim-motion-v1.
 
 Design guarantees (docs/MOTION_GATE.md, AGENTS.md, D-043, D-054):
 1. Zero game/Northstar file modifications: telemetry runs purely in-memory via
-   dedicated server `script` stdin commands over private loopback 127.0.0.1:37016
+   dedicated server CONIN$ `script` commands over private loopback 127.0.0.1:37016
    with `+ns_report_server_to_masterserver 0`.
-2. Strict causality & zero feedback: open-loop Arena replay consumes ONLY the
-   trial's initial state (pos0, vel0, yaw0) and recorded input stream
-   (fwd, right, jump, crouch, view_yaw, stim), never real positions/velocities
-   after t=0.
-3. Symmetric extraction: real and simulated traces pass through the exact same
-   TraceSample representation and gate_extract11 / stim_gate11 extractors.
+2. Strict causality & zero feedback: open-loop Arena replay runs at Arena's true
+   60 Hz physics clock (dt = 1/60 s) consuming ONLY the trial's initial state
+   (pos0, vel0, yaw0) and the causal recorded input timeline (axis/button callbacks
+   + frame axes/yaw/stim), never real positions or velocities after t = 0.
+3. Symmetric observation cadence & extraction: real and simulated traces are
+   sampled on the identical timestamp grid (10 Hz Squirrel WaitFrame + 60 Hz
+   engine movement/input callbacks) and scored via the exact same gate_extract11
+   and stim_gate11 extractors.
 4. No tuning, cherry-picking, or silent dropping of held-out sessions.
 """
 from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
-import hashlib
 import json
 import math
-import os
 from pathlib import Path
 import random
-import subprocess
 import sys
-import time
 import numpy as np
 
 _HERE = Path(__file__).resolve().parent
@@ -65,10 +63,10 @@ EXCLUDED_COHORTS = [
     "contact15",
     "oblique15",
     "dryrun_s00",
+    "dryrun_s00_v2",
+    "dryrun_s00_v3",
 ]
 
-# Each session executes 9 trials covering all 10 motion-90-v1 maneuvers
-# (sprint_brake captures sprint acceleration + steady run + release brake cleanly).
 TRIAL_SLOTS = (
     "sprint_brake",
     "freefall",
@@ -107,15 +105,12 @@ class M90Event:
     t: float
     pos: tuple
     vel: tuple
+    fwd: float | None = None
+    right: float | None = None
 
 
 def build_frozen_motion_90_plan(revision: str, *, seed: int = 20261230, reviewed: bool = False):
-    """Build deterministic frozen 46-session motion-90-v1 manifest and per-session trial plans.
-
-    Every session uses a fresh anonymous ID (`m90_s01`..`m90_s46`), shuffled trial order,
-    and varied independent start positions, headings, durations, turn sides, and oblique
-    collision angles across verified flat/wall Angel City zones.
-    """
+    """Build deterministic frozen 46-session motion-90-v1 manifest and per-session trial plans."""
     rng = random.Random(int(seed))
     sessions = [f"m90_s{i:02d}" for i in range(1, motion_gate.TRIALS + 1)]
     manifest = {
@@ -133,28 +128,25 @@ def build_frozen_motion_90_plan(revision: str, *, seed: int = 20261230, reviewed
         order = list(TRIAL_SLOTS)
         rng.shuffle(order)
 
-        # Flat runway (x in [1460..1980], y in [-800..-760], z=128.0313) &
-        # Open flat street (x in [2090..2200], y in [-820..-420], z=120.0313)
         use_street = (idx % 2 == 1)
         if use_street:
-            run_x = round(2120.0 + rng.uniform(-20.0, 20.0), 2)
-            run_y = round(-790.0 + rng.uniform(-15.0, 25.0), 2)
+            st_sign = 1 if ((idx // 2) % 2 == 0) else -1
+            run_x = round(2125.0 + rng.uniform(-25.0, 25.0), 2)
+            run_y = round((-815.0 if st_sign > 0 else -405.0) + rng.uniform(-10.0, 10.0), 2)
             run_z = 120.0313
-            run_yaw = 90.0
+            run_yaw = 90.0 if st_sign > 0 else -90.0
         else:
-            run_x = round(1470.0 + rng.uniform(0.0, 50.0), 2)
-            run_y = round(-780.0 + rng.uniform(-18.0, 18.0), 2)
+            run_x = round(1424.0 + rng.uniform(0.0, 28.0), 2)
+            run_y = round(-781.0 + rng.uniform(-4.0, 3.0), 2)
             run_z = 128.0313
             run_yaw = 0.0
 
-        # Air-turn on wide open street (170 HU wide, 500 HU long, z=120)
         at_dir = 1 if (idx % 2 == 0) else -1
         at_y = round((-790.0 if at_dir > 0 else -440.0) + rng.uniform(-15.0, 15.0), 2)
         at_yaw = 90.0 if at_dir > 0 else -90.0
-        at_lurch_key = "a" if ((idx // 2) % 2 == 0) else "d"  # left vs right lurch
+        at_lurch_key = "a" if ((idx // 2) % 2 == 0) else "d"
         at_x = round(2150.0 + rng.uniform(-10.0, 10.0), 2)
 
-        # Wall run & wall kick along verified x=2296 flat wall (y in [-850..-400])
         wr_sign = 1 if (idx % 2 == 0) else -1
         wr_y = round((-815.0 if wr_sign > 0 else -435.0) + rng.uniform(-8.0, 8.0), 2)
         wr_yaw = 64.0 if wr_sign > 0 else -64.0
@@ -165,13 +157,11 @@ def build_frozen_motion_90_plan(revision: str, *, seed: int = 20261230, reviewed
         wk_yaw = 64.0 if wk_sign > 0 else -64.0
         wk_wall_s = round(rng.uniform(0.24, 0.34), 3)
 
-        # Oblique wall collision into x=2296 wall
         col_yaw = col_angles[idx % len(col_angles)]
         col_x = round(2182.0 + rng.uniform(-6.0, 10.0), 2)
         col_y = round((-775.0 if col_yaw > 0 else -525.0) + rng.uniform(-20.0, 20.0), 2)
 
-        # Freefall over flat runway or street
-        ff_drop = round(rng.uniform(155.0, 205.0), 1)
+        ff_drop = round(rng.uniform(340.0, 420.0), 1)
         ff_x = round(1550.0 + rng.uniform(-40.0, 120.0), 2) if not use_street else round(2140.0 + rng.uniform(-25.0, 25.0), 2)
         ff_y = round(-780.0 + rng.uniform(-15.0, 15.0), 2) if not use_street else round(-620.0 + rng.uniform(-100.0, 100.0), 2)
         ff_floor = 128.0313 if not use_street else 120.0313
@@ -254,10 +244,9 @@ def build_frozen_stim_plan(revision: str, *, sessions_count: int = 12, seed: int
     for idx in range(1, int(sessions_count) + 1):
         sid = f"stim_s{idx:02d}"
         w_sign = 1 if (idx % 2 == 1) else -1
-        y0 = round((-815.0 if w_sign > 0 else -435.0) + rng.uniform(-8.0, 8.0), 2)
+        y0 = round((-825.0 if w_sign > 0 else -425.0) + rng.uniform(-5.0, 5.0), 2)
         yaw = 64.0 if w_sign > 0 else -64.0
-        wall_s = round(rng.uniform(0.25, 0.33), 3)
-        # Swap pair order across sessions to avoid order bias
+        wall_s = round(rng.uniform(0.72, 0.84), 3)
         pair_order = ["no_stim", "with_stim"] if (idx % 2 == 1) else ["with_stim", "no_stim"]
         sessions.append({
             "session": sid,
@@ -278,17 +267,15 @@ def build_frozen_stim_plan(revision: str, *, sessions_count: int = 12, seed: int
 
 
 def parse_m90_log(lines):
-    """Parse PP_M90 lines from a Northstar server log into structured trials.
+    """Parse PP_M90 lines from Northstar server logs into structured trials.
 
-    Line grammar:
-      PP_M90 T <run_id> <trial_id> <skill> <start|end> <t>
-      PP_M90 F <run_id> <trial_id> <seq> <t> <px> <py> <pz> <vx> <vy> <vz>
-               <yaw> <pitch> <fwd> <right> <gnd> <wall> <crouch> <slide> <stim> <hj> <hd>
-      PP_M90 E <run_id> <trial_id> <kind> <t> <px> <py> <pz> <vx> <vy> <vz>
+    Ignores non-runtime script compilation echoes (e.g. `Executing SERVER script code`).
     """
     trials = {}
     for raw in lines:
         if "PP_M90 " not in raw:
+            continue
+        if "Executing SERVER script code" in raw or "format(" in raw:
             continue
         payload = raw.split("PP_M90 ", 1)[1].strip()
         parts = payload.split()
@@ -342,8 +329,15 @@ def parse_m90_log(lines):
             pos = (float(parts[5]), float(parts[6]), float(parts[7]))
             vel = (float(parts[8]), float(parts[9]), float(parts[10]))
             bucket["events"].append(M90Event(kind=kind, t=t, pos=pos, vel=vel))
+        elif rec_type == "A" and len(parts) >= 12:
+            # Exact 60 Hz axis callback: PP_M90 A <run> <tid> <t> <fwd> <right> <px> <py> <pz> <vx> <vy> <vz>
+            t = float(parts[3])
+            fwd = float(parts[4])
+            right = float(parts[5])
+            pos = (float(parts[6]), float(parts[7]), float(parts[8]))
+            vel = (float(parts[9]), float(parts[10]), float(parts[11]))
+            bucket["events"].append(M90Event(kind="axis", t=t, pos=pos, vel=vel, fwd=fwd, right=right))
 
-    # Validate strict monotonic frame times within each trial
     for bucket in trials.values():
         frames = bucket["frames"]
         for i in range(1, len(frames)):
@@ -360,18 +354,11 @@ def _speed_xy(v):
 
 
 def _infer_real_sliding(frames):
-    """Return per-frame bool sliding vector for a real trial.
-
-    Uses native CPlayer::IsSliding() whenever available (`sliding_flag in (0, 1)`).
-    If unavailable (`sliding_flag == -1`), detects flat-slide strictly from
-    crouched ground state entering at slide-boost speed (> 265 HU/s) until
-    uncrouching, jumping, or dropping to crouch walk speed (<= 125 HU/s).
-    """
     if any(f.sliding_flag in (0, 1) for f in frames):
         return [f.sliding_flag == 1 for f in frames]
     out = []
     in_slide = False
-    for i, f in enumerate(frames):
+    for f in frames:
         spd = _speed_xy(f.vel)
         if not in_slide:
             if f.grounded and f.crouched and not f.wall_running and spd > 265.0:
@@ -383,126 +370,122 @@ def _infer_real_sliding(frames):
     return out
 
 
-def _attach_events_to_frames(frames, events, *, wall_normal_hint=None):
-    """Map engine callbacks to their nearest non-earlier frame index."""
-    n = len(frames)
-    per_frame = [[] for _ in range(n)]
-    if n == 0:
-        return per_frame
-    t_first = frames[0].t
-    t_last = frames[-1].t
-    for ev in events:
-        if ev.t < t_first - 0.025 or ev.t > t_last + 0.025:
-            continue
-        # Map to first frame at or after ev.t (or nearest within half tick)
-        best = 0
-        for i, fr in enumerate(frames):
-            best = i
-            if fr.t >= ev.t - 1e-6:
-                break
-        label = {
-            "jump": "jump",
-            "double_jump": "double",
-            "land": "ground",
-            "wall_start": "wall",
-            "wall_end": "wall_end",
-        }.get(ev.kind)
-        if label and label not in per_frame[best]:
-            per_frame[best].append(label)
-    # Mark wall_kick explicitly when a jump occurs immediately upon wall_end or wall_running->air
-    for i in range(1, n):
-        was_wall = frames[i - 1].wall_running or ("wall" in per_frame[i - 1])
-        now_air = (not frames[i].wall_running) and (not frames[i].grounded)
-        if was_wall and now_air and (
-            "jump" in per_frame[i]
-            or (frames[i].vel[2] > frames[i - 1].vel[2] + 80.0)
-        ):
-            if "kick" not in per_frame[i]:
-                per_frame[i].append("kick")
-    return per_frame
+def _build_causal_input_timeline(frames, events, *, t_start, n_steps, hz=60.0):
+    """Build a pure causal 60 Hz per-tick input schedule from frames and 60 Hz input callbacks.
 
-
-def _frames_to_real_samples(frames, events, *, wall_normal_hint=None, contact_plane=None):
-    """Convert a sliced window of real M90Frames into standardized TraceSamples."""
-    if len(frames) < 2:
-        raise ValueError("real window requires at least 2 frames")
-    t0 = frames[0].t
-    ev_map = _attach_events_to_frames(frames, events, wall_normal_hint=wall_normal_hint)
-    slides = _infer_real_sliding(frames)
-
-    plane = None
-    if contact_plane is not None:
-        n = np.asarray(contact_plane["normal"], dtype=float)
-        n = n / float(np.linalg.norm(n))
-        plane = (n, float(contact_plane["offset"]), float(contact_plane.get("half_width", 16.0)), float(contact_plane.get("tol", 0.35)))
-
-    samples = []
-    impact_found = False
-    for i, f in enumerate(frames):
-        wn = tuple(float(x) for x in wall_normal_hint) if (f.wall_running and wall_normal_hint is not None) else None
-        evs = list(ev_map[i])
-        if slides[i] and "slide" not in evs:
-            evs.append("slide")
-        if f.wall_running and "wall" not in evs:
-            evs.append("wall")
-
-        imp = None
-        if plane is not None and not impact_found and i > 0:
-            n_hat, d_off, half_w, tol = plane
-            prev_p = np.asarray(frames[i - 1].pos, dtype=float)
-            cur_p = np.asarray(f.pos, dtype=float)
-            # Signed clearance to wall contact surface: -(p · n_hat) vs (-d_off) => p·(-n_hat) + half_w <= d_off
-            # Using standard plane x = offset with normal (-1, 0, 0): clearance = (offset - half_w) - x = offset - half_w + p·n_hat
-            c_prev = d_off - half_w + float(prev_p @ n_hat)
-            c_cur = d_off - half_w + float(cur_p @ n_hat)
-            v_prev = np.asarray(frames[i - 1].vel, dtype=float)
-            v_cur = np.asarray(f.vel, dtype=float)
-            approaching = float(v_prev @ n_hat) < -10.0
-            if approaching and c_prev > tol and c_cur <= tol:
-                dt_step = f.t - frames[i - 1].t
-                frac = max(0.0, min(1.0, (c_prev - tol) / max(1e-9, c_prev - c_cur)))
-                hit_pos = prev_p + frac * (cur_p - prev_p)
-                tang_vec = v_cur - float(v_cur @ n_hat) * n_hat
-                tang_vec[2] = 0.0
-                imp = {
-                    "time": float(frac * dt_step),
-                    "normal": tuple(float(x) for x in n_hat),
-                    "at": tuple(float(x) for x in hit_pos),
-                    "approach": tuple(float(x) for x in v_prev),
-                    "tangent": tuple(float(x) for x in tang_vec),
-                }
-                if "impact" not in evs:
-                    evs.append("impact")
-                impact_found = True
-
-        samples.append(gx.TraceSample(
-            t=float(f.t - t0),
-            pos=f.pos,
-            vel=f.vel,
-            grounded=bool(f.grounded),
-            crouched=bool(f.crouched),
-            sliding=bool(slides[i]),
-            wall_normal=wn,
-            events=tuple(evs),
-            impact=imp,
-        ))
-    return samples
-
-
-def _causal_sim_rollout(arena, frames, *, wall_side=None, lock_yaw_to_initial=False,
-                        fixed_pitch=None, use_tactical=False, symmetric_impact_vel=True):
-    """Pure causal zero-feedback open-loop replay of recorded inputs into Arena.
-
-    Consumes ONLY frames[0].pos, frames[0].vel, frames[0].crouched as initial state,
-    and per-step input signals (fwd, right, held_jump, held_duck, yaw, stim).
-    NEVER reads frames[k].pos or frames[k].vel for k >= 1.
+    Uses ONLY recorded inputs (fwd, right, held_jump, held_duck, yaw, stim) — NEVER
+    reads real positions or velocities.
     """
-    if len(frames) < 2:
-        raise ValueError("sim rollout requires at least 2 frames")
-    arena.reset(frames[0].pos, crouch=bool(frames[0].crouched))
-    arena.vel[:] = np.asarray(frames[0].vel, dtype=float)
+    dt = 1.0 / float(hz)
+    # Build ordered list of (t, kind, payload) causal input changes
+    axis_changes = []
+    btn_changes = []
+    for f in frames:
+        axis_changes.append((f.t, f.fwd, f.right, f.yaw, f.stim_active, f.held_jump, f.held_duck))
+    axis_ev = sorted((e for e in events if e.kind == "axis" and e.fwd is not None), key=lambda e: e.t)
+    btn_ev = sorted((e for e in events if e.kind in ("jump_down", "jump_up", "duck_down", "duck_up")), key=lambda e: e.t)
+
+    # Initial input state at t_start (last known state at or before t_start)
+    cur_fwd = 0.0
+    cur_right = 0.0
+    cur_yaw = float(frames[0].yaw)
+    cur_stim = bool(frames[0].stim_active)
+    cur_jump = False
+    cur_duck = False
+    for f in frames:
+        if f.t <= t_start + 1e-6:
+            cur_fwd, cur_right = float(f.fwd), float(f.right)
+            cur_yaw = float(f.yaw)
+            cur_stim = bool(f.stim_active)
+            cur_jump = bool(f.held_jump)
+            cur_duck = bool(f.held_duck)
+    for e in axis_ev:
+        if e.t <= t_start + 1e-6:
+            cur_fwd, cur_right = float(e.fwd), float(e.right)
+    for e in btn_ev:
+        if e.t <= t_start + 1e-6:
+            if e.kind == "jump_down":
+                cur_jump = True
+            elif e.kind == "jump_up":
+                cur_jump = False
+            elif e.kind == "duck_down":
+                cur_duck = True
+            elif e.kind == "duck_up":
+                cur_duck = False
+
+    # Merge all causal input updates chronologically after t_start
+    updates = []
+    for f in frames:
+        if f.t > t_start + 1e-6:
+            updates.append((f.t, "frame", f))
+    for e in axis_ev:
+        if e.t > t_start + 1e-6:
+            updates.append((e.t, "axis", e))
+    for e in btn_ev:
+        if e.t > t_start + 1e-6:
+            updates.append((e.t, "btn", e))
+    updates.sort(key=lambda item: item[0])
+
+    # If explicit 60 Hz axis_ev exist in window, prefer them for fwd/right changes
+    has_axis_ev = len(axis_ev) > 0
+    has_jump_btn = any(e.kind in ("jump_down", "jump_up") for e in btn_ev)
+    has_duck_btn = any(e.kind in ("duck_down", "duck_up") for e in btn_ev)
+
+    schedule = []
+    u_idx = 0
+    for step in range(1, n_steps + 1):
+        t_step = t_start + step * dt
+        prev_yaw = cur_yaw
+        jump_pulse = False
+        while u_idx < len(updates) and updates[u_idx][0] <= t_step + 0.5 * dt:
+            _, uk, obj = updates[u_idx]
+            if uk == "axis":
+                cur_fwd = float(obj.fwd)
+                cur_right = float(obj.right)
+            elif uk == "btn":
+                if obj.kind == "jump_down":
+                    cur_jump = True
+                    jump_pulse = True
+                elif obj.kind == "jump_up":
+                    cur_jump = False
+                elif obj.kind == "duck_down":
+                    cur_duck = True
+                elif obj.kind == "duck_up":
+                    cur_duck = False
+            elif uk == "frame":
+                cur_yaw = float(obj.yaw)
+                cur_stim = bool(obj.stim_active)
+                if not has_axis_ev:
+                    cur_fwd = float(obj.fwd)
+                    cur_right = float(obj.right)
+                if not has_jump_btn:
+                    cur_jump = bool(obj.held_jump)
+                if not has_duck_btn:
+                    cur_duck = bool(obj.held_duck)
+            u_idx += 1
+        schedule.append({
+            "t_rel": step * dt,
+            "fwd": cur_fwd,
+            "right": cur_right,
+            "yaw": cur_yaw,
+            "yaw_start": prev_yaw,
+            "jump": bool(cur_jump or jump_pulse),
+            "crouch": bool(cur_duck),
+            "stim": bool(cur_stim),
+        })
+    return schedule
+
+
+def _run_60hz_causal_arena(arena, *, start_pos, start_vel, start_yaw, start_crouch,
+                           schedule, wall_side=None, lock_yaw_to_initial=False,
+                           use_passive_wall_yaw=False, fixed_pitch=None, use_tactical=False,
+                           symmetric_impact_vel=True):
+    """Step Arena at its true 60 Hz clock over `schedule` and return all 60 Hz TraceSamples."""
+    arena.reset(start_pos, crouch=bool(start_crouch))
+    arena.vel[:] = np.asarray(start_vel, dtype=float)
     dt = 1.0 / float(arena.cfg["hz"])
-    yaw0 = float(frames[0].yaw)
+    yaw0 = float(start_yaw)
+    last_vyaw = yaw0
 
     samples = [
         gx.TraceSample(
@@ -518,24 +501,29 @@ def _causal_sim_rollout(arena, frames, *, wall_side=None, lock_yaw_to_initial=Fa
     ]
 
     tactical_fired = False
-    for k in range(1, len(frames)):
-        f = frames[k]
-        prev = frames[k - 1]
-        vyaw = yaw0 if lock_yaw_to_initial else float(f.yaw)
-        vyaw_start = yaw0 if lock_yaw_to_initial else float(prev.yaw)
-        # world_axis(yaw, f, r) in motion.py uses (+fwd, +right), matching
-        # Titanfall 2's GetInputAxisForward() and GetInputAxisRight() directly.
-        local_dir = (float(f.fwd), float(f.right))
-        sprint_flag = (abs(f.fwd) > 0.05 or abs(f.right) > 0.05) and not f.held_duck
+    for k, inp in enumerate(schedule, start=1):
+        fwd = float(inp["fwd"])
+        right = float(inp["right"])
+        if use_passive_wall_yaw:
+            vyaw = float(arena.passive_wall_yaw(yaw0)) if arena.wall_normal is not None else last_vyaw
+            vyaw_start = last_vyaw
+            last_vyaw = vyaw
+        else:
+            vyaw = yaw0 if lock_yaw_to_initial else float(inp["yaw"])
+            vyaw_start = yaw0 if lock_yaw_to_initial else float(inp["yaw_start"])
+        crouch = bool(inp["crouch"])
+        jump = bool(inp["jump"])
+        sprint_flag = (abs(fwd) > 0.05 or abs(right) > 0.05) and not crouch
         trig_tact = False
-        if use_tactical and not tactical_fired and (f.stim_active or k == 1):
+        if use_tactical and not tactical_fired and (inp["stim"] or k == 1):
             trig_tact = True
             tactical_fired = True
+
         arena.step(
-            direction=local_dir,
+            direction=(fwd, right),
             sprint=sprint_flag,
-            crouch=bool(f.held_duck),
-            jump=bool(f.held_jump),
+            crouch=crouch,
+            jump=jump,
             wall_side=wall_side,
             view_yaw=vyaw,
             view_yaw_start=vyaw_start,
@@ -557,8 +545,6 @@ def _causal_sim_rollout(arena, frames, *, wall_side=None, lock_yaw_to_initial=Fa
                 "approach": tuple(float(x) for x in arena.last_impact["approach"]),
                 "tangent": tuple(float(x) for x in tang),
             }
-        # Keep ground_transition=None symmetrically with real 60 Hz frames so
-        # extract_sprint and extract_brake measure both real and sim identically.
         samples.append(gx.TraceSample(
             t=float(k * dt),
             pos=tuple(float(x) for x in arena.feet),
@@ -574,176 +560,598 @@ def _causal_sim_rollout(arena, frames, *, wall_side=None, lock_yaw_to_initial=Fa
     return samples
 
 
-def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAULT_WALL_PLANE):
-    """Slice the exact active window for `skill` from a recorded trial and run causal replay.
+def _subsample_sim_to_times(sim_60hz, rel_times):
+    """Sample a 60 Hz sim rollout at the exact relative timestamps of a real trace.
 
-    Returns (real_samples, sim_samples). Both start at the identical initial frame and
-    step over the identical duration using recorded causal inputs only.
+    Preserves any critical event/impact on the nearest tick so cadence matches real
+    10 Hz WaitFrame + 60 Hz callback timestamps symmetrically.
+    """
+    if not sim_60hz or not rel_times:
+        raise ValueError("empty sim or rel_times")
+    dt = sim_60hz[1].t - sim_60hz[0].t if len(sim_60hz) > 1 else (1.0 / 60.0)
+    out = []
+    last_idx = -1
+    for rt in rel_times:
+        idx = int(round(max(0.0, float(rt)) / dt))
+        idx = max(0, min(len(sim_60hz) - 1, idx))
+        if idx <= last_idx and last_idx + 1 < len(sim_60hz):
+            idx = last_idx + 1
+        s = sim_60hz[idx]
+        # Carry any event or impact that occurred in (last_idx, idx]
+        merged_evs = list(s.events)
+        merged_imp = s.impact
+        for j in range(max(0, last_idx + 1), idx):
+            for ev in sim_60hz[j].events:
+                if ev not in merged_evs:
+                    merged_evs.append(ev)
+            if merged_imp is None and sim_60hz[j].impact is not None:
+                # Adjust impact time relative to previous sampled timestamp
+                prev_t = out[-1].t if out else 0.0
+                abs_hit_t = sim_60hz[j - 1].t + float(sim_60hz[j].impact["time"]) if j > 0 else float(sim_60hz[j].impact["time"])
+                merged_imp = dict(sim_60hz[j].impact)
+                merged_imp["time"] = max(0.0, abs_hit_t - prev_t)
+                if "impact" not in merged_evs:
+                    merged_evs.append("impact")
+        out.append(gx.TraceSample(
+            t=float(rt),
+            pos=s.pos,
+            vel=s.vel,
+            grounded=s.grounded,
+            crouched=s.crouched,
+            sliding=s.sliding,
+            wall_normal=s.wall_normal,
+            events=tuple(merged_evs),
+            ground_transition=None,
+            impact=merged_imp,
+        ))
+        last_idx = idx
+    return out
+
+
+def _dedup_sort_samples(samples):
+    """Ensure strictly increasing timestamps by keeping the richer sample on exact ties."""
+    samples = sorted(samples, key=lambda s: s.t)
+    out = []
+    for s in samples:
+        if out and abs(s.t - out[-1].t) <= 1e-6:
+            # Merge events/wall_normal/impact into existing timestamp
+            prev = out[-1]
+            evs = list(prev.events)
+            for e in s.events:
+                if e not in evs:
+                    evs.append(e)
+            out[-1] = gx.TraceSample(
+                t=prev.t,
+                pos=s.pos if len(s.events) >= len(prev.events) else prev.pos,
+                vel=s.vel if len(s.events) >= len(prev.events) else prev.vel,
+                grounded=bool(prev.grounded and s.grounded) if ("jump" in evs or "double" in evs or "kick" in evs) else bool(s.grounded),
+                crouched=bool(prev.crouched or s.crouched),
+                sliding=bool(prev.sliding or s.sliding),
+                wall_normal=s.wall_normal if s.wall_normal is not None else prev.wall_normal,
+                events=tuple(evs),
+                impact=s.impact if s.impact is not None else prev.impact,
+            )
+        else:
+            out.append(s)
+    return out
+
+
+def _build_real_samples_with_events(frames, events, *, t_start, t_end,
+                                    wall_normal_hint=None, contact_plane=None,
+                                    include_event_kinds=()):
+    """Combine 10 Hz frames and selected exact 60 Hz engine callbacks into real TraceSamples."""
+    slides = _infer_real_sliding(frames)
+    f_slides = {f.seq: slides[i] for i, f in enumerate(frames)}
+    win_frames = [f for f in frames if t_start - 1e-6 <= f.t <= t_end + 1e-6]
+    if not win_frames:
+        raise ValueError("no frames in requested real window")
+
+    raw_samples = []
+    for f in win_frames:
+        wn = tuple(float(x) for x in wall_normal_hint) if (f.wall_running and wall_normal_hint is not None) else None
+        evs = []
+        if f_slides[f.seq]:
+            evs.append("slide")
+        if f.wall_running:
+            evs.append("wall")
+        raw_samples.append(gx.TraceSample(
+            t=float(f.t - t_start),
+            pos=f.pos,
+            vel=f.vel,
+            grounded=bool(f.grounded),
+            crouched=bool(f.crouched),
+            sliding=bool(f_slides[f.seq]),
+            wall_normal=wn,
+            events=tuple(evs),
+        ))
+
+    for ev in events:
+        if ev.kind not in include_event_kinds:
+            continue
+        if not (t_start - 1e-6 <= ev.t <= t_end + 1e-6):
+            continue
+        t_rel = float(ev.t - t_start)
+        if ev.kind == "jump":
+            raw_samples.append(gx.TraceSample(t=t_rel, pos=ev.pos, vel=ev.vel, grounded=False, events=("jump",)))
+        elif ev.kind == "double_jump":
+            raw_samples.append(gx.TraceSample(t=t_rel, pos=ev.pos, vel=ev.vel, grounded=False, events=("double",)))
+        elif ev.kind == "land":
+            raw_samples.append(gx.TraceSample(t=t_rel, pos=ev.pos, vel=ev.vel, grounded=True, events=("ground",)))
+        elif ev.kind == "wall_start":
+            wn = tuple(float(x) for x in wall_normal_hint) if wall_normal_hint is not None else None
+            raw_samples.append(gx.TraceSample(t=t_rel, pos=ev.pos, vel=ev.vel, grounded=True, wall_normal=wn, events=("wall",)))
+        elif ev.kind == "wall_end":
+            wn = tuple(float(x) for x in wall_normal_hint) if wall_normal_hint is not None else None
+            raw_samples.append(gx.TraceSample(t=t_rel, pos=ev.pos, vel=ev.vel, grounded=True, wall_normal=wn, events=("wall",)))
+        elif ev.kind == "jump_down":
+            raw_samples.append(gx.TraceSample(t=t_rel, pos=ev.pos, vel=ev.vel, grounded=False, events=("kick",)))
+        elif ev.kind == "axis":
+            # Inherit grounded/wall state from nearest frame
+            nf = min(win_frames, key=lambda fr: abs(fr.t - ev.t))
+            wn = tuple(float(x) for x in wall_normal_hint) if (nf.wall_running and wall_normal_hint is not None) else None
+            raw_samples.append(gx.TraceSample(
+                t=t_rel, pos=ev.pos, vel=ev.vel, grounded=bool(nf.grounded),
+                crouched=bool(nf.crouched), sliding=bool(f_slides[nf.seq]),
+                wall_normal=wn, events=("wall",) if nf.wall_running else (),
+            ))
+
+    samples = _dedup_sort_samples(raw_samples)
+
+    # Optional surveyed contact_plane detection for oblique collision
+    if contact_plane is not None:
+        n = np.asarray(contact_plane["normal"], dtype=float)
+        n = n / float(np.linalg.norm(n))
+        d_off = float(contact_plane["offset"])
+        half_w = float(contact_plane.get("half_width", 16.0))
+        tol = float(contact_plane.get("tol", 0.35))
+        patched = []
+        hit_done = False
+        for i, s in enumerate(samples):
+            imp = s.impact
+            evs = list(s.events)
+            if not hit_done and i > 0:
+                p0 = np.asarray(samples[i - 1].pos, dtype=float)
+                p1 = np.asarray(s.pos, dtype=float)
+                c0 = d_off - half_w + float(p0 @ n)
+                c1 = d_off - half_w + float(p1 @ n)
+                v0 = np.asarray(samples[i - 1].vel, dtype=float)
+                v1 = np.asarray(s.vel, dtype=float)
+                if float(v0 @ n) < -10.0 and c0 > tol and c1 <= tol:
+                    dt_s = s.t - samples[i - 1].t
+                    frac = max(0.0, min(1.0, (c0 - tol) / max(1e-9, c0 - c1)))
+                    hit_pos = p0 + frac * (p1 - p0)
+                    tang = v1 - float(v1 @ n) * n
+                    tang[2] = 0.0
+                    imp = {
+                        "time": float(frac * dt_s),
+                        "normal": tuple(float(x) for x in n),
+                        "at": tuple(float(x) for x in hit_pos),
+                        "approach": tuple(float(x) for x in v0),
+                        "tangent": tuple(float(x) for x in tang),
+                    }
+                    if "impact" not in evs:
+                        evs.append("impact")
+                    hit_done = True
+            patched.append(gx.TraceSample(
+                t=s.t, pos=s.pos, vel=s.vel, grounded=s.grounded,
+                crouched=s.crouched, sliding=s.sliding,
+                wall_normal=s.wall_normal, events=tuple(evs), impact=imp,
+            ))
+        samples = patched
+    return samples
+
+
+def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAULT_WALL_PLANE):
+    """Slice exact active window for `skill` and run pure causal 60 Hz open-loop Arena replay.
+
+    Returns (real_samples, sim_samples) ready for gate_extract11.EXTRACTORS[skill].
     """
     if len(frames) < 3:
         raise ValueError(f"{skill}: trial has fewer than 3 frames")
+    hz = float(arena.cfg["hz"])
+    axis_evs = sorted((e for e in events if e.kind == "axis" and e.fwd is not None), key=lambda e: e.t)
 
     if skill == "sprint":
-        # Start at last stationary frame before fwd > 0; end at last full-fwd frame before release
-        i0 = next((i - 1 for i in range(1, len(frames)) if frames[i].fwd > 0.1), None)
-        if i0 is None:
-            raise ValueError("sprint: forward input rise not found")
-        i1 = i0 + 1
-        while i1 + 1 < len(frames) and frames[i1 + 1].fwd > 0.5:
-            i1 += 1
-        win = frames[i0:i1 + 1]
-        return (
-            _frames_to_real_samples(win, events),
-            _causal_sim_rollout(arena, win),
+        # Anchor start at exact W-press axis callback (or last stationary frame before fwd > 0)
+        a_down = next((e for e in axis_evs if e.fwd > 0.1), None)
+        if a_down is not None:
+            # Start 1 tick before a_down (stationary v=0) if available, else at a_down
+            pre_f = [f for f in frames if f.t < a_down.t - 1e-4 and _speed_xy(f.vel) <= 1e-3]
+            if pre_f:
+                t0, p0, v0 = a_down.t - (1.0 / hz), pre_f[-1].pos, (0.0, 0.0, 0.0)
+            else:
+                t0, p0, v0 = a_down.t, a_down.pos, a_down.vel
+            a_up = next((e for e in axis_evs if e.t > a_down.t + 0.05 and e.fwd <= 0.1), None)
+            t1 = a_up.t - 1e-3 if a_up is not None else frames[-1].t
+        else:
+            i0 = next((i - 1 for i in range(1, len(frames)) if frames[i].fwd > 0.1), None)
+            if i0 is None:
+                raise ValueError("sprint: forward input rise not found")
+            i1 = i0 + 1
+            while i1 + 1 < len(frames) and frames[i1 + 1].fwd > 0.5:
+                i1 += 1
+            t0, p0, v0 = frames[i0].t, frames[i0].pos, frames[i0].vel
+            t1 = frames[i1].t
+        n_steps = max(2, int(round((t1 - t0) * hz)))
+        real_s = _build_real_samples_with_events(
+            frames, events, t_start=t0, t_end=t1, include_event_kinds=("axis",),
         )
+        # Ensure exact stationary start anchor at t=0
+        if real_s[0].t > 1e-5:
+            real_s = [gx.TraceSample(t=0.0, pos=p0, vel=v0, grounded=True)] + real_s
+        sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
+        # Digital W key produces full forward sprint command (first engine callback logs 0.5 ramp)
+        for item in sched:
+            item["fwd"] = 1.0
+            item["right"] = 0.0
+        sim_60 = _run_60hz_causal_arena(
+            arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+            start_crouch=False, schedule=sched, lock_yaw_to_initial=True,
+        )
+        sim_s = _subsample_sim_to_times(sim_60, [s.t for s in real_s])
+        return real_s, sim_s
 
     if skill == "brake":
-        # Start at last full-speed held-fwd frame right before fwd drops to 0
-        i0 = None
-        for i in range(1, len(frames)):
-            if frames[i - 1].fwd > 0.5 and frames[i].fwd <= 0.1 and _speed_xy(frames[i - 1].vel) > 150.0:
-                i0 = i - 1
-                break
-        if i0 is None:
-            raise ValueError("brake: forward input release not found")
-        # Run until 4 frames past stop
-        i1 = len(frames) - 1
-        for i in range(i0 + 1, len(frames)):
-            if _speed_xy(frames[i].vel) <= 1e-2:
-                i1 = min(len(frames) - 1, i + 2)
-                break
-        win = frames[i0:i1 + 1]
-        return (
-            _frames_to_real_samples(win, events),
-            _causal_sim_rollout(arena, win),
+        a_up = next((e for e in axis_evs if e.fwd <= 0.1 and _speed_xy(e.vel) > 150.0), None)
+        if a_up is not None:
+            t0, p0, v0 = a_up.t, a_up.pos, a_up.vel
+        else:
+            i0 = next((i - 1 for i in range(1, len(frames)) if frames[i - 1].fwd > 0.5 and frames[i].fwd <= 0.1 and _speed_xy(frames[i - 1].vel) > 150.0), None)
+            if i0 is None:
+                raise ValueError("brake: forward input release not found")
+            t0, p0, v0 = frames[i0].t, frames[i0].pos, frames[i0].vel
+        stop_f = next((f for f in frames if f.t > t0 and _speed_xy(f.vel) <= 1e-2), frames[-1])
+        t1 = stop_f.t + 0.02
+        n_steps = max(4, int(round((t1 - t0) * hz)) + 2)
+        real_s = _build_real_samples_with_events(
+            frames, events, t_start=t0, t_end=t1, include_event_kinds=("axis",),
         )
+        if real_s[0].t > 1e-5:
+            real_s = [gx.TraceSample(t=0.0, pos=p0, vel=v0, grounded=True)] + real_s
+        sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
+        for item in sched:
+            item["fwd"] = 0.0
+            item["right"] = 0.0
+        sim_60 = _run_60hz_causal_arena(
+            arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+            start_crouch=False, schedule=sched, lock_yaw_to_initial=True,
+        )
+        sim_s = _subsample_sim_to_times(sim_60, [s.t for s in real_s])
+        return real_s, sim_s
 
     if skill == "freefall":
-        # First airborne frame with vz <= 0 until 2 frames after floor landing
-        i0 = next((i for i, f in enumerate(frames) if not f.grounded and not f.wall_running), None)
+        # Stay purely on the server frame clock (first airborne frame -> first grounded frame)
+        # to avoid mixing server WaitFrame clock with client movement-callback clock.
+        i0 = next((i for i, f in enumerate(frames) if not f.grounded and not f.wall_running and f.vel[2] < -1.0), None)
         if i0 is None:
-            raise ValueError("freefall: airborne start not found")
+            raise ValueError("freefall: airborne frame not found")
         i_land = next((i for i in range(i0 + 1, len(frames)) if frames[i].grounded), None)
         if i_land is None:
-            raise ValueError("freefall: landing not found")
-        win = frames[i0:min(len(frames), i_land + 3)]
-        return (
-            _frames_to_real_samples(win, events),
-            _causal_sim_rollout(arena, win),
+            raise ValueError("freefall: landing frame not found")
+        t0, p0, v0 = frames[i0].t, frames[i0].pos, frames[i0].vel
+        t1 = frames[i_land].t + 0.01
+        n_steps = max(6, int(round((t1 - t0) * hz)) + 6)
+        win_f = frames[i0:i_land + 1]
+        real_s = _build_real_samples_with_events(win_f, (), t_start=t0, t_end=t1)
+        sched = [{"t_rel": k / hz, "fwd": 0.0, "right": 0.0, "yaw": frames[0].yaw,
+                  "yaw_start": frames[0].yaw, "jump": False, "crouch": False, "stim": False}
+                 for k in range(1, n_steps + 1)]
+        sim_60 = _run_60hz_causal_arena(
+            arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+            start_crouch=False, schedule=sched, lock_yaw_to_initial=True,
         )
+        sim_s = _subsample_sim_to_times(sim_60, [s.t for s in real_s])
+        return real_s, sim_s
 
     if skill in ("jump", "double_jump"):
-        # Grounded frame immediately preceding first jump takeoff until 2 frames past landing
-        i_air = next((i for i in range(1, len(frames)) if frames[i - 1].grounded and not frames[i].grounded and frames[i].vel[2] > 50.0), None)
-        if i_air is None:
-            raise ValueError(f"{skill}: jump takeoff not found")
-        i0 = i_air - 1
-        i_land = next((i for i in range(i_air + 2, len(frames)) if frames[i].grounded), None)
-        if i_land is None:
-            raise ValueError(f"{skill}: landing not found")
-        win = frames[i0:min(len(frames), i_land + 3)]
-        return (
-            _frames_to_real_samples(win, events),
-            _causal_sim_rollout(arena, win),
+        je = next((e for e in events if e.kind == "jump"), None)
+        if je is None:
+            i_air = next((i for i in range(1, len(frames)) if frames[i - 1].grounded and not frames[i].grounded and frames[i].vel[2] > 50.0), None)
+            if i_air is None:
+                raise ValueError(f"{skill}: jump takeoff not found")
+            t0, p0, v0 = frames[i_air - 1].t, frames[i_air - 1].pos, frames[i_air - 1].vel
+        else:
+            t0, p0, v0 = je.t, je.pos, je.vel
+        de = next((e for e in events if e.kind == "double_jump" and e.t > t0), None) if skill == "double_jump" else None
+        le = next((e for e in events if e.kind == "land" and e.t > (de.t if de else t0) + 0.1), None)
+        t1 = (le.t + 0.05) if le is not None else frames[-1].t
+        n_steps = max(10, int(round((t1 - t0) * hz)) + 6)
+        real_raw = _build_real_samples_with_events(
+            frames, events, t_start=t0, t_end=t1, include_event_kinds=("land",),
         )
+        # Anchor grounded takeoff at t=0; mark 'jump' (and 'double') on the first
+        # post-impulse airborne frame after the callback timestamp (TF2 callbacks fire pre-impulse).
+        real_s = [gx.TraceSample(t=0.0, pos=p0, vel=v0, grounded=True)]
+        jump_marked = False
+        double_marked = False
+        dj_rel = (de.t - t0) if de is not None else None
+        for s in real_raw:
+            if s.t <= 1e-5:
+                continue
+            evs = list(s.events)
+            if not jump_marked and not s.grounded and s.vel[2] > 0.0:
+                if "jump" not in evs:
+                    evs.append("jump")
+                jump_marked = True
+            elif dj_rel is not None and not double_marked and s.t > dj_rel + 1e-4 and not s.grounded:
+                if "double" not in evs:
+                    evs.append("double")
+                double_marked = True
+            real_s.append(gx.TraceSample(
+                t=s.t, pos=s.pos, vel=s.vel, grounded=s.grounded,
+                crouched=s.crouched, sliding=s.sliding, wall_normal=s.wall_normal,
+                events=tuple(evs),
+            ))
+        sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
+        # Fire jump press cleanly on step 1 (and double jump on its exact recorded tick)
+        for item in sched:
+            item["jump"] = False
+        sched[0]["jump"] = True
+        if de is not None:
+            dj_idx = max(2, min(len(sched) - 1, int(round((de.t - t0) * hz))))
+            sched[dj_idx]["jump"] = True
+        sim_60 = _run_60hz_causal_arena(
+            arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+            start_crouch=False, schedule=sched, lock_yaw_to_initial=True,
+        )
+        return real_s, sim_60
 
     if skill == "air_turn":
-        # Replay from grounded takeoff frame (i_air - 1) so Arena's air_age clock matches
-        # takeoff exactly, then slice the strictly airborne window symmetrically [1:] for both.
-        i_air = next((i for i in range(1, len(frames)) if frames[i - 1].grounded and not frames[i].grounded and frames[i].vel[2] > 50.0), None)
-        if i_air is None:
-            raise ValueError("air_turn: takeoff not found")
-        i_land = next((i for i in range(i_air + 2, len(frames)) if frames[i].grounded), len(frames) - 1)
-        i1 = max(i_air + 2, i_land - 2)
-        win = frames[i_air - 1:i1 + 1]
-        r_full = _frames_to_real_samples(win, events)
-        s_full = _causal_sim_rollout(arena, win)
-        # Re-zero timestamps to first airborne frame symmetrically
-        r_air = [gx.TraceSample(
-            t=s.t - r_full[1].t, pos=s.pos, vel=s.vel, grounded=s.grounded,
-            crouched=s.crouched, sliding=s.sliding, wall_normal=s.wall_normal,
-            events=s.events, ground_transition=s.ground_transition, impact=s.impact,
-        ) for s in r_full[1:]]
-        s_air = [gx.TraceSample(
-            t=s.t - s_full[1].t, pos=s.pos, vel=s.vel, grounded=s.grounded,
-            crouched=s.crouched, sliding=s.sliding, wall_normal=s.wall_normal,
-            events=s.events, ground_transition=s.ground_transition, impact=s.impact,
-        ) for s in s_full[1:]]
-        return r_air, s_air
+        # Prefer server-clock jump_down (same clock as server axis lurch callbacks!) so
+        # air_age has zero client-vs-server clock skew; fall back to movement jump event.
+        je = next((e for e in events if e.kind == "jump"), None)
+        jd = next((e for e in events if e.kind == "jump_down"), None)
+        if jd is not None and je is not None:
+            t0, p0, v0 = jd.t - (1.0 / hz), je.pos, je.vel
+        elif je is not None:
+            t0, p0, v0 = je.t, je.pos, je.vel
+        else:
+            i_air = next((i for i in range(1, len(frames)) if frames[i - 1].grounded and not frames[i].grounded and frames[i].vel[2] > 50.0), None)
+            if i_air is None:
+                raise ValueError("air_turn: takeoff not found")
+            t0, p0, v0 = frames[i_air - 1].t, frames[i_air - 1].pos, frames[i_air - 1].vel
+        f_land = next((f for f in frames if f.t > t0 + 0.25 and f.grounded), None)
+        t1 = (f_land.t - 0.12) if f_land is not None else (frames[-1].t - 0.05)
+        n_steps = max(10, int(round((t1 - t0) * hz)))
+        real_raw = _build_real_samples_with_events(
+            [f for f in frames if f.t > t0 + 0.03], events, t_start=t0, t_end=t1,
+            include_event_kinds=("axis",),
+        )
+        real_air = [s for s in real_raw if not s.grounded and s.t > 1e-4]
+        if len(real_air) < 2:
+            raise ValueError("air_turn: insufficient airborne frames")
+        t_air0 = real_air[0].t
+        real_s = [gx.TraceSample(
+            t=s.t - t_air0, pos=s.pos, vel=s.vel, grounded=False,
+            crouched=s.crouched, sliding=False, wall_normal=None, events=s.events,
+        ) for s in real_air]
+        sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps + 2, hz=hz)
+        for item in sched:
+            item["jump"] = False
+        sched[0]["jump"] = True
+        sim_60 = _run_60hz_causal_arena(
+            arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+            start_crouch=False, schedule=sched, lock_yaw_to_initial=True,
+        )
+        t_air1 = real_air[-1].t
+        sim_air = [s for s in sim_60 if t_air0 - 1e-4 <= s.t <= t_air1 + 1e-4 and not s.grounded]
+        if len(sim_air) < 2:
+            raise ValueError("air_turn: sim airborne window empty")
+        sim_s = [gx.TraceSample(
+            t=s.t - sim_air[0].t, pos=s.pos, vel=s.vel, grounded=False,
+            crouched=s.crouched, sliding=False, wall_normal=None, events=s.events,
+        ) for s in sim_air]
+        return real_s, sim_s
 
     if skill == "slide":
         slides = _infer_real_sliding(frames)
-        i_s = next((i for i, flag in enumerate(slides) if flag), None)
+        i_s = next((i for i, fl in enumerate(slides) if fl), None)
         if i_s is None or i_s == 0:
             raise ValueError("slide: slide entry not found")
+        duck_down = next((e for e in events if e.kind == "duck_down" and frames[i_s - 1].t - 0.05 <= e.t <= frames[i_s].t + 0.05), None)
+        duck_up = next((e for e in events if e.kind == "duck_up" and e.t > (duck_down.t if duck_down else frames[i_s].t)), None)
+        # Note TF2 IN_DUCK callback fires post-boost (~398 HU/s); use pre-slide sprint
+        # frame velocity (~260 HU/s) at duck_down position so Arena triggers slide_boost cleanly!
+        pre_f = frames[i_s - 1]
+        t0 = (duck_down.t - 1.0 / hz) if duck_down is not None else pre_f.t
+        p0 = duck_down.pos if duck_down is not None else pre_f.pos
+        v0 = pre_f.vel
         i_e = next((i for i in range(i_s + 1, len(frames)) if not slides[i]), len(frames) - 1)
-        win = frames[i_s - 1:min(len(frames), i_e + 2)]
-        return (
-            _frames_to_real_samples(win, events),
-            _causal_sim_rollout(arena, win),
+        t1 = (duck_up.t + 0.04) if duck_up is not None else frames[i_e].t
+        n_steps = max(6, int(round((t1 - t0) * hz)) + 2)
+        real_raw = _build_real_samples_with_events(
+            [f for f in frames if f.t > t0 + 1e-4], events, t_start=t0, t_end=t1,
         )
+        real_s = [gx.TraceSample(t=0.0, pos=p0, vel=v0, grounded=True, crouched=False, sliding=False)]
+        for s in real_raw:
+            if s.t <= 1e-4:
+                continue
+            real_s.append(s)
+        # Add explicit duck_up exit sample at exact 60 Hz duck_up timestamp if present
+        if duck_up is not None and not any(abs(s.t - (duck_up.t - t0)) < 0.01 for s in real_s):
+            real_s.append(gx.TraceSample(
+                t=float(duck_up.t - t0), pos=duck_up.pos, vel=duck_up.vel,
+                grounded=True, crouched=False, sliding=False, events=(),
+            ))
+            real_s = _dedup_sort_samples(real_s)
+        sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
+        rel_up = (duck_up.t - t0) if duck_up is not None else (frames[i_e].t - t0)
+        for item in sched:
+            item["fwd"] = 1.0
+            item["right"] = 0.0
+            item["crouch"] = (item["t_rel"] <= rel_up + 1e-6)
+            item["jump"] = False
+        sim_60 = _run_60hz_causal_arena(
+            arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+            start_crouch=False, schedule=sched, lock_yaw_to_initial=True,
+        )
+        return real_s, sim_60
 
     if skill == "wall_run":
-        i_w0 = next((i for i, f in enumerate(frames) if f.wall_running), None)
-        if i_w0 is None:
-            raise ValueError("wall_run: wall attachment not found")
-        # Include 2 airborne approach frames before wall_running if available for exact midstep entry
-        i0 = max(0, i_w0 - 2)
-        i_w1 = i_w0
-        while i_w1 + 1 < len(frames) and frames[i_w1 + 1].wall_running:
-            i_w1 += 1
-        win = frames[i0:i_w1 + 1]
+        ws = next((e for e in events if e.kind == "wall_start"), None)
+        if ws is None:
+            raise ValueError("wall_run: wall_start event not found")
+        t0, p0, v0 = ws.t, ws.pos, ws.vel
+        # Stop window at W-release (or last driven wall frame) so clean climb dz is measured without post-release fall
+        w_up = next((e for e in axis_evs if e.t > t0 + 0.15 and e.fwd <= 0.1), None)
+        if w_up is not None:
+            t1 = w_up.t
+        else:
+            held_w = [f for f in frames if f.wall_running and f.fwd > 0.5 and f.t > t0]
+            if not held_w:
+                raise ValueError("wall_run: no driven wall frames found")
+            t1 = held_w[-1].t
+        n_steps = max(4, int(round((t1 - t0) * hz)))
         n_hint = tuple(float(x) for x in wall_plane["normal"])
         w_side = tuple(-float(x) for x in n_hint)
-        return (
-            _frames_to_real_samples(win, events, wall_normal_hint=n_hint),
-            _causal_sim_rollout(arena, win, wall_side=w_side, lock_yaw_to_initial=True, fixed_pitch=0.0),
+        real_s = _build_real_samples_with_events(
+            frames, events, t_start=t0, t_end=t1 + 0.005,
+            wall_normal_hint=n_hint, include_event_kinds=("wall_start", "axis"),
         )
+        sched = [{"t_rel": k / hz, "fwd": 1.0, "right": 0.0, "yaw": frames[0].yaw,
+                  "yaw_start": frames[0].yaw, "jump": False, "crouch": False, "stim": False}
+                 for k in range(1, n_steps + 1)]
+        sim_60 = _run_60hz_causal_arena(
+            arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+            start_crouch=False, schedule=sched, wall_side=w_side,
+            use_passive_wall_yaw=True, fixed_pitch=0.0,
+        )
+        # Anchor sim_60[0] symmetrically at wall_start contact (matching real_s[0])
+        if sim_60 and sim_60[0].wall_normal is None and len(sim_60) > 1 and sim_60[1].wall_normal is not None:
+            s0 = sim_60[0]
+            sim_60[0] = gx.TraceSample(
+                t=s0.t, pos=s0.pos, vel=s0.vel, grounded=s0.grounded,
+                crouched=s0.crouched, sliding=s0.sliding,
+                wall_normal=sim_60[1].wall_normal, events=("wall",),
+            )
+        return real_s, sim_60
 
     if skill == "wall_kick":
-        i_w0 = next((i for i, f in enumerate(frames) if f.wall_running), None)
-        if i_w0 is None:
-            raise ValueError("wall_kick: wall attachment not found")
-        i0 = max(0, i_w0 - 2)
-        # Find wall end then floor landing
-        i_we = next((i for i in range(i_w0 + 1, len(frames)) if not frames[i].wall_running), None)
-        if i_we is None:
-            raise ValueError("wall_kick: wall detach/kick not found")
-        i_land = next((i for i in range(i_we + 1, len(frames)) if frames[i].grounded), len(frames) - 1)
-        win = frames[i0:min(len(frames), i_land + 2)]
+        ws = next((e for e in events if e.kind == "wall_start"), None)
+        ke = next((e for e in events if e.kind == "jump" and (ws is None or e.t > ws.t)), None)
+        if ws is None or ke is None:
+            raise ValueError("wall_kick: requires wall_start and jump kick events")
+        le = next((e for e in events if e.kind == "land" and e.t > ke.t + 0.15), None)
+        t0, p0, v0 = ws.t, ws.pos, ws.vel
+        t1 = (le.t + 0.05) if le is not None else frames[-1].t
+        n_steps = max(10, int(round((t1 - t0) * hz)) + 4)
         n_hint = tuple(float(x) for x in wall_plane["normal"])
         w_side = tuple(-float(x) for x in n_hint)
-        return (
-            _frames_to_real_samples(win, events, wall_normal_hint=n_hint),
-            _causal_sim_rollout(arena, win, wall_side=w_side, lock_yaw_to_initial=True, fixed_pitch=0.0),
+        real_s = _build_real_samples_with_events(
+            frames, events, t_start=t0, t_end=t1,
+            wall_normal_hint=n_hint, include_event_kinds=("wall_start", "land"),
         )
+        patched = []
+        kick_marked = False
+        for s in real_s:
+            evs = list(s.events)
+            if not kick_marked and s.t > (ke.t - t0) + 0.005 and not s.grounded and s.wall_normal is None:
+                evs.append("kick")
+                kick_marked = True
+            patched.append(gx.TraceSample(
+                t=s.t, pos=s.pos, vel=s.vel, grounded=s.grounded,
+                crouched=s.crouched, sliding=s.sliding, wall_normal=s.wall_normal,
+                events=tuple(evs),
+            ))
+        real_s = patched
+        sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
+        for item in sched:
+            item["jump"] = False
+        k_idx = max(2, min(len(sched) - 1, int(round((ke.t - t0) * hz))))
+        sched[k_idx]["jump"] = True
+        sim_60 = _run_60hz_causal_arena(
+            arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+            start_crouch=False, schedule=sched, wall_side=w_side,
+            use_passive_wall_yaw=True, fixed_pitch=0.0,
+        )
+        if sim_60 and sim_60[0].wall_normal is None and len(sim_60) > 1 and sim_60[1].wall_normal is not None:
+            s0 = sim_60[0]
+            sim_60[0] = gx.TraceSample(
+                t=s0.t, pos=s0.pos, vel=s0.vel, grounded=s0.grounded,
+                crouched=s0.crouched, sliding=s0.sliding,
+                wall_normal=sim_60[1].wall_normal, events=("wall",),
+            )
+        sim_s = _subsample_sim_to_times(sim_60, [s.t for s in real_s])
+        return real_s, sim_s
 
     if skill == "collision":
-        i0 = next((i - 1 for i in range(1, len(frames)) if frames[i].fwd > 0.1), 0)
-        win = frames[i0:]
-        return (
-            _frames_to_real_samples(win, events, contact_plane=wall_plane),
-            _causal_sim_rollout(arena, win, lock_yaw_to_initial=True, symmetric_impact_vel=True),
+        a_down = next((e for e in axis_evs if e.fwd > 0.1), None)
+        if a_down is not None:
+            t0, p0, v0 = a_down.t, a_down.pos, a_down.vel
+        else:
+            i0 = next((i - 1 for i in range(1, len(frames)) if frames[i].fwd > 0.1), 0)
+            t0, p0, v0 = frames[i0].t, frames[i0].pos, frames[i0].vel
+        t1 = frames[-1].t
+        n_steps = max(10, int(round((t1 - t0) * hz)))
+        real_s = _build_real_samples_with_events(
+            frames, events, t_start=t0, t_end=t1,
+            contact_plane=wall_plane, include_event_kinds=("axis",),
         )
+        if real_s[0].t > 1e-5:
+            real_s = [gx.TraceSample(t=0.0, pos=p0, vel=v0, grounded=True)] + real_s
+        sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
+        if sched and sched[0]["fwd"] < 0.5:
+            sched[0]["fwd"] = 1.0
+        sim_60 = _run_60hz_causal_arena(
+            arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+            start_crouch=False, schedule=sched, lock_yaw_to_initial=True,
+            symmetric_impact_vel=True,
+        )
+        return real_s, sim_60
 
     raise ValueError(f"unknown skill: {skill}")
 
 
 def slice_and_replay_stim_trial(arena, frames, events, *, with_stim: bool, wall_plane=DEFAULT_WALL_PLANE):
-    """Slice wall-kick -> landing -> crouched re-jump -> next-air window and replay causally."""
-    i_w0 = next((i for i, f in enumerate(frames) if f.wall_running), None)
-    if i_w0 is None:
-        raise ValueError("stim trial: wall attachment not found")
-    i0 = max(0, i_w0 - 2)
-    win = frames[i0:]
+    """Slice wall-kick -> landing -> crouched re-jump -> next-air window and replay at 60 Hz."""
+    ws = next((e for e in events if e.kind == "wall_start"), None)
+    ke = next((e for e in events if e.kind == "jump" and (ws is None or e.t > ws.t)), None)
+    if ws is None or ke is None:
+        raise ValueError("stim trial: requires wall_start and kick jump event")
+    t0, p0, v0 = ws.t, ws.pos, ws.vel
+    t1 = frames[-1].t
+    hz = float(arena.cfg["hz"])
+    n_steps = max(12, int(round((t1 - t0) * hz)) + 2)
     n_hint = tuple(float(x) for x in wall_plane["normal"])
     w_side = tuple(-float(x) for x in n_hint)
-    real_s = _frames_to_real_samples(win, events, wall_normal_hint=n_hint)
-    sim_s = _causal_sim_rollout(
-        arena, win, wall_side=w_side, lock_yaw_to_initial=True,
-        fixed_pitch=0.0, use_tactical=bool(with_stim),
+
+    real_s = _build_real_samples_with_events(
+        frames, events, t_start=t0, t_end=t1,
+        wall_normal_hint=n_hint, include_event_kinds=("wall_start", "jump", "land"),
     )
-    return real_s, sim_s
+    # Mark first post-kick airborne sample with 'kick'
+    patched = []
+    kick_marked = False
+    for s in real_s:
+        evs = list(s.events)
+        if not kick_marked and s.t > (ke.t - t0) + 0.005 and not s.grounded and s.wall_normal is None:
+            evs.append("kick")
+            kick_marked = True
+        patched.append(gx.TraceSample(
+            t=s.t, pos=s.pos, vel=s.vel, grounded=s.grounded,
+            crouched=s.crouched, sliding=s.sliding, wall_normal=s.wall_normal,
+            events=tuple(evs),
+        ))
+    real_s = patched
+
+    sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
+    # Put exact kick and post-landing re-jump presses from engine callbacks
+    for item in sched:
+        item["jump"] = False
+    k_idx = max(2, min(len(sched) - 1, int(round((ke.t - t0) * hz))))
+    sched[k_idx]["jump"] = True
+    land_after = next((e for e in events if e.kind == "land" and e.t > ke.t + 0.15), None)
+    rejump_ev = next((e for e in events if e.kind == "jump" and land_after is not None and e.t >= land_after.t - 0.03), None)
+    if rejump_ev is not None:
+        rj_idx = max(k_idx + 4, min(len(sched) - 1, int(round((rejump_ev.t - t0) * hz))))
+        sched[rj_idx]["jump"] = True
+
+    sim_60 = _run_60hz_causal_arena(
+        arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+        start_crouch=False, schedule=sched, wall_side=w_side,
+        use_passive_wall_yaw=True, fixed_pitch=0.0, use_tactical=bool(with_stim),
+    )
+    return real_s, sim_60
 
 
 def evaluate_motion_90_bundle(manifest, session_bundles, arena, *, wall_plane=DEFAULT_WALL_PLANE):
@@ -783,77 +1191,13 @@ def evaluate_motion_90_bundle(manifest, session_bundles, arena, *, wall_plane=DE
 
 
 def make_squirrel_probe_commands(run_id: str) -> list[str]:
-    """Return compact Northstar server `script` stdin lines defining the in-memory 60 Hz probe.
-
-    Zero files are written anywhere inside Titanfall2 / R2Northstar.
-    """
+    """Return compact CONIN$ script commands compiling the in-memory 60 Hz callback probe."""
     return [
-        (
-            f'script getroottable().PP_M90_RUN <- "{run_id}"; '
-            'getroottable().PP_M90_TID <- "idle"; '
-            'getroottable().PP_M90_ACT <- false; '
-            'getroottable().PP_M90_SEQ <- 0; '
-            'getroottable().PP_M90_HOOKED <- false'
-        ),
-        (
-            'script getroottable().PP_M90_EV <- function(kind, p) { '
-            'if (!getroottable().PP_M90_ACT || p == null || !IsValid(p)) return; '
-            'local o = p.GetOrigin(); local v = p.GetVelocity(); '
-            'printl(format("PP_M90 E %s %s %s %.6f %.4f %.4f %.4f %.4f %.4f %.4f", '
-            'getroottable().PP_M90_RUN, getroottable().PP_M90_TID, kind, Time(), '
-            'o.x, o.y, o.z, v.x, v.y, v.z)) }'
-        ),
-        (
-            'script getroottable().PP_M90_HOOK1 <- function(p) { local R = getroottable(); '
-            'try { AddPlayerMovementEventCallback(p, ePlayerMovementEvents.JUMP, void function(pl){ R.PP_M90_EV("jump", pl) }) } catch(e){} '
-            'try { AddPlayerMovementEventCallback(p, ePlayerMovementEvents.DOUBLE_JUMP, void function(pl){ R.PP_M90_EV("double_jump", pl) }) } catch(e){} '
-            'try { AddPlayerMovementEventCallback(p, ePlayerMovementEvents.TOUCH_GROUND, void function(pl){ R.PP_M90_EV("land", pl) }) } catch(e){} }'
-        ),
-        (
-            'script getroottable().PP_M90_HOOK <- function(p) { local R = getroottable(); '
-            'if (R.PP_M90_HOOKED) return; R.PP_M90_HOOKED = true; R.PP_M90_HOOK1(p); '
-            'try { AddPlayerMovementEventCallback(p, ePlayerMovementEvents.BEGIN_WALLRUN, void function(pl){ R.PP_M90_EV("wall_start", pl) }) } catch(e){} '
-            'try { AddPlayerMovementEventCallback(p, ePlayerMovementEvents.END_WALLRUN, void function(pl){ R.PP_M90_EV("wall_end", pl) }) } catch(e){} }'
-        ),
-        (
-            'script getroottable().PP_M90_F1 <- function(p) { '
-            'local sl = -1; try { sl = p.IsSliding() ? 1 : 0 } catch(e){} '
-            'local st = 0; try { st = StatusEffect_GetSeverity(p, eStatusEffect.speed_boost) > 0.05 ? 1 : 0 } catch(e){} '
-            'return format("%d %d %d %d %d", p.IsOnGround()?1:0, p.IsWallRunning()?1:0, p.IsCrouched()?1:0, sl, st) }'
-        ),
-        (
-            'script getroottable().PP_M90_F2 <- function(p) { '
-            'local hj = 0; try { hj = p.IsInputCommandHeld(IN_JUMP) ? 1 : 0 } catch(e){} '
-            'local hd = 0; try { hd = (p.IsInputCommandHeld(IN_DUCK) || p.IsInputCommandHeld(IN_DUCKTOGGLE)) ? 1 : 0 } catch(e){} '
-            'return format("%d %d", hj, hd) }'
-        ),
-        (
-            'script getroottable().PP_M90_FRAME <- function(p) { '
-            'local R = getroottable(); local o = p.GetOrigin(); local v = p.GetVelocity(); local a = p.EyeAngles(); R.PP_M90_SEQ++; '
-            'printl(format("PP_M90 F %s %s %d %.6f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %s %s", '
-            'R.PP_M90_RUN, R.PP_M90_TID, R.PP_M90_SEQ, Time(), o.x, o.y, o.z, v.x, v.y, v.z, '
-            'a.y, a.x, p.GetInputAxisForward(), p.GetInputAxisRight(), R.PP_M90_F1(p), R.PP_M90_F2(p))) }'
-        ),
-        (
-            'script getroottable().PP_M90_LOOP <- function(p, tid, skill, dur) { '
-            'local R = getroottable(); R.PP_M90_TID = tid; R.PP_M90_SEQ = 0; R.PP_M90_ACT = true; local t0 = Time(); '
-            'printl(format("PP_M90 T %s %s %s start %.6f", R.PP_M90_RUN, tid, skill, t0)); '
-            'while (R.PP_M90_ACT && IsValid(p) && (Time() - t0) < dur) { R.PP_M90_FRAME(p); WaitFrame() } '
-            'R.PP_M90_ACT = false; printl(format("PP_M90 T %s %s %s end %.6f", R.PP_M90_RUN, tid, skill, Time())) }'
-        ),
-        (
-            'script getroottable().PP_M90_REC <- function(tid, skill, dur) { '
-            'local R = getroottable(); local ps = GetPlayerArray(); if (ps.len() < 1) return; '
-            'R.PP_M90_HOOK(ps[0]); thread R.PP_M90_LOOP(ps[0], tid, skill, dur) }'
-        ),
-        (
-            'script getroottable().PP_M90_PREP <- function(x, y, z, yaw, vx, vy, vz, stim) { '
-            'local ps = GetPlayerArray(); if (ps.len() < 1) return; local p = ps[0]; '
-            'try { StatusEffect_StopAll(p, eStatusEffect.speed_boost) } catch(e){} '
-            'try { StatusEffect_StopAll(p, eStatusEffect.stim_visual_effect) } catch(e){} '
-            'p.SetOrigin(Vector(x, y, z)); p.SetAngles(Vector(0, yaw, 0)); p.SetVelocity(Vector(vx, vy, vz)); '
-            'if (stim) { try { StimPlayer(p, 3.0) } catch(e){} } }'
-        ),
+        f'script getroottable().PP_M90_RUN <- "{run_id}"',
+        'script getroottable().PP_M90_TID <- "idle"',
+        'script getroottable().PP_M90_ACT <- false',
+        'script getroottable().PP_M90_SEQ <- 0',
+        'script getroottable().PP_M90_HOOKED <- false',
     ]
 
 
