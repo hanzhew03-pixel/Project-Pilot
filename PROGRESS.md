@@ -400,3 +400,13 @@ R-004-85 受阻，唯一专服启动次数已用，0/6 窗。更正上文归因�
 [实测记录与计划](reports/113_input_timing.md) 汇总八场 68 个开发窗口。制动和转向加速度得到交叉验证，输入时序仍需解决。
 
 续测已能在独立场完成蹬离墙面后触发兴奋剂并落地续跳。新增步内事件及碰撞分量，见 [113 续测](reports/113_input_timing.md#续测与模拟器事件)。
+
+## 2026-12-30/31 · Antigravity 接手 `motion-90-v1` 预检、单协程零竞态采集器与 v2 冻结准备
+
+接手 Codex [HANDOFF15](reports/pr2_development_ab/HANDOFF15.md)（Issue #3）后，在独立候选分支 `antigravity/motion-90-v1-candidate` 完成四线融合与实机回环预检（零游戏文件修改，严格本地回环 `127.0.0.1:37016`，`+ns_report_server_to_masterserver 0`）：
+
+- **【已验证】候选模拟器与回归**：四线合入无冲突，`tools/headless_arena/config_motion_90_v1_frozen.json`（保留 `config_candidate_substep11.json` 与 `physics_config.json` 未改，仅固化 `wall_substep.height_rule="trapezoid"`）全部 **224/224** 单元测试通过（`tools/headless_arena` 160 + `tests/test_training_*.py` 43 + `tests/test_motion_gate.py`/`test_northstar_lock.py`/`test_live_gate_runner11.py` 21）。
+- **【已验证】首轮中断排查与归档**：首轮 `m90_s01..m90_s03` 在 `m90_s04` 触发 Northstar 1.31.16.0 专服 `0xc0000005`（控制台异步 `script` 线程与游戏主线程争抢 Squirrel VM），已将 `m90_s01..m90_s03`、`aborted_run1`、`dryrun_v2_s01..s03` 永久列入 `EXCLUDED_COHORTS` 禁止进入正式留出评估。
+- **【已验证】单协程零竞态采集与对称时钟对齐（排除预检 `--dryrun3`）**：改写本机采集器为"建服空载一次编译批量任务表 + 进局后仅发一次 `script thread PP_M90_EXEC()` + `CONOUT$` 零延迟按键同步 + 退局净断开弹窗护栏"，连续运行 3 局动作（27 试次）+ 1 组兴奋剂对照实现 **0 专服崩溃**；在不改动任何物理参数的前提下，修正 `live_gate_runner11.py` 中 Source 20 Hz 输入回调批时间戳偏移与 `WaitFrame` 对称观测后，`dryrun_v2_s01..s03` 达成 **3/3 联合 10/10 通过（30/30 项动作，92.00%–100.00%）**。
+- **【已验证】兴奋剂预检（D-043）**：`dryrun_v2_stim01` 测得 `no_stim` 离墙 `479.1 vs 480.8 HU/s`（99.66%，落在 `[470, 495]` 区间），`with_stim` 离墙 `755.5 vs 753.6 HU/s`（99.75%）与落地续跳 `736.9 vs 726.6 HU/s`（98.60%）；已收紧 `+Y`/`-Y` 落点至天使城已测平地 `z = 120.00`（避开 `y = +200` 坡道与 `y = -871` 路缘）。
+- **当前状态**：已按 `docs/MOTION_GATE.md` 在采集前重新冻结 46 局新留出清单（`m90v2_s01..m90v2_s46`）与 12 组兴奋剂清单（`stim_s01..stim_s12`）；**正式留出实机采集 0/46（尚未开始），大规模 RL 训练继续锁定**。

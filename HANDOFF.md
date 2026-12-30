@@ -185,3 +185,10 @@ R-004-60 实机暂停保留。R-004-61 原 74 复盘未完成，R-004-78 高频�
 113 续测后共 12 场、83 个窗口通过采集核验。离墙后开技能已验证可行，接下来做交替对照。碰撞与地面步内事件已可读取，勿把模拟时间填作实测。
 
 最终核验 14 场 87 个窗口。下一步见 [续跳对照与交接](reports/113_input_timing.md#续跳对照与交接)。同局未成对，六条跨场样本仅支持续跳扣速。
+
+## 2026-12-31 · Antigravity 阶段同步（`antigravity/motion-90-v1-candidate`）
+
+- **状态**：已完成四线候选冻结与排除预检 `--dryrun3` 闭环验证（**224/224** 单元测试全过；排除预检 `dryrun_v2_s01..s03` 达成 **0 崩溃、3/3 联合 10/10 通过、30/30 项 92.00%–100.00%**；物理引擎与冻结配置零改动）。
+- **已冻结清单（采集前）**：`tools/headless_arena/motion_90_v1_manifest.json`（46 局新编号 `m90v2_s01..m90v2_s46`，已永久排除 `m90_s01..s03`、`aborted_run1`、`dryrun_v2_s01..s03`）与 `tools/headless_arena/stim_motion_v1_manifest.json`（12 组 `stim_s01..stim_s12`）。
+- **未执行项**：正式 46 局留出采集（0/46）与 12 组兴奋剂配对采集（0/12）尚未运行；原始日志仅保留本机忽略目录 `logs/`；**未启动任何 RL 训练**，须在正式 `tools/motion_gate.py` 验收并获用户明确 `TrainingSignoff` 后方可放行。
+- **下一步**：直接基于已冻结的 `m90v2` 与 `stim-motion-v1` 清单在本地回环（`127.0.0.1:37016`）连续采完 46 局 + 12 组，严禁再改代码/清单或挑拣重录，随后运行官方 `tools/motion_gate.py` 与 `stim_gate11.py` 并产出脱敏报告 `reports/118_motion_90_v1_gate_result.md`。

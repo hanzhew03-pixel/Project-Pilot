@@ -1,6 +1,6 @@
 {
   "protocol": "stim-motion-v1",
-  "revision": "8e6b3ccfdea6",
+  "revision": "a63c10b85586",
   "seed": 202612301,
   "config": "tools/headless_arena/config_motion_90_v1_frozen.json",
   "sessions": [
@@ -12,7 +12,7 @@
       ],
       "origin": [
         2262.81,
-        -821.43,
+        -841.43,
         122.0313
       ],
       "launch_vel": [
@@ -21,7 +21,7 @@
         272.86
       ],
       "yaw": 64.0,
-      "wall_pre_kick_s": 0.741,
+      "wall_pre_kick_s": 0.551,
       "wall_sign": 1
     },
     {
@@ -32,7 +32,7 @@
       ],
       "origin": [
         2262.81,
-        -424.25,
+        -399.25,
         122.0313
       ],
       "launch_vel": [
@@ -41,7 +41,7 @@
         272.86
       ],
       "yaw": -64.0,
-      "wall_pre_kick_s": 0.838,
+      "wall_pre_kick_s": 0.679,
       "wall_sign": -1
     },
     {
@@ -52,7 +52,7 @@
       ],
       "origin": [
         2262.81,
-        -820.06,
+        -840.06,
         122.0313
       ],
       "launch_vel": [
@@ -61,7 +61,7 @@
         272.86
       ],
       "yaw": 64.0,
-      "wall_pre_kick_s": 0.804,
+      "wall_pre_kick_s": 0.582,
       "wall_sign": 1
     },
     {
@@ -72,7 +72,7 @@
       ],
       "origin": [
         2262.81,
-        -425.5,
+        -400.5,
         122.0313
       ],
       "launch_vel": [
@@ -81,7 +81,7 @@
         272.86
       ],
       "yaw": -64.0,
-      "wall_pre_kick_s": 0.78,
+      "wall_pre_kick_s": 0.65,
       "wall_sign": -1
     },
     {
@@ -92,7 +92,7 @@
       ],
       "origin": [
         2262.81,
-        -820.68,
+        -840.68,
         122.0313
       ],
       "launch_vel": [
@@ -101,7 +101,7 @@
         272.86
       ],
       "yaw": 64.0,
-      "wall_pre_kick_s": 0.742,
+      "wall_pre_kick_s": 0.551,
       "wall_sign": 1
     },
     {
@@ -112,7 +112,7 @@
       ],
       "origin": [
         2262.81,
-        -420.0,
+        -395.0,
         122.0313
       ],
       "launch_vel": [
@@ -121,7 +121,7 @@
         272.86
       ],
       "yaw": -64.0,
-      "wall_pre_kick_s": 0.757,
+      "wall_pre_kick_s": 0.639,
       "wall_sign": -1
     },
     {
@@ -132,7 +132,7 @@
       ],
       "origin": [
         2262.81,
-        -820.45,
+        -840.45,
         122.0313
       ],
       "launch_vel": [
@@ -141,7 +141,7 @@
         272.86
       ],
       "yaw": 64.0,
-      "wall_pre_kick_s": 0.767,
+      "wall_pre_kick_s": 0.563,
       "wall_sign": 1
     },
     {
@@ -152,7 +152,7 @@
       ],
       "origin": [
         2262.81,
-        -426.95,
+        -401.95,
         122.0313
       ],
       "launch_vel": [
@@ -161,7 +161,7 @@
         272.86
       ],
       "yaw": -64.0,
-      "wall_pre_kick_s": 0.743,
+      "wall_pre_kick_s": 0.632,
       "wall_sign": -1
     },
     {
@@ -172,7 +172,7 @@
       ],
       "origin": [
         2262.81,
-        -820.56,
+        -840.56,
         122.0313
       ],
       "launch_vel": [
@@ -181,7 +181,7 @@
         272.86
       ],
       "yaw": 64.0,
-      "wall_pre_kick_s": 0.833,
+      "wall_pre_kick_s": 0.596,
       "wall_sign": 1
     },
     {
@@ -192,7 +192,7 @@
       ],
       "origin": [
         2262.81,
-        -423.26,
+        -398.26,
         122.0313
       ],
       "launch_vel": [
@@ -201,7 +201,7 @@
         272.86
       ],
       "yaw": -64.0,
-      "wall_pre_kick_s": 0.757,
+      "wall_pre_kick_s": 0.639,
       "wall_sign": -1
     },
     {
@@ -212,7 +212,7 @@
       ],
       "origin": [
         2262.81,
-        -828.43,
+        -848.43,
         122.0313
       ],
       "launch_vel": [
@@ -221,7 +221,7 @@
         272.86
       ],
       "yaw": 64.0,
-      "wall_pre_kick_s": 0.727,
+      "wall_pre_kick_s": 0.543,
       "wall_sign": 1
     },
     {
@@ -232,7 +232,7 @@
       ],
       "origin": [
         2262.81,
-        -424.33,
+        -399.33,
         122.0313
       ],
       "launch_vel": [
@@ -241,7 +241,7 @@
         272.86
       ],
       "yaw": -64.0,
-      "wall_pre_kick_s": 0.77,
+      "wall_pre_kick_s": 0.645,
       "wall_sign": -1
     }
   ]

@@ -65,6 +65,13 @@ EXCLUDED_COHORTS = [
     "dryrun_s00",
     "dryrun_s00_v2",
     "dryrun_s00_v3",
+    "dryrun_v2_s01",
+    "dryrun_v2_s02",
+    "dryrun_v2_s03",
+    "m90_s01",
+    "m90_s02",
+    "m90_s03",
+    "aborted_run1",
 ]
 
 TRIAL_SLOTS = (
@@ -109,10 +116,10 @@ class M90Event:
     right: float | None = None
 
 
-def build_frozen_motion_90_plan(revision: str, *, seed: int = 20261230, reviewed: bool = False):
+def build_frozen_motion_90_plan(revision: str, *, seed: int = 20261231, reviewed: bool = False, prefix: str = "m90v2"):
     """Build deterministic frozen 46-session motion-90-v1 manifest and per-session trial plans."""
     rng = random.Random(int(seed))
-    sessions = [f"m90_s{i:02d}" for i in range(1, motion_gate.TRIALS + 1)]
+    sessions = [f"{prefix}_s{i:02d}" for i in range(1, motion_gate.TRIALS + 1)]
     manifest = {
         "protocol": motion_gate.VERSION,
         "revision": str(revision),
@@ -153,15 +160,16 @@ def build_frozen_motion_90_plan(revision: str, *, seed: int = 20261230, reviewed
         wr_hold_s = round(rng.uniform(0.55, 0.70), 3)
 
         wk_sign = -wr_sign
-        wk_y = round((-815.0 if wk_sign > 0 else -435.0) + rng.uniform(-8.0, 8.0), 2)
+        wk_y = round((-815.0 if wk_sign > 0 else -405.0) + rng.uniform(-8.0, 8.0), 2)
         wk_yaw = 64.0 if wk_sign > 0 else -64.0
         wk_wall_s = round(rng.uniform(0.24, 0.34), 3)
 
         col_yaw = col_angles[idx % len(col_angles)]
-        col_x = round(2182.0 + rng.uniform(-6.0, 10.0), 2)
+        col_x = round(2145.0 + rng.uniform(-6.0, 6.0), 2)
         col_y = round((-775.0 if col_yaw > 0 else -525.0) + rng.uniform(-20.0, 20.0), 2)
 
-        ff_drop = round(rng.uniform(340.0, 420.0), 1)
+        # Freefall strictly below Angel City skybox clip (z_floor + 280..335 HU <= 463 HU, ~0.96-1.06 s)
+        ff_drop = round(rng.uniform(280.0, 335.0), 1)
         ff_x = round(1550.0 + rng.uniform(-40.0, 120.0), 2) if not use_street else round(2140.0 + rng.uniform(-25.0, 25.0), 2)
         ff_y = round(-780.0 + rng.uniform(-15.0, 15.0), 2) if not use_street else round(-620.0 + rng.uniform(-100.0, 100.0), 2)
         ff_floor = 128.0313 if not use_street else 120.0313
@@ -192,7 +200,7 @@ def build_frozen_motion_90_plan(revision: str, *, seed: int = 20261230, reviewed
                 "origin": [at_x, at_y, 120.0313],
                 "yaw": at_yaw,
                 "pre_run_s": round(rng.uniform(0.22, 0.28), 3),
-                "lurch_delay_s": round(rng.uniform(0.18, 0.26), 3),
+                "lurch_delay_s": round(rng.uniform(0.13, 0.19), 3),
                 "lurch_key": at_lurch_key,
                 "lurch_hold_s": round(rng.uniform(0.28, 0.36), 3),
             },
@@ -219,7 +227,7 @@ def build_frozen_motion_90_plan(revision: str, *, seed: int = 20261230, reviewed
             "collision": {
                 "origin": [col_x, col_y, 120.0313],
                 "yaw": col_yaw,
-                "hold_s": round(rng.uniform(0.85, 1.05), 3),
+                "hold_s": round(max(1.00, (2280.0 - col_x) / (260.0 * math.cos(math.radians(col_yaw))) + 0.45), 3),
             },
         }
         plans.append({
@@ -244,9 +252,10 @@ def build_frozen_stim_plan(revision: str, *, sessions_count: int = 12, seed: int
     for idx in range(1, int(sessions_count) + 1):
         sid = f"stim_s{idx:02d}"
         w_sign = 1 if (idx % 2 == 1) else -1
-        y0 = round((-825.0 if w_sign > 0 else -425.0) + rng.uniform(-5.0, 5.0), 2)
+        y0 = round((-845.0 if w_sign > 0 else -400.0) + rng.uniform(-5.0, 5.0), 2)
         yaw = 64.0 if w_sign > 0 else -64.0
-        wall_s = round(rng.uniform(0.72, 0.84), 3)
+        # Keep +Y landing well before the y=+200 curb while -Y has flat floor to y=-1500
+        wall_s = round(rng.uniform(0.54, 0.60) if w_sign > 0 else rng.uniform(0.62, 0.68), 3)
         pair_order = ["no_stim", "with_stim"] if (idx % 2 == 1) else ["with_stim", "no_stim"]
         sessions.append({
             "session": sid,
@@ -715,15 +724,15 @@ def _build_real_samples_with_events(frames, events, *, t_start, t_end,
                 c0 = d_off - half_w + float(p0 @ n)
                 c1 = d_off - half_w + float(p1 @ n)
                 v0 = np.asarray(samples[i - 1].vel, dtype=float)
-                v1 = np.asarray(s.vel, dtype=float)
-                if float(v0 @ n) < -10.0 and c0 > tol and c1 <= tol:
-                    dt_s = s.t - samples[i - 1].t
-                    frac = max(0.0, min(1.0, (c0 - tol) / max(1e-9, c0 - c1)))
-                    hit_pos = p0 + frac * (p1 - p0)
-                    tang = v1 - float(v1 @ n) * n
+                vn = -float(v0 @ n)
+                if vn > 10.0 and c0 > tol and c1 <= tol:
+                    dt_s = max(1e-6, float(s.t - samples[i - 1].t))
+                    dt_hit = max(0.0, min(dt_s, c0 / vn))
+                    hit_pos = p0 + v0 * dt_hit
+                    tang = v0 - float(v0 @ n) * n
                     tang[2] = 0.0
                     imp = {
-                        "time": float(frac * dt_s),
+                        "time": float(dt_hit),
                         "normal": tuple(float(x) for x in n),
                         "at": tuple(float(x) for x in hit_pos),
                         "approach": tuple(float(x) for x in v0),
@@ -794,20 +803,31 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
     if skill == "brake":
         a_up = next((e for e in axis_evs if e.fwd <= 0.1 and _speed_xy(e.vel) > 150.0), None)
         if a_up is not None:
-            t0, p0, v0 = a_up.t, a_up.pos, a_up.vel
+            p0, v0 = a_up.pos, a_up.vel
+            # Reconstruct exact WaitFrame-clock release timestamp via constant-velocity
+            # kinematics (eliminates Source 20 Hz axis-callback batch Time() quantization).
+            pre_fs = [f for f in frames if f.t < a_up.t and _speed_xy(f.vel) >= 245.0]
+            if pre_fs:
+                f_pre = pre_fs[-1]
+                ds = math.hypot(a_up.pos[0] - f_pre.pos[0], a_up.pos[1] - f_pre.pos[1])
+                v_pre = _speed_xy(f_pre.vel)
+                t0 = f_pre.t + (ds / v_pre) if v_pre > 1e-3 else a_up.t
+            else:
+                t0 = a_up.t
         else:
             i0 = next((i - 1 for i in range(1, len(frames)) if frames[i - 1].fwd > 0.5 and frames[i].fwd <= 0.1 and _speed_xy(frames[i - 1].vel) > 150.0), None)
             if i0 is None:
                 raise ValueError("brake: forward input release not found")
             t0, p0, v0 = frames[i0].t, frames[i0].pos, frames[i0].vel
         stop_f = next((f for f in frames if f.t > t0 and _speed_xy(f.vel) <= 1e-2), frames[-1])
-        t1 = stop_f.t + 0.02
-        n_steps = max(4, int(round((t1 - t0) * hz)) + 2)
-        real_s = _build_real_samples_with_events(
-            frames, events, t_start=t0, t_end=t1, include_event_kinds=("axis",),
-        )
-        if real_s[0].t > 1e-5:
-            real_s = [gx.TraceSample(t=0.0, pos=p0, vel=v0, grounded=True)] + real_s
+        # Include at least one extra 10 Hz frame past stop_f so sim_60 always reaches full stop symmetrically
+        t1 = min(frames[-1].t, stop_f.t + 0.14)
+        n_steps = max(4, int(round((t1 - t0) * hz)) + 4)
+        win_f = [f for f in frames if f.t > t0 + 1e-4 and f.t <= t1 + 1e-4]
+        real_s = [gx.TraceSample(t=0.0, pos=p0, vel=v0, grounded=True)] + [
+            gx.TraceSample(t=float(f.t - t0), pos=f.pos, vel=f.vel, grounded=bool(f.grounded))
+            for f in win_f
+        ]
         sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
         for item in sched:
             item["fwd"] = 0.0
@@ -816,7 +836,15 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
             arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
             start_crouch=False, schedule=sched, lock_yaw_to_initial=True,
         )
+        # Keep symmetric 10 Hz grid when sim already stops on real's grid; only insert
+        # sim's 60 Hz stop time if a 1-tick straddle would otherwise jump +100 ms.
         sim_s = _subsample_sim_to_times(sim_60, [s.t for s in real_s])
+        real_stop_i = next((i for i in range(1, len(real_s)) if _speed_xy(real_s[i].vel) <= 1e-2), None)
+        if real_stop_i is not None and _speed_xy(sim_s[real_stop_i].vel) > 1e-2:
+            sim_stop = next((s.t for s in sim_60[1:] if _speed_xy(s.vel) <= 1e-2), None)
+            if sim_stop is not None:
+                t_grid = sorted({s.t for s in real_s} | {sim_stop})
+                sim_s = _subsample_sim_to_times(sim_60, t_grid)
         return real_s, sim_s
 
     if skill == "freefall":
@@ -844,36 +872,62 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
         return real_s, sim_s
 
     if skill in ("jump", "double_jump"):
+        # Stay strictly on WaitFrame clock: reconstruct takeoff & double-jump times via
+        # constant-velocity horizontal kinematics from the last grounded cruise WaitFrame
+        # (eliminates Source 20 Hz jump_down batch Time() quantization and ~50 ms client skew).
         je = next((e for e in events if e.kind == "jump"), None)
-        if je is None:
+        jds = sorted((e for e in events if e.kind == "jump_down"), key=lambda e: e.t)
+        de = next((e for e in events if e.kind == "double_jump"), None) if skill == "double_jump" else None
+        f_pre_jump = None
+        if je is not None:
+            t_ref = jds[0].t if jds else (je.t + 0.08)
+            pre_fs = [f for f in frames if f.grounded and f.t < t_ref and _speed_xy(f.vel) >= 245.0]
+            if pre_fs:
+                f_pre_jump = pre_fs[-1]
+                v_pre = _speed_xy(f_pre_jump.vel)
+                ds = math.hypot(je.pos[0] - f_pre_jump.pos[0], je.pos[1] - f_pre_jump.pos[1])
+                t0, p0, v0 = f_pre_jump.t + (ds / v_pre), je.pos, je.vel
+            elif jds:
+                t0, p0, v0 = jds[0].t - (1.0 / hz), je.pos, je.vel
+            else:
+                t0, p0, v0 = je.t, je.pos, je.vel
+        else:
             i_air = next((i for i in range(1, len(frames)) if frames[i - 1].grounded and not frames[i].grounded and frames[i].vel[2] > 50.0), None)
             if i_air is None:
                 raise ValueError(f"{skill}: jump takeoff not found")
             t0, p0, v0 = frames[i_air - 1].t, frames[i_air - 1].pos, frames[i_air - 1].vel
-        else:
-            t0, p0, v0 = je.t, je.pos, je.vel
-        de = next((e for e in events if e.kind == "double_jump" and e.t > t0), None) if skill == "double_jump" else None
-        le = next((e for e in events if e.kind == "land" and e.t > (de.t if de else t0) + 0.1), None)
-        t1 = (le.t + 0.05) if le is not None else frames[-1].t
-        n_steps = max(10, int(round((t1 - t0) * hz)) + 6)
-        real_raw = _build_real_samples_with_events(
-            frames, events, t_start=t0, t_end=t1, include_event_kinds=("land",),
-        )
-        # Anchor grounded takeoff at t=0; mark 'jump' (and 'double') on the first
-        # post-impulse airborne frame after the callback timestamp (TF2 callbacks fire pre-impulse).
+
+        # WaitFrame-clock double-jump trigger time
+        t_dj_srv = None
+        if skill == "double_jump":
+            if de is not None and f_pre_jump is not None:
+                v_pre = _speed_xy(f_pre_jump.vel)
+                ds2 = math.hypot(de.pos[0] - f_pre_jump.pos[0], de.pos[1] - f_pre_jump.pos[1])
+                t_dj_srv = f_pre_jump.t + (ds2 / v_pre)
+            elif len(jds) >= 2:
+                t_dj_srv = jds[1].t - (1.0 / hz)
+            elif de is not None:
+                t_dj_srv = de.t
+            else:
+                raise ValueError("double_jump: second jump event not found")
+
+        f_land = next((f for f in frames if f.t > (t_dj_srv if t_dj_srv is not None else t0) + 0.15 and f.grounded), frames[-1])
+        t1 = min(frames[-1].t, f_land.t + 0.14)
+        n_steps = max(12, int(round((t1 - t0) * hz)) + 8)
+
+        win_f = [f for f in frames if t0 + 1e-4 < f.t <= t1 + 1e-4]
+        real_raw = _build_real_samples_with_events(win_f, (), t_start=t0, t_end=t1)
         real_s = [gx.TraceSample(t=0.0, pos=p0, vel=v0, grounded=True)]
         jump_marked = False
         double_marked = False
-        dj_rel = (de.t - t0) if de is not None else None
+        dj_rel = (t_dj_srv - t0) if t_dj_srv is not None else None
         for s in real_raw:
-            if s.t <= 1e-5:
-                continue
             evs = list(s.events)
             if not jump_marked and not s.grounded and s.vel[2] > 0.0:
                 if "jump" not in evs:
                     evs.append("jump")
                 jump_marked = True
-            elif dj_rel is not None and not double_marked and s.t > dj_rel + 1e-4 and not s.grounded:
+            elif dj_rel is not None and not double_marked and s.t >= dj_rel + 1e-4 and not s.grounded:
                 if "double" not in evs:
                     evs.append("double")
                 double_marked = True
@@ -883,18 +937,24 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
                 events=tuple(evs),
             ))
         sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
-        # Fire jump press cleanly on step 1 (and double jump on its exact recorded tick)
         for item in sched:
             item["jump"] = False
         sched[0]["jump"] = True
-        if de is not None:
-            dj_idx = max(2, min(len(sched) - 1, int(round((de.t - t0) * hz))))
+        if dj_rel is not None:
+            dj_idx = max(2, min(len(sched) - 1, int(round(dj_rel * hz))))
             sched[dj_idx]["jump"] = True
         sim_60 = _run_60hz_causal_arena(
             arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
             start_crouch=False, schedule=sched, lock_yaw_to_initial=True,
         )
-        return real_s, sim_60
+        # Include exact 60 Hz sim landing time if a 1-tick straddle crosses a 10 Hz WaitFrame boundary
+        sim_air_i = next((i for i, s in enumerate(sim_60) if not s.grounded), None)
+        sim_land_t = None
+        if sim_air_i is not None:
+            sim_land_t = next((s.t for s in sim_60[sim_air_i + 1:] if s.grounded), None)
+        t_grid = sorted({s.t for s in real_s} | ({sim_land_t} if sim_land_t is not None else set()))
+        sim_s = _subsample_sim_to_times(sim_60, t_grid)
+        return real_s, sim_s
 
     if skill == "air_turn":
         # Prefer server-clock jump_down (same clock as server axis lurch callbacks!) so
@@ -988,11 +1048,12 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
         return real_s, sim_60
 
     if skill == "wall_run":
-        ws = next((e for e in events if e.kind == "wall_start"), None)
-        if ws is None:
-            raise ValueError("wall_run: wall_start event not found")
-        t0, p0, v0 = ws.t, ws.pos, ws.vel
-        # Stop window at W-release (or last driven wall frame) so clean climb dz is measured without post-release fall
+        # Stay strictly on server tick clock: first on-wall WaitFrame -> server axis W-release
+        # (avoids ~50 ms client-vs-server clock offset from movement callback wall_start).
+        f_w0 = next((f for f in frames if f.wall_running), None)
+        if f_w0 is None:
+            raise ValueError("wall_run: no wall_running frame found")
+        t0, p0, v0 = f_w0.t, f_w0.pos, f_w0.vel
         w_up = next((e for e in axis_evs if e.t > t0 + 0.15 and e.fwd <= 0.1), None)
         if w_up is not None:
             t1 = w_up.t
@@ -1004,19 +1065,19 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
         n_steps = max(4, int(round((t1 - t0) * hz)))
         n_hint = tuple(float(x) for x in wall_plane["normal"])
         w_side = tuple(-float(x) for x in n_hint)
+        win_f = [f for f in frames if t0 - 1e-4 <= f.t <= t1 + 0.005]
         real_s = _build_real_samples_with_events(
-            frames, events, t_start=t0, t_end=t1 + 0.005,
-            wall_normal_hint=n_hint, include_event_kinds=("wall_start", "axis"),
+            win_f, events, t_start=t0, t_end=t1 + 0.005,
+            wall_normal_hint=n_hint, include_event_kinds=("axis",),
         )
-        sched = [{"t_rel": k / hz, "fwd": 1.0, "right": 0.0, "yaw": frames[0].yaw,
-                  "yaw_start": frames[0].yaw, "jump": False, "crouch": False, "stim": False}
+        sched = [{"t_rel": k / hz, "fwd": 1.0, "right": 0.0, "yaw": f_w0.yaw,
+                  "yaw_start": f_w0.yaw, "jump": False, "crouch": False, "stim": False}
                  for k in range(1, n_steps + 1)]
         sim_60 = _run_60hz_causal_arena(
-            arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+            arena, start_pos=p0, start_vel=v0, start_yaw=f_w0.yaw,
             start_crouch=False, schedule=sched, wall_side=w_side,
             use_passive_wall_yaw=True, fixed_pitch=0.0,
         )
-        # Anchor sim_60[0] symmetrically at wall_start contact (matching real_s[0])
         if sim_60 and sim_60[0].wall_normal is None and len(sim_60) > 1 and sim_60[1].wall_normal is not None:
             s0 = sim_60[0]
             sim_60[0] = gx.TraceSample(
@@ -1027,25 +1088,33 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
         return real_s, sim_60
 
     if skill == "wall_kick":
-        ws = next((e for e in events if e.kind == "wall_start"), None)
-        ke = next((e for e in events if e.kind == "jump" and (ws is None or e.t > ws.t)), None)
-        if ws is None or ke is None:
-            raise ValueError("wall_kick: requires wall_start and jump kick events")
-        le = next((e for e in events if e.kind == "land" and e.t > ke.t + 0.15), None)
-        t0, p0, v0 = ws.t, ws.pos, ws.vel
-        t1 = (le.t + 0.05) if le is not None else frames[-1].t
-        n_steps = max(10, int(round((t1 - t0) * hz)) + 4)
+        # Stay strictly on server tick clock: first on-wall WaitFrame -> server jump_down kick -> landing WaitFrame
+        f_w0 = next((f for f in frames if f.wall_running), None)
+        if f_w0 is None:
+            raise ValueError("wall_kick: no wall_running frame found")
+        jd = next((e for e in events if e.kind == "jump_down" and e.t > f_w0.t), None)
+        ke = next((e for e in events if e.kind == "jump" and e.t >= f_w0.t - 0.1), None)
+        if jd is not None:
+            t_kick = jd.t - (1.0 / hz)
+        elif ke is not None:
+            t_kick = ke.t
+        else:
+            raise ValueError("wall_kick: kick jump event not found")
+        f_land = next((f for f in frames if f.t > t_kick + 0.20 and f.grounded and not f.wall_running), frames[-1])
+        t0, p0, v0 = f_w0.t, f_w0.pos, f_w0.vel
+        t1 = min(frames[-1].t, f_land.t + 0.14)
+        n_steps = max(12, int(round((t1 - t0) * hz)) + 6)
         n_hint = tuple(float(x) for x in wall_plane["normal"])
         w_side = tuple(-float(x) for x in n_hint)
+        win_f = [f for f in frames if t0 - 1e-4 <= f.t <= t1 + 1e-4]
         real_s = _build_real_samples_with_events(
-            frames, events, t_start=t0, t_end=t1,
-            wall_normal_hint=n_hint, include_event_kinds=("wall_start", "land"),
+            win_f, (), t_start=t0, t_end=t1, wall_normal_hint=n_hint,
         )
         patched = []
         kick_marked = False
         for s in real_s:
             evs = list(s.events)
-            if not kick_marked and s.t > (ke.t - t0) + 0.005 and not s.grounded and s.wall_normal is None:
+            if not kick_marked and s.t > (t_kick - t0) + 1e-4 and not s.grounded and s.wall_normal is None:
                 evs.append("kick")
                 kick_marked = True
             patched.append(gx.TraceSample(
@@ -1057,10 +1126,10 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
         sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
         for item in sched:
             item["jump"] = False
-        k_idx = max(2, min(len(sched) - 1, int(round((ke.t - t0) * hz))))
+        k_idx = max(1, min(len(sched) - 1, int(round((t_kick - t0) * hz))))
         sched[k_idx]["jump"] = True
         sim_60 = _run_60hz_causal_arena(
-            arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
+            arena, start_pos=p0, start_vel=v0, start_yaw=f_w0.yaw,
             start_crouch=False, schedule=sched, wall_side=w_side,
             use_passive_wall_yaw=True, fixed_pitch=0.0,
         )
@@ -1071,31 +1140,58 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
                 crouched=s0.crouched, sliding=s0.sliding,
                 wall_normal=sim_60[1].wall_normal, events=("wall",),
             )
-        sim_s = _subsample_sim_to_times(sim_60, [s.t for s in real_s])
+        sim_kick_i = next((i for i, s in enumerate(sim_60) if "kick" in s.events), None)
+        sim_land_t = None
+        if sim_kick_i is not None:
+            sim_land_t = next((s.t for s in sim_60[sim_kick_i + 1:] if s.grounded and s.wall_normal is None), None)
+        t_grid = sorted({s.t for s in real_s} | ({sim_land_t} if sim_land_t is not None else set()))
+        sim_s = _subsample_sim_to_times(sim_60, t_grid)
         return real_s, sim_s
 
     if skill == "collision":
-        a_down = next((e for e in axis_evs if e.fwd > 0.1), None)
-        if a_down is not None:
-            t0, p0, v0 = a_down.t, a_down.pos, a_down.vel
-        else:
-            i0 = next((i - 1 for i in range(1, len(frames)) if frames[i].fwd > 0.1), 0)
-            t0, p0, v0 = frames[i0].t, frames[i0].pos, frames[i0].vel
-        t1 = frames[-1].t
-        n_steps = max(10, int(round((t1 - t0) * hz)))
-        real_s = _build_real_samples_with_events(
-            frames, events, t_start=t0, t_end=t1,
-            contact_plane=wall_plane, include_event_kinds=("axis",),
+        # Prefer pure WaitFrame cruise anchor (v >= 245 HU/s, > 25 HU from wall) so real
+        # and sim share one single WaitFrame clock with zero axis-callback ramp skew.
+        n_w = np.asarray(wall_plane["normal"], dtype=float)
+        n_w = n_w / float(np.linalg.norm(n_w))
+        d_off_w = float(wall_plane["offset"])
+        hw_w = float(wall_plane.get("half_width", 16.0))
+        f_cruise = next(
+            (f for f in frames if _speed_xy(f.vel) >= 245.0
+             and (d_off_w - hw_w + float(np.asarray(f.pos, dtype=float) @ n_w)) > 25.0),
+            None,
         )
-        if real_s[0].t > 1e-5:
-            real_s = [gx.TraceSample(t=0.0, pos=p0, vel=v0, grounded=True)] + real_s
+        if f_cruise is not None:
+            t0, p0, v0 = f_cruise.t, f_cruise.pos, f_cruise.vel
+            t1 = frames[-1].t
+            n_steps = max(10, int(round((t1 - t0) * hz)))
+            real_s = _build_real_samples_with_events(
+                [f for f in frames if f.t >= t0 - 1e-4], (), t_start=t0, t_end=t1,
+                contact_plane=wall_plane,
+            )
+        else:
+            a_down = next((e for e in axis_evs if e.fwd > 0.1), None)
+            if a_down is not None:
+                t0, p0, v0 = a_down.t, a_down.pos, a_down.vel
+            else:
+                i0 = next((i - 1 for i in range(1, len(frames)) if frames[i].fwd > 0.1), 0)
+                t0, p0, v0 = frames[i0].t, frames[i0].pos, frames[i0].vel
+            t1 = frames[-1].t
+            n_steps = max(10, int(round((t1 - t0) * hz)))
+            real_s = _build_real_samples_with_events(
+                frames, events, t_start=t0, t_end=t1,
+                contact_plane=wall_plane, include_event_kinds=("axis",),
+            )
+            if real_s[0].t > 1e-5:
+                real_s = [gx.TraceSample(t=0.0, pos=p0, vel=v0, grounded=True)] + real_s
         sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
-        if sched and sched[0]["fwd"] < 0.5:
-            sched[0]["fwd"] = 1.0
+        # Digital W key produces full forward sprint command (same as sprint; avoids 0.5 ramp lag)
+        for item in sched:
+            item["fwd"] = 1.0
+            item["right"] = 0.0
         sim_60 = _run_60hz_causal_arena(
             arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
             start_crouch=False, schedule=sched, lock_yaw_to_initial=True,
-            symmetric_impact_vel=True,
+            symmetric_impact_vel=False,
         )
         return real_s, sim_60
 
