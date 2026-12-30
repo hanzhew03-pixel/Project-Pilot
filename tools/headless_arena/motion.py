@@ -5,6 +5,8 @@ import numpy as np
 from curve import distance_at_speed
 import dynamics4,dynamics5,dynamics6
 import substep11
+import detach_clock13
+import segments15
 import tactical8
 from series_math import world_axis
 
@@ -53,6 +55,24 @@ def load(path=CONFIG):
         raise ValueError('invalid wall drive')
     if 'wall_idle_decay' in cfg and not valid(cfg['wall_idle_decay']):
         raise ValueError('invalid idle decay')
+    if 'wall_camera' in cfg:
+        profile=cfg['wall_camera']
+        if (not isinstance(profile,dict) or not all(valid(profile.get(k)) for k in
+                ('response_rate','outward_degrees','max_inward')) or
+                max(profile['outward_degrees'],profile['max_inward'])>=90 or
+                not math.isfinite(profile['response_rate']*cfg['wall_limit'])):
+            raise ValueError('invalid wall camera')
+    if 'kick_double_drive' in cfg and (type(cfg['kick_double_drive']) is not bool or
+            not valid(cfg.get('air_response',{}).get('jump_drive'))):
+        raise ValueError('invalid kick double drive')
+    if 'wall_detach' in cfg:
+        d=cfg['wall_detach']
+        if (not isinstance(d,dict) or not all(valid(d.get(k)) for k in
+                ('window','outward','vertical_cap','drop_speed')) or
+                not all(valid(cfg.get(k)) for k in ('kick_up','kick_along','kick_out','double_up'))
+                or d['window']>=cfg['wall_limit'] or d['vertical_cap']<=cfg['kick_up']
+                or type(d.get('ground_cancels_kick',False)) is not bool):
+            raise ValueError('invalid wall detach')
     for k in ('walk_start_accel','wall_transfer_reach','wall_turn_rate','kick_up','kick_out','kick_along'):
         if k in cfg and not valid(cfg[k]):raise ValueError(k)
     if 'walk_start_accel' in cfg and 'start_hz' not in cfg:raise ValueError('start rate missing')
@@ -103,6 +123,30 @@ class Arena:
         self.mode=mode
         self.follow_layer=False
 
+    def passive_wall_yaw(self,entry_yaw):
+        """Optional level, forward-only straight wall view with no mouse input.
+
+        Call before step with the original entry yaw. Never apply to measured
+        view samples. Return the original yaw outside the calibrated envelope.
+        """
+        if type(entry_yaw) not in (float,int) or not math.isfinite(entry_yaw):
+            raise ValueError('entry yaw')
+        p=self.cfg.get('wall_camera')
+        n=self.wall_normal
+        if (not p or n is None or self.turning or abs(n[2])>1e-6 or
+                not 0<self.wall_age<self.cfg['wall_limit']):
+            return entry_yaw
+        tangent=np.array([-n[1],n[0]])
+        along=float(tangent@self.vel[:2])
+        if abs(along)<1e-6:return entry_yaw
+        sign=1 if along>0 else -1
+        heading=math.degrees(math.atan2(sign*tangent[1],sign*tangent[0]))
+        inward=sign*((entry_yaw-heading+180)%360-180)
+        if not 0<=inward<=p['max_inward']:return entry_yaw
+        t=p['response_rate']*self.wall_age
+        shift=(inward+p['outward_degrees'])*(1-(1+t)*math.exp(-t))
+        return entry_yaw-sign*shift
+
     def half(self,crouch=False,cfg=None):
         cfg=self.cfg if cfg is None else cfg
         h=cfg['hulls'][cfg['hull']]
@@ -118,6 +162,7 @@ class Arena:
             raise ValueError('new hull obstructed; reset before switching')
         self.mode=mode
         self.after_kick=False
+        self.detach_state=None
         self.cfg=new
         if "combat_tactical" not in new:self.tactical=tactical8.Tactical()
         self.air_duck_age=None
@@ -167,6 +212,7 @@ class Arena:
         self.air_duck_age=None
         self.landed_coast=False
         self.after_kick=False
+        self.detach_state=None
         self.kicked_from=None
         self.turning=False
         self.double_available=False
@@ -214,6 +260,7 @@ class Arena:
         feet_step_start=self.feet.copy()
         air_sub_cfg=c.get('air_substep')
         wall_sub_cfg=c.get('wall_substep')
+        expiry_legs=None
         if air_sub_cfg is not None and view_yaw is not None:
             yaw_mode=air_sub_cfg.get('yaw_mode','hold')
             y_end=float(view_yaw)
@@ -326,10 +373,14 @@ class Arena:
                     break
         # A full number of 60 Hz steps can accumulate just below the limit.
         wall_expired = self.wall_age >= c['wall_limit'] - 1e-12
-        if (wall_expired and wall_sub_cfg is not None and previous is not None
-                and wall is not None and pressed and (jump_offset or 0) < 0):
+        natural=(wall_expired and previous is not None and wall is not None
+                 and not grounded and not self.turning and abs(previous[2])<1e-6
+                 and wall[1]@previous>.99999)
+        if (wall_expired and previous is not None and wall is not None
+                and (wall_sub_cfg is not None or (natural and 'wall_detach' in c))
+                and pressed and (jump_offset or 0)<0):
             # An edge just before expiry still belongs to the attached step.
-            wall_expired = False
+            natural=wall_expired=False
         if not wall or wall_expired:
             if previous is not None:
                 self.wall_transition=dict(
@@ -431,6 +482,22 @@ class Arena:
         drive=grounded and mag and not jump and not crouch and launch is not None
         if not drive:
             self.starting=None
+        detach=c.get('wall_detach')
+        detach_allowed=(detach and not stim_motion and not crouch and view_pitch==0 and
+                  direction[0]>0 and not direction[1])
+        if grounded or wall or not detach_allowed:self.detach_state=None
+        if natural and detach_allowed:
+            self.kicked_from=previous.copy()
+            self.detach_state=(0.,previous.copy())
+            self.double_available=True
+            self.vel[:2]+=previous[:2]*(detach['outward']-self.vel[:2]@previous[:2])
+            self.vel[2]=-detach['drop_speed']
+            self.wall_age=0.
+            self.events=('wall_detach',)
+            wall=None
+            if self.wall_transition is not None:
+                self.wall_transition['post_dt']=dt
+                self.wall_transition['post_velocity']=self.vel.copy()
         if wall and not wall_expired:
             self.flight_clock=None
             tangent=np.cross(Z,wall[1])
@@ -461,7 +528,11 @@ class Arena:
             if self.turning:
                 component=math.copysign(np.linalg.norm(self.vel[:2]),component)
             self.wall_normal=wall[1].copy()
-            if jump and 'kick_up' in c:
+            split_kick=(jump and wall_sub_cfg is not None and detach_allowed
+                        and not self.turning and abs(wall[1][2])<1e-6
+                        and jump_offset is not None and jump_offset>0
+                        and self.wall_age+jump_offset>=c['wall_limit']-1e-12)
+            if jump and 'kick_up' in c and not split_kick:
                 pre_kick_age=float(self.wall_age)
                 self.vel[:2]=tangent[:2]*velocity(component,target,dt,c,True)
                 normal=wall[1][:2]/np.linalg.norm(wall[1][:2])
@@ -528,6 +599,7 @@ class Arena:
                     turning=self.turning,vertical_wall=abs(wall[1][2])<1e-6,
                     state=self._wall_sub)
                 post_dt=dt-used_dt
+                push=None
                 if hit_limit and post_dt>1e-12:
                     at_limit=self.feet+np.array([tangent[0]*tan_disp,tangent[1]*tan_disp,z_disp])
                     vel_at_limit=np.array([tangent[0]*vt_end,tangent[1]*vt_end,vz_end])
@@ -537,9 +609,39 @@ class Arena:
                         contact_feet=at_limit.copy(),contact_vel=vel_at_limit.copy(),
                         post_dt=float(post_dt),
                         wall_age=float(c['wall_limit']))
-                    tan_disp+=vt_end*post_dt
-                    z_disp+=vz_end*post_dt-.5*c['gravity']*post_dt*post_dt
-                    vz_end-=c['gravity']*post_dt
+                    if detach_allowed and not self.turning and abs(wall[1][2])<1e-6:
+                        expiry_legs=[(at_limit-self.feet,vel_at_limit)]
+                        self.detach_state=(post_dt,wall[1].copy())
+                        self.events+=('wall_detach',)
+                        push=wall[1][:2]*detach['outward']
+                        push_disp=push*post_dt
+                        vz_end=-detach['drop_speed']
+                        self.wall_transition['post_velocity']=np.array([*(tangent[:2]*vt_end+push),vz_end])
+                    # Resolve timeout first on a tie. The normal kick acts only
+                    # during the portion of the frame after the jump edge.
+                    tail=post_dt
+                    if split_kick:
+                        gap=max(0.,jump_offset-used_dt)
+                        tail=post_dt-gap
+                        if gap>1e-12:
+                            before=self.wall_transition['post_velocity']
+                            expiry_legs.append((before*gap-.5*Z*c['gravity']*gap**2,
+                                                before-Z*c['gravity']*gap))
+                        tan_disp+=vt_end*gap
+                        z_disp+=vz_end*gap-.5*c['gravity']*gap**2
+                        vz_end=min(c['kick_up'],vz_end-c['gravity']*gap+detach['vertical_cap'])
+                        vt_end+=math.copysign(c['kick_along'],vt_end)
+                        extra=wall[1][:2]*c['kick_out']
+                        push_disp+=extra*tail
+                        push+=extra
+                        self.wall_transition['kick_time']=float(jump_offset)
+                        self.detach_state=None
+                        self.events+=('kick',)
+                        self.after_kick=True
+                        self.air_age=None
+                    tan_disp+=vt_end*tail
+                    z_disp+=vz_end*tail-.5*c['gravity']*tail*tail
+                    vz_end-=c['gravity']*tail
                     self.kicked_from=wall[1].copy()
                     self.double_available=True
                     self.wall_normal=None
@@ -553,6 +655,11 @@ class Arena:
                 self.vel[:2]=tangent[:2]*(tan_disp/dt)
                 self.vel[2]=z_disp/dt
                 terminal=tangent[:2]*vt_end
+                if push is not None:
+                    self.vel[:2]+=push_disp/dt
+                    terminal+=push
+                    expiry_legs.append((np.array([*terminal,vz_end+.5*c['gravity']*tail])*tail,
+                                        np.array([*terminal,vz_end])))
                 terminal_z=vz_end
                 gravity=0.
                 if self.turning:
@@ -683,7 +790,27 @@ class Arena:
             self.wall_age=0.
         elif not wall:
             self.wall_age=0.
+            if self.detach_state is not None:
+                age,normal=self.detach_state
+                action=detach_clock13.classify(age,bool(pressed),jump_offset,detach['window'],self.double_available)
+                self.detach_state=None if pressed or age>=detach['window']+dt else (age+dt,normal)
+                if action=='kick':
+                    tangent=np.cross(Z,normal)[:2]
+                    impulse=math.copysign(c['kick_along'],self.vel[:2]@tangent)
+                    self.vel[:2]+=impulse*tangent+c['kick_out']*normal[:2]
+                    self.vel[2]=min(c['kick_up'],self.vel[2]+detach['vertical_cap'])
+                    self.events+=('kick',)
+                    self.after_kick=True
+                    self.flight_clock=None
+                    self.air_age=None
+                    pressed=False
             second=pressed and self.double_available and 'double_up' in c
+            if (second and self.after_kick and self.air_age is None and c.get('kick_double_drive')
+                    and view_pitch==0 and direction[0]>0 and not direction[1] and not crouch and not stim_motion):
+                speed=np.linalg.norm(self.vel[:2])
+                response=c['air_response']
+                if speed>0 and self.vel[:2]@wish>=speed*response['minimum_cos']:
+                    self.vel[:2]+=response['jump_drive']*(wish-self.vel[:2]/speed)
             if self.air_age is not None:
                 if view_yaw is not None and s5 and not second:
                     impulse=dynamics6.slide_lurch(c,self.vel[:2],wish,self.air_age) if (
@@ -742,6 +869,38 @@ class Arena:
             if delta is not None:
                 self.feet+=delta
                 self.events+=('wall_ledge',)
+        if expiry_legs is not None:
+            def cast(p,d):
+                return self.geo.trace(p+Z*h[2],d,h-skin,self.mode)
+            hits=0
+            grounded_early=False
+            cancel_kick=bool(detach and detach.get('ground_cancels_kick',False) and 'kick' in self.events)
+            for leg_index,leg in enumerate(expiry_legs):
+                if grounded_early and cancel_kick and leg_index==len(expiry_legs)-1:
+                    tail_dt=max(0.,dt-float(self.wall_transition.get('kick_time',dt)))
+                    jump_vel=np.array([self.vel[0],self.vel[1],c['jump']],dtype=float)
+                    jump_leg=(jump_vel*tail_dt-.5*Z*c['gravity']*tail_dt**2,
+                              jump_vel-Z*c['gravity']*tail_dt)
+                    self.feet,self.vel,count,_=segments15.advance_detailed(self.feet,[jump_leg],cast,skin)
+                    hits+=count
+                    self.events=tuple(ev for ev in self.events if ev!='kick')+('jump',)
+                    self.after_kick=False
+                    self.detach_state=None
+                    self.double_available=True
+                    self.wall_transition['kick_cancelled_by_ground']=True
+                    break
+                self.feet,self.vel,count,normals=segments15.advance_detailed(self.feet,[leg],cast,skin)
+                hits+=count
+                if leg_index==0:
+                    self.wall_transition['contact_feet']=self.feet.copy()
+                    self.wall_transition['contact_vel']=self.vel.copy()
+                if count and leg_index<len(expiry_legs)-1:
+                    self.wall_transition['interrupted_before_last_leg']=True
+                    if any(n[2]>=c['floor_z'] for n in normals):
+                        grounded_early=True
+                        self.wall_transition['grounded_before_last_leg']=True
+            self.wall_transition['sweep_contacts']=hits
+            return self.feet.copy(), self.vel.copy()
         left=dt
         vz_leg=vz_step_start
         for _ in range(4):
@@ -770,9 +929,11 @@ class Arena:
                         along=np.linalg.norm(parallel)
                         speed=np.linalg.norm(self.vel[:2])
                         angle=math.degrees(math.atan2(along,-self.vel@n))
+                        max_angle=c['wall_glide'][3] if 'wall_glide' in c else 42.1
                         if (sprint and prior_impact is None and abs(speed-c['sprint'])<=1
-                                and 24.9<=angle<=42.1 and along<c['sprint']/s5['tangent_scale']):
-                            self.vel[:2]+=(s5['tangent_scale']-1)*parallel
+                                and 24.9<=angle<=max_angle and along<c['sprint']):
+                            boosted=min(c['sprint'],along*s5['tangent_scale'])
+                            self.vel[:2]+=(boosted/along-1)*parallel
                         elif (sprint and prior_impact is not None and 'wall_glide' in c
                                 and n@prior_impact['normal']>.99999 and wish@n[:2]<0):
                             lo,hi,steep,end=c['wall_glide']
