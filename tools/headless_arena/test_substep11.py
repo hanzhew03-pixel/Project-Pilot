@@ -462,11 +462,12 @@ class WallrunSubstepTests(unittest.TestCase):
         env.step((0, 0), wall_side=None, view_yaw=90.0, view_pitch=0.0)
         self.assertEqual(env.wall_transition["kind"], "detach")
 
-        # Mid-step wall_limit expiry: start with wall_age = 1.495 s (5 ms left < 16.67 ms).
+        # Mid-step wall_limit expiry: legacy double-only configuration (5 ms left < 16.67 ms).
         env.reset([83.9, 0.0, 120.0])
         env.vel[:] = [0.0, 300.0, 0.0]
         env.step((1, 0), wall_side=(1, 0, 0), view_yaw=90.0, view_pitch=0.0)
-        env.wall_age = 1.495
+        env.cfg.pop('wall_detach',None)
+        env.wall_age = env.cfg['wall_limit'] - .005
         env.step((1, 0), wall_side=(1, 0, 0), view_yaw=90.0, view_pitch=0.0)
         self.assertEqual(env.wall_transition["kind"], "limit")
         self.assertAlmostEqual(env.wall_transition["time"], 0.005, places=9)

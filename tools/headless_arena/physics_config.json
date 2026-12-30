@@ -6,7 +6,8 @@
   "jump": 297.95,
   "wall_speed": 380,
   "wall_decay": 3.5714285714285716,
-  "wall_limit": 1.5,
+  "wall_limit": 1.75,
+  "kick_double_drive": true,
   "wall_reach": 9,
   "wall_normal_z": 0.15,
   "sv_friction": 4,
@@ -37,7 +38,7 @@
   "alternatives": {
     "crouch": 105,
     "jump": 300,
-    "wall_limit": 1.75
+    "wall_limit": 1.5
   },
   "brake_model": "effective",
   "brake_decel": 1500,
@@ -224,5 +225,16 @@
     "wall_ratio": 1.8,
     "slide_low": 370,
     "slide_decay": 0.37
+  },
+  "wall_camera": {
+    "response_rate": 5.57,
+    "outward_degrees": 10.0,
+    "max_inward": 40.0
+  },
+  "wall_detach": {
+    "outward": 70,
+    "window": 0.2,
+    "vertical_cap": 343,
+    "drop_speed": 72.5
   }
 }

@@ -53,6 +53,7 @@ def validate(cfg):
                 or "wall_vertical_decay" not in cfg
                 or not _positive(w.get("rate"))
                 or type(w.get("midstep_entry", True)) is not bool
+                or w.get("height_rule", "end") not in ("end", "trapezoid")
                 or w.get("idle_vertical", "gravity") not in ("gravity", "decay")):
             raise ValueError("invalid wall_substep")
 
@@ -460,6 +461,7 @@ class WallSubstepState:
     v_tan: float
     vz: float
     rem: float
+    start_vz: float | None = None
 
 
 def wall_step_substep(v_tan, vz, target, dt, cfg, *, wall_age=0.0, level=None,
@@ -517,10 +519,13 @@ def wall_step_substep(v_tan, vz, target, dt, cfg, *, wall_age=0.0, level=None,
 
     tan_disp = 0.0
     z_disp = 0.0
+    start_vz = state.start_vz if state and rem > 0 and state.start_vz is not None else vz_cur
+    trapezoid = wcfg.get("height_rule") == "trapezoid"
     left = used_dt
     eps = 1e-12
     while left > eps:
         if rem <= eps:
+            start_vz = vz_cur
             vt = _wall_tangential_step(vt, float(target), dt_sub, cfg)
             if driving or idle_vertical == "decay":
                 vz_cur = wall_vertical_exact_step(
@@ -533,13 +538,16 @@ def wall_step_substep(v_tan, vz, target, dt, cfg, *, wall_age=0.0, level=None,
             rem = dt_sub
         use = min(left, rem)
         tan_disp += vt * use
-        z_disp += vz_cur * use
+        if trapezoid:
+            z_disp += (vz_cur + (start_vz-vz_cur)*(rem-.5*use)/dt_sub)*use
+        else:
+            z_disp += vz_cur * use
         left -= use
         rem -= use
         if rem <= eps:
             rem = 0.0
 
-    next_state = None if hit_limit else WallSubstepState(v_tan=vt, vz=vz_cur, rem=rem)
+    next_state = None if hit_limit else WallSubstepState(v_tan=vt, vz=vz_cur, rem=rem, start_vz=start_vz)
     return tan_disp, z_disp, vt, vz_cur, used_dt, hit_limit, next_state
 
 
