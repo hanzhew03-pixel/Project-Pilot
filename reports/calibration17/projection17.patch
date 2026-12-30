@@ -1,15 +1,15 @@
 --- a/tools/headless_arena/motion.py
 +++ b/tools/headless_arena/motion.py
-@@ -113,6 +113,9 @@
-     if 'wall_contact_margin' in cfg and not (valid(cfg['wall_contact_margin']) and
-             cfg['skin']<=cfg['wall_contact_margin']<cfg['wall_reach']):
-         raise ValueError('wall approach margin')
+@@ -110,6 +110,9 @@
+     dynamics6.validate(cfg)
+     tactical8.validate(cfg)
+     substep11.validate(cfg)
 +    if 'kick_projection_min' in cfg and not (
 +            valid(cfg['kick_projection_min']) and .93 <= cfg['kick_projection_min'] <= 1):
 +        raise ValueError('kick projection envelope')
-     if 'entry_trial' in cfg:
-         import contact17
-         contact17.validate(cfg)
+     if 'wall_contact_margin' in cfg and not (valid(cfg['wall_contact_margin']) and
+             cfg['skin']<=cfg['wall_contact_margin']<cfg['wall_reach']):
+         raise ValueError('wall approach margin')
 @@ -592,6 +595,15 @@
                          loss=1-max(math.cos(math.radians(response['degrees'])),abs(wish@tangent[:2]))
                          outward-=response['normal']*loss

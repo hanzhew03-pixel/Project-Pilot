@@ -50,3 +50,9 @@ E12 实机两次接触，模拟一次，高度 −79.74 HU、续跳速度约 −
 ## 复现
 
 在干净副本根目录依次 git apply reports/calibration17/ 下的 coast17.patch、hop17.patch、entry17.patch、projection17.patch。进入 reports/calibration17 后分别运行 `python -B entry17.py`、`python -B wall17.py`、`python -B profile17.py` 和 `python -B route17.py`。最后一项默认汇总公开残差，指定本地私有起点表后重新扫掠，私有表不上传。使用 `python -B -m unittest test_trial17 test_live17 test_wall17`，专项 22 项通过。全新副本应用四个补丁后，在物理目录运行默认 160 项回归通过。
+
+## 沿墙投影已可独立验证
+
+最新 projection17.patch 改动了配置校验的插入位置。它可以直接应用到干净基线，不依赖墙面经验方程、短跳或采集器。仅在显式设置 kick_projection_min 为 0.93 时按本次范围启用。进入 reports/calibration17 运行 `python -B kick17.py`，在三角形测试墙上用 60 条脱敏方向独立驱动 Arena.step。由归一化前向和法向分量重建角度，以控制切向初速对比冲量。历史组 MAE 0.43913→0.00554，本轮 0.76092→0.00386 HU/s。法向和竖向输出相对旧版均未改变。旧版与实机的法向、竖向误差不在此项结论内。
+
+独立补丁 4 项专项和默认物理 160 项通过。另从干净基线按上述四个补丁顺序重新应用，执行 `python -B -m unittest test_trial17 test_live17 test_wall17 kick17`，26 项专项和默认物理 160 项通过。重新计算 48 行地图残差，逐行无差异。建议下一轮优先单独审阅投影补丁，确认大角度边界和按键切换，再考虑在非冻结配置中使用。
