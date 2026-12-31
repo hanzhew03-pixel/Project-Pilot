@@ -1,0 +1,1622 @@
+{
+ "dev19b1_s01": {
+  "sprint": {
+   "score": 0.9868890605289798,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.999999391543615,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.0655482307692381,
+    0.1822172307692398
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": -1.3888886769564124e-06
+  },
+  "freefall": {
+   "score": 0.9755595493108589,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9579419813817981,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9410277449097473,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 500.6620066200817,
+    "median_g": 597.5256961143108,
+    "local": 304.1153330023341,
+    "alternative": 315.41593533717884
+   },
+   "sim": {
+    "samples": 12,
+    "local_g": 600.0060000600196,
+    "median_g": 599.9994827592272,
+    "local": 322.049699997005,
+    "alternative": 322.0489396561081
+   }
+  },
+  "air_turn": {
+   "score": 0.963313355017682,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9428805219031728,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9587886249739038,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9493080829294018,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 8,
+    "local_g": 500.5390053900697,
+    "median_g": 602.112586401797,
+    "local": 218.90308306383483,
+    "alternative": 230.75316489256846
+   },
+   "sim": {
+    "samples": 8,
+    "local_g": 600.0060000600196,
+    "median_g": 599.999076924499,
+    "local": 229.999699997005,
+    "alternative": 229.99889230939948
+   }
+  },
+  "collision": {
+   "score": 0.9984410484470775,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b1_s02": {
+  "sprint": {
+   "score": 0.9819417514864867,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9999983596652422,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.11424892307692858,
+    0.23091792307691605
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": -3.263888891069655e-05
+  },
+  "freefall": {
+   "score": 0.9666209333006524,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9822701744693335,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9256926551691591,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 726.2505571364638,
+    "median_g": 603.5513822431051,
+    "local": 283.083929463087,
+    "alternative": 270.8141346729264
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 599.9931429354876,
+    "median_g": 599.9977627202032,
+    "local": 262.04871430040396,
+    "alternative": 262.04917627425573
+   }
+  },
+  "air_turn": {
+   "score": 0.9738225779984659,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9756117549038829,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.952248412944129,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9606685675817588,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 9,
+    "local_g": 679.0287051401731,
+    "median_g": 599.1520949270881,
+    "local": 286.5453124566066,
+    "alternative": 278.5578111885186
+   },
+   "sim": {
+    "samples": 9,
+    "local_g": 599.9880002399865,
+    "median_g": 599.9990769245138,
+    "local": 279.99760004799776,
+    "alternative": 279.99870769429714
+   }
+  },
+  "collision": {
+   "score": 0.9727688248190679,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b1_s03": {
+  "sprint": {
+   "score": 0.9738073766646175,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.6271202269874888,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.1680739230769177,
+    0.26807292307691455
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.001407256410251051,
+   "distance_error": -0.009139583332853363
+  },
+  "freefall": {
+   "score": 0.9765694797672774,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9061454926720107,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9548152978779225,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 679.8524029519309,
+    "median_g": 599.8764619185781,
+    "local": 295.395560442788,
+    "alternative": 287.398046315394
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 599.9880002399865,
+    "median_g": 599.9990769244941,
+    "local": 282.0482000359965,
+    "alternative": 282.0493076933706
+   }
+  },
+  "air_turn": {
+   "score": 0.9578621462336055,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.97083569388038,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9604855911973298,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9306489686898947,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 9,
+    "local_g": 500.5820116402359,
+    "median_g": 595.4623680354366,
+    "local": 243.66580465609013,
+    "alternative": 253.15440957774794
+   },
+   "sim": {
+    "samples": 9,
+    "local_g": 600.0120002400087,
+    "median_g": 600.0039615646109,
+    "local": 260.00480009599835,
+    "alternative": 260.0039961802265
+   }
+  },
+  "collision": {
+   "score": 0.9740702009111193,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b2_s01": {
+  "sprint": {
+   "score": 0.993736827047847,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9986358355248852,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.13359161538461706,
+    0.25026061538461164
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": -0.027181249999557622
+  },
+  "freefall": {
+   "score": 0.9747560640284185,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9796075104548535,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9848438469777417,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 608.8291765834922,
+    "median_g": 596.3142495788092,
+    "local": 307.3938912028162,
+    "alternative": 305.93378718410685
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 600.012000239966,
+    "median_g": 600.0,
+    "local": 312.0528000559934,
+    "alternative": 312.05139999999676
+   }
+  },
+  "air_turn": {
+   "score": 0.9752491302695706,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9772731921485394,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9627267444434489,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9331213243079532,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 9,
+    "local_g": 607.4246774953683,
+    "median_g": 597.1645379573848,
+    "local": 270.32302227402784,
+    "alternative": 269.12599231441044
+   },
+   "sim": {
+    "samples": 9,
+    "local_g": 600.0085715509981,
+    "median_g": 599.999408027529,
+    "local": 270.0018000257101,
+    "alternative": 270.000730935754
+   }
+  },
+  "collision": {
+   "score": 0.9882615677016009,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b2_s02": {
+  "sprint": {
+   "score": 0.9814943840475799,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9999982549893208,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.06562515384615608,
+    0.18229415384615777
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": 3.472222249456536e-05
+  },
+  "freefall": {
+   "score": 0.9992726496282427,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.979629139535967,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9660708486635154,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 601.0610212204281,
+    "median_g": 599.4600002347784,
+    "local": 294.72738828476287,
+    "alternative": 294.5405987673881
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 600.0120002400087,
+    "median_g": 599.9999999999953,
+    "local": 292.0528000559983,
+    "alternative": 292.0513999999962
+   }
+  },
+  "air_turn": {
+   "score": 0.9887177386707259,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9761914512462178,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9491048989263222,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9360671930192112,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 9,
+    "local_g": 585.2675969417282,
+    "median_g": 596.3139352368585,
+    "local": 259.631674426574,
+    "alternative": 260.7362972097487
+   },
+   "sim": {
+    "samples": 9,
+    "local_g": 599.9931429354876,
+    "median_g": 599.9967787480093,
+    "local": 259.99871430040395,
+    "alternative": 259.9990778780203
+   }
+  },
+  "collision": {
+   "score": 0.9941725424634373,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b2_s03": {
+  "sprint": {
+   "score": 0.9859442099374022,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9988658445754829,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.13594053846153997,
+    0.23594653846153335
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": 0.02250277777784504
+  },
+  "freefall": {
+   "score": 0.9967296242811939,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.997164325408217,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9807665902438016,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 607.6360763606965,
+    "median_g": 596.2546211467728,
+    "local": 288.6355857568437,
+    "alternative": 287.30773413994575
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 600.0060000599343,
+    "median_g": 600.0,
+    "local": 292.05150001498646,
+    "alternative": 292.050799999994
+   }
+  },
+  "air_turn": {
+   "score": 0.9754098031707606,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9515601115474366,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9517074915960088,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9598226184065892,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 8,
+    "local_g": 598.5454576622667,
+    "median_g": 597.0645976780793,
+    "local": 230.7281472207671,
+    "alternative": 230.58006270320837
+   },
+   "sim": {
+    "samples": 8,
+    "local_g": 599.9880002399865,
+    "median_g": 599.9967272905898,
+    "local": 239.99820003599652,
+    "alternative": 239.9990727323298
+   }
+  },
+  "collision": {
+   "score": 0.9917308741837847,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b3_s01": {
+  "sprint": {
+   "score": 0.9753874215863361,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9999984646298223,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.06560623076922667,
+    0.18227123076923135
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": -3.055555544051458e-05
+  },
+  "freefall": {
+   "score": 0.9589794428032755,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9432813624001319,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9565768942999292,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 679.9237131958752,
+    "median_g": 597.9815919263638,
+    "local": 326.2174311670114,
+    "alternative": 318.02305515581804
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 600.0085715509981,
+    "median_g": 600.0000000000031,
+    "local": 312.0520571722408,
+    "alternative": 312.0511999999981
+   }
+  },
+  "air_turn": {
+   "score": 0.9720572308412697,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9561221290326286,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9263022534417854,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9539349639868605,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 9,
+    "local_g": 605.518222648899,
+    "median_g": 597.0987406631349,
+    "local": 283.02991674666964,
+    "alternative": 282.1879769675752
+   },
+   "sim": {
+    "samples": 9,
+    "local_g": 599.9931429355241,
+    "median_g": 599.9997195653484,
+    "local": 279.99871430041185,
+    "alternative": 279.99937195681764
+   }
+  },
+  "collision": {
+   "score": 0.9673778331944076,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b3_s02": {
+  "sprint": {
+   "score": 0.9981492920243303,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9999941370882804,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.05865823076923249,
+    0.17532723076923418
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": 0.00011666666659948532
+  },
+  "freefall": {
+   "score": 0.9970275133226116,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9576908205775145,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9417506359649946,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 12,
+    "local_g": 612.3027539449434,
+    "median_g": 596.9768457897343,
+    "local": 287.0649007889897,
+    "alternative": 285.27690371406214
+   },
+   "sim": {
+    "samples": 12,
+    "local_g": 599.988000240017,
+    "median_g": 599.9997391305469,
+    "local": 282.04760004800437,
+    "alternative": 282.0489695656681
+   }
+  },
+  "air_turn": {
+   "score": 0.9683520834292132,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9761929138263936,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9390719336877543,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9783909431800089,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 9,
+    "local_g": 625.3515070301447,
+    "median_g": 601.6400038247593,
+    "local": 287.380534973701,
+    "alternative": 284.61413760623185
+   },
+   "sim": {
+    "samples": 9,
+    "local_g": 600.0120002400087,
+    "median_g": 599.999408027529,
+    "local": 290.00280005600257,
+    "alternative": 290.0013309351648
+   }
+  },
+  "collision": {
+   "score": 0.9921506915125785,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b3_s03": {
+  "sprint": {
+   "score": 0.987569187020344,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9999841580611698,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.12045700000000181,
+    0.2371260000000035
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": 0.0003159722225518635
+  },
+  "freefall": {
+   "score": 0.9923604423975276,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.914458267536312,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9947646683278945,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 583.7596751935075,
+    "median_g": 598.156156682833,
+    "local": 302.2981575451523,
+    "alternative": 303.9777806440304
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 599.9880002399865,
+    "median_g": 599.9990769244941,
+    "local": 302.0476000479978,
+    "alternative": 302.0487076942952
+   }
+  },
+  "air_turn": {
+   "score": 0.9752461616876692,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9512949196262566,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9602431749670767,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9798681259867023,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 8,
+    "local_g": 620.8621561618298,
+    "median_g": 602.9827289491683,
+    "local": 241.63524078911584,
+    "alternative": 239.84719079128652
+   },
+   "sim": {
+    "samples": 8,
+    "local_g": 600.0291442726823,
+    "median_g": 599.9990769244941,
+    "local": 240.0065146021299,
+    "alternative": 240.00350768690697
+   }
+  },
+  "collision": {
+   "score": 0.9978766723679546,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b4_s01": {
+  "sprint": {
+   "score": 0.9743759224525578,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9990281431164821,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.09320200000000511,
+    0.2098670000000027
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": 0.019286111110659476
+  },
+  "freefall": {
+   "score": 0.9936301890242784,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9663292300447829,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9278842333881547,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 715.9656806864195,
+    "median_g": 598.0344554906289,
+    "local": 325.5229361372801,
+    "alternative": 313.73004948015154
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 599.9880002400231,
+    "median_g": 599.9990769245138,
+    "local": 302.04760004800147,
+    "alternative": 302.04870769429715
+   }
+  },
+  "air_turn": {
+   "score": 0.9956594351191631,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9777786864189433,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9243867344993213,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9573504094187634,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 9,
+    "local_g": 600.6359872802822,
+    "median_g": 600.7333453015426,
+    "local": 278.31729745605327,
+    "alternative": 278.32703306346326
+   },
+   "sim": {
+    "samples": 9,
+    "local_g": 599.9880002400231,
+    "median_g": 600.0000000000043,
+    "local": 279.99760004800146,
+    "alternative": 279.9988000000001
+   }
+  },
+  "collision": {
+   "score": 0.9678197306390632,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b4_s02": {
+  "sprint": {
+   "score": 0.9802236689188721,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9990054881750525,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.0747047692307774,
+    0.17470276923077677
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": -0.019786111110875026
+  },
+  "freefall": {
+   "score": 0.9969974490290953,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9125731734514472,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9214769182125822,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 501.6490329806273,
+    "median_g": 595.0772042618656,
+    "local": 252.2456910288141,
+    "alternative": 263.1458623440244
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 600.012000239966,
+    "median_g": 600.0,
+    "local": 272.0528000559934,
+    "alternative": 272.05139999999676
+   }
+  },
+  "air_turn": {
+   "score": 0.9805907443112969,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9849146628693194,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9704945320168922,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.951865298616065,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 9,
+    "local_g": 500.6380127602585,
+    "median_g": 597.0439731204715,
+    "local": 277.23963631072036,
+    "alternative": 288.4872232999848
+   },
+   "sim": {
+    "samples": 9,
+    "local_g": 600.0120002400087,
+    "median_g": 600.0034050537461,
+    "local": 290.00280005599404,
+    "alternative": 290.001797264208
+   }
+  },
+  "collision": {
+   "score": 0.9899057244647934,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b4_s03": {
+  "sprint": {
+   "score": 0.9815852748007806,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9999963006331687,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.08220592307692698,
+    0.18220392307692634
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": -7.361111101999995e-05
+  },
+  "freefall": {
+   "score": 0.9860939814510353,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.948945782781568,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9879123376416753,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 10,
+    "local_g": 626.3385267705394,
+    "median_g": 605.345748670198,
+    "local": 275.38527887158267,
+    "alternative": 272.9362403856186
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 600.0291442726823,
+    "median_g": 599.9990769244941,
+    "local": 272.0565146021299,
+    "alternative": 272.053507686907
+   }
+  },
+  "air_turn": {
+   "score": 0.9661902728274429,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9543069327733167,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9408989323473467,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9621811525570467,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 8,
+    "local_g": 682.3594956672197,
+    "median_g": 598.520330945687,
+    "local": 249.4307848477302,
+    "alternative": 241.04703605390642
+   },
+   "sim": {
+    "samples": 8,
+    "local_g": 599.9880002399865,
+    "median_g": 600.0016222895852,
+    "local": 239.9976000479978,
+    "alternative": 239.99896222571357
+   }
+  },
+  "collision": {
+   "score": 0.9785909489049414,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b5_s01": {
+  "sprint": {
+   "score": 0.9977320719068509,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9993776872595486,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.1405356923076937,
+    0.2572036923076908
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": 0.012375000000247383
+  },
+  "freefall": {
+   "score": 0.9950729742151965,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9843343013949029,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9558490762395662,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 608.6123991806159,
+    "median_g": 594.4744700392741,
+    "local": 298.8529655504094,
+    "alternative": 297.2035640471347
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 599.9880002400231,
+    "median_g": 599.9990769245138,
+    "local": 312.0476000480051,
+    "alternative": 312.04889230940125
+   }
+  },
+  "air_turn": {
+   "score": 0.9585485288905456,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9556772369439345,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9712198952095964,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9712160910973651,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 9,
+    "local_g": 679.4065210683474,
+    "median_g": 606.7362184164325,
+    "local": 286.48517270031635,
+    "alternative": 279.21821510542725
+   },
+   "sim": {
+    "samples": 9,
+    "local_g": 599.9931429355241,
+    "median_g": 600.0000000000005,
+    "local": 279.99871430041185,
+    "alternative": 279.9994000000024
+   }
+  },
+  "collision": {
+   "score": 0.9604889635606899,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b5_s02": {
+  "sprint": {
+   "score": 0.9902828560584692,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9998621617395439,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.08497276923076669,
+    0.20164176923076838
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": 0.0027423611109043122
+  },
+  "freefall": {
+   "score": 0.9908576672446523,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9547103388014178,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9772958841646515,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 584.8456969139419,
+    "median_g": 596.6445841827832,
+    "local": 312.88166261325364,
+    "alternative": 314.2582269920221
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 600.0120002400087,
+    "median_g": 599.9973913156973,
+    "local": 312.0528000560026,
+    "alternative": 312.0510956474121
+   }
+  },
+  "air_turn": {
+   "score": 0.9597599804885236,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9715890112246859,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9394214164746897,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.8677656431941252,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 8,
+    "local_g": 487.1568715686618,
+    "median_g": 590.8374719317903,
+    "local": 211.9721050490381,
+    "alternative": 224.06841701280263
+   },
+   "sim": {
+    "samples": 8,
+    "local_g": 600.0060000599343,
+    "median_g": 599.9990769244941,
+    "local": 240.00210002098498,
+    "alternative": 240.0012923056963
+   }
+  },
+  "collision": {
+   "score": 0.9730753810551693,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b5_s03": {
+  "sprint": {
+   "score": 0.9945542973160072,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9999960917260633,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.09334792307691941,
+    0.2100089230769271
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": 7.777777796036389e-05
+  },
+  "freefall": {
+   "score": 0.9665833796053014,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9411843748334793,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9916621783743731,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 575.6008502760465,
+    "median_g": 599.8865772284447,
+    "local": 260.0767094267607,
+    "alternative": 262.50525783627387
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 599.9931429355607,
+    "median_g": 599.9990769244941,
+    "local": 262.04871430041976,
+    "alternative": 262.04930769337915
+   }
+  },
+  "air_turn": {
+   "score": 0.9878061315383604,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.942834632621493,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9728691332155269,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9589512349506311,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 8,
+    "local_g": 500.52501050021306,
+    "median_g": 592.0539935761908,
+    "local": 227.1223524500502,
+    "alternative": 237.80094737654161
+   },
+   "sim": {
+    "samples": 8,
+    "local_g": 600.0120002400087,
+    "median_g": 600.0003750002355,
+    "local": 230.00280005600257,
+    "alternative": 230.0014437509035
+   }
+  },
+  "collision": {
+   "score": 0.9715906603886686,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b6_s01": {
+  "sprint": {
+   "score": 0.983001366650522,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.9999339947402177,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.06551430769230393,
+    0.1821793076923086
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": 0.0013131944449469302
+  },
+  "freefall": {
+   "score": 0.9773640530887341,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9291700131677678,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.8735740692759673,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 12,
+    "local_g": 457.14114282285936,
+    "median_g": 596.4980831146203,
+    "local": 241.51397142743104,
+    "alternative": 257.77204886657
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 599.9880002400231,
+    "median_g": 599.9990769244941,
+    "local": 272.04760004800147,
+    "alternative": 272.0487076942952
+   }
+  },
+  "air_turn": {
+   "score": 0.979027505440276,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9491724667534213,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9504842807962438,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9187951288333432,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 9,
+    "local_g": 485.93971879437885,
+    "median_g": 590.2203012426594,
+    "local": 268.2196572931485,
+    "alternative": 280.38555144447764
+   },
+   "sim": {
+    "samples": 9,
+    "local_g": 600.0120002400087,
+    "median_g": 599.9994080275317,
+    "local": 290.00040000800345,
+    "alternative": 289.9989309375348
+   }
+  },
+  "collision": {
+   "score": 0.9978949838033552,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b6_s02": {
+  "sprint": {
+   "score": 0.9658388618978682,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.999871722081596,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.05804246153846293,
+    0.1747074615384605
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": 0.0025493055558172273
+  },
+  "freefall": {
+   "score": 0.976017724216785,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9068105026234351,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9873310797982446,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 589.093890938886,
+    "median_g": 597.1493885975441,
+    "local": 268.64564969249426,
+    "alternative": 269.58543627134395
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 600.0060000599769,
+    "median_g": 599.9990769245039,
+    "local": 272.0490999909972,
+    "alternative": 272.0482923103204
+   }
+  },
+  "air_turn": {
+   "score": 0.9456932796411709,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9736354982828705,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9638011093210206,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9355121914257347,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 8,
+    "local_g": 565.8673173463503,
+    "median_g": 587.8641024343067,
+    "local": 225.46317404748228,
+    "alternative": 228.0295169669091
+   },
+   "sim": {
+    "samples": 8,
+    "local_g": 600.0120002400087,
+    "median_g": 599.9990769244941,
+    "local": 240.00280005600257,
+    "alternative": 240.00129230570482
+   }
+  },
+  "collision": {
+   "score": 0.9823259957528584,
+   "direction": true,
+   "match": true
+  }
+ },
+ "dev19b6_s03": {
+  "sprint": {
+   "score": 0.9897558264801278,
+   "direction": true,
+   "match": true
+  },
+  "brake": {
+   "score": 0.999860593835339,
+   "direction": true,
+   "match": true,
+   "observed": [
+    0.09886069230769579,
+    0.21552169230770346
+   ],
+   "native": [
+    0.15,
+    0.16666666666666666
+   ],
+   "gap": 0.0,
+   "distance_error": 0.002773611111479113
+  },
+  "freefall": {
+   "score": 0.9616512601266295,
+   "direction": true,
+   "match": true
+  },
+  "jump": {
+   "score": 0.9374935547318183,
+   "direction": true,
+   "match": true
+  },
+  "double_jump": {
+   "score": 0.9304086567830528,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 11,
+    "local_g": 685.209438668443,
+    "median_g": 599.9058945387293,
+    "local": 324.6403586574132,
+    "alternative": 316.110089547985
+   },
+   "sim": {
+    "samples": 11,
+    "local_g": 599.9880002400596,
+    "median_g": 599.9990769245335,
+    "local": 302.04820003601236,
+    "alternative": 302.04930769338307
+   }
+  },
+  "air_turn": {
+   "score": 0.9772620580526168,
+   "direction": true,
+   "match": true
+  },
+  "slide": {
+   "score": 0.9769891038729749,
+   "direction": true,
+   "match": true
+  },
+  "wall_run": {
+   "score": 0.9688814996918871,
+   "direction": true,
+   "match": true
+  },
+  "wall_kick": {
+   "score": 0.9479837092158675,
+   "direction": true,
+   "match": true,
+   "real": {
+    "samples": 9,
+    "local_g": 499.99999999994486,
+    "median_g": 605.0698743551999,
+    "local": 277.8651999999886,
+    "alternative": 290.12349210126644
+   },
+   "sim": {
+    "samples": 9,
+    "local_g": 600.0060000599343,
+    "median_g": 599.9995384622667,
+    "local": 290.0015000149864,
+    "alternative": 290.0007461533097
+   }
+  },
+  "collision": {
+   "score": 0.9916056646775236,
+   "direction": true,
+   "match": true
+  }
+ }
+}
