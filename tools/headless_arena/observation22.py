@@ -16,7 +16,7 @@ def vertical_crossing(samples):
     prev, air, floor = samples[i-2:i+1]
     if not prev.t < air.t < floor.t:
         return None
-    if any(math.dist(s.pos[:2], floor.pos[:2]) > .01 for s in samples[:i]):
+    if any(not (math.dist(s.pos[:2], floor.pos[:2]) <= .01) for s in samples[:i]):
         return None
     gravity = (prev.vel[2]-air.vel[2])/(air.t-prev.t)
     h, speed = air.pos[2]-floor.pos[2], -air.vel[2]
@@ -27,7 +27,11 @@ def vertical_crossing(samples):
     if not air.t < t <= floor.t:
         return None
     # Derived contact on a private trace. Preserve all raw samples in the caller.
-    return gx.extract_freefall([*samples[:i],replace(floor,t=t),*samples[i+1:]])
+    try:
+        return gx.extract_freefall([*samples[:i],replace(floor,t=t),*samples[i+1:]])
+    except ValueError:
+        # Only the derived trace may fall back. paired() validates raw data first.
+        return None
 
 
 def flight_impulse(samples, original):

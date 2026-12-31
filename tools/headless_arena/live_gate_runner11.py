@@ -1312,7 +1312,8 @@ def slice_and_replay_stim_trial(arena, frames, events, *, with_stim: bool, wall_
     return real_s, sim_60
 
 
-def evaluate_motion_90_bundle(manifest, session_bundles, arena, *, wall_plane=DEFAULT_WALL_PLANE):
+def evaluate_motion_90_bundle(manifest, session_bundles, arena, *, wall_plane=DEFAULT_WALL_PLANE,
+                              observation="original"):
     """Score a complete set of recorded sessions against official tools.motion_gate.evaluate."""
     rows = []
     audits = []
@@ -1332,7 +1333,7 @@ def evaluate_motion_90_bundle(manifest, session_bundles, arena, *, wall_plane=DE
             sim_traces[skill] = s_s
         row, audit = gx.build_session_row(
             sid, source_id, manifest["revision"], real_traces, sim_traces,
-            origin="heldout_real", independent=True,
+            origin="heldout_real", independent=True, observation=observation,
         )
         rows.append(row)
         audits.append(audit)
