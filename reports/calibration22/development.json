@@ -1,0 +1,2618 @@
+{
+ "dev19b1_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9868890605289798,
+   "after": 0.9868890605289798
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.999999391543615,
+   "after": 0.999999391543615
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9755595493108589,
+   "after": 0.9773035281503974
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9579419813817981,
+   "after": 0.9579419813817981
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9410277449097473,
+   "after": 0.9789706112602126
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.963313355017682,
+   "after": 0.963313355017682
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9428805219031728,
+   "after": 0.9428805219031728
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9587886249739038,
+   "after": 0.9587886249739038
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9493080829294018,
+   "after": 0.966161005231743
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9984410484470775,
+   "after": 0.9984410484470775
+  }
+ },
+ "dev19b1_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9819417514864867,
+   "after": 0.9819417514864867
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999983596652422,
+   "after": 0.9999983596652422
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9666209333006524,
+   "after": 0.9728092027793628
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9822701744693335,
+   "after": 0.9822701744693335
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9256926551691591,
+   "after": 0.967634782396951
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9738225779984659,
+   "after": 0.9738225779984659
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9756117549038829,
+   "after": 0.9756117549038829
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.952248412944129,
+   "after": 0.952248412944129
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9606685675817588,
+   "after": 0.9606685675817588
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9727688248190679,
+   "after": 0.9727688248190679
+  }
+ },
+ "dev19b1_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9738073766646175,
+   "after": 0.9738073766646175
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.6271202269874888,
+   "after": 0.6271202269874888
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9765694797672774,
+   "after": 0.9909484563538832
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9061454926720107,
+   "after": 0.9061454926720107
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9548152978779225,
+   "after": 0.9813890919211273
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9578621462336055,
+   "after": 0.9578621462336055
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.97083569388038,
+   "after": 0.97083569388038
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9604855911973298,
+   "after": 0.9604855911973298
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9306489686898947,
+   "after": 0.9306489686898947
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9740702009111193,
+   "after": 0.9740702009111193
+  }
+ },
+ "dev19b2_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.993736827047847,
+   "after": 0.993736827047847
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9986358355248852,
+   "after": 0.9986358355248852
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9747560640284185,
+   "after": 0.9923493962322512
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9796075104548535,
+   "after": 0.9796075104548535
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9848438469777417,
+   "after": 0.9800034743720267
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9752491302695706,
+   "after": 0.9752491302695706
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9772731921485394,
+   "after": 0.9772731921485394
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9627267444434489,
+   "after": 0.9627267444434489
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9331213243079532,
+   "after": 0.9331213243079532
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9882615677016009,
+   "after": 0.9882615677016009
+  }
+ },
+ "dev19b2_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9814943840475799,
+   "after": 0.9814943840475799
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999982549893208,
+   "after": 0.9999982549893208
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9992726496282427,
+   "after": 0.997539862906009
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.979629139535967,
+   "after": 0.979629139535967
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9660708486635154,
+   "after": 0.9660708486635154
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9887177386707259,
+   "after": 0.9887177386707259
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9761914512462178,
+   "after": 0.9761914512462178
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9491048989263222,
+   "after": 0.9491048989263222
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9360671930192112,
+   "after": 0.9360671930192112
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9941725424634373,
+   "after": 0.9941725424634373
+  }
+ },
+ "dev19b2_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9859442099374022,
+   "after": 0.9859442099374022
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9988658445754829,
+   "after": 0.9988658445754829
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9967296242811939,
+   "after": 0.9980023003958408
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.997164325408217,
+   "after": 0.997164325408217
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9807665902438016,
+   "after": 0.9807665902438016
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9754098031707606,
+   "after": 0.9754098031707606
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9515601115474366,
+   "after": 0.9515601115474366
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9517074915960088,
+   "after": 0.9517074915960088
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9598226184065892,
+   "after": 0.9591508046329004
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9917308741837847,
+   "after": 0.9917308741837847
+  }
+ },
+ "dev19b3_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9753874215863361,
+   "after": 0.9753874215863361
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999984646298223,
+   "after": 0.9999984646298223
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9589794428032755,
+   "after": 0.9669041352441995
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9432813624001319,
+   "after": 0.9432813624001319
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9565768942999292,
+   "after": 0.9659516752381303
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9720572308412697,
+   "after": 0.9720572308412697
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9561221290326286,
+   "after": 0.9561221290326286
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9263022534417854,
+   "after": 0.9263022534417854
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9539349639868605,
+   "after": 0.9539349639868605
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9673778331944076,
+   "after": 0.9673778331944076
+  }
+ },
+ "dev19b3_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9981492920243303,
+   "after": 0.9981492920243303
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999941370882804,
+   "after": 0.9999941370882804
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9970275133226116,
+   "after": 0.9971709813669386
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9576908205775145,
+   "after": 0.9576908205775145
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9417506359649946,
+   "after": 0.9417506359649946
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9683520834292132,
+   "after": 0.9683520834292132
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9761929138263936,
+   "after": 0.9761929138263936
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9390719336877543,
+   "after": 0.9390719336877543
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9783909431800089,
+   "after": 0.9783909431800089
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9921506915125785,
+   "after": 0.9921506915125785
+  }
+ },
+ "dev19b3_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.987569187020344,
+   "after": 0.987569187020344
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999841580611698,
+   "after": 0.9999841580611698
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9923604423975276,
+   "after": 0.9930134703082909
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.914458267536312,
+   "after": 0.914458267536312
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9947646683278945,
+   "after": 0.9936539014606652
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9752461616876692,
+   "after": 0.9752461616876692
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9512949196262566,
+   "after": 0.9512949196262566
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9602431749670767,
+   "after": 0.9602431749670767
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9798681259867023,
+   "after": 0.9798681259867023
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9978766723679546,
+   "after": 0.9978766723679546
+  }
+ },
+ "dev19b4_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9743759224525578,
+   "after": 0.9743759224525578
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9990281431164821,
+   "after": 0.9990281431164821
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9936301890242784,
+   "after": 0.9963245861162796
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9663292300447829,
+   "after": 0.9663292300447829
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9278842333881547,
+   "after": 0.9627662641649715
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9956594351191631,
+   "after": 0.9956594351191631
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9777786864189433,
+   "after": 0.9777786864189433
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9243867344993213,
+   "after": 0.9243867344993213
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9573504094187634,
+   "after": 0.9573504094187634
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9678197306390632,
+   "after": 0.9678197306390632
+  }
+ },
+ "dev19b4_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9802236689188721,
+   "after": 0.9802236689188721
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9990054881750525,
+   "after": 0.9990054881750525
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9969974490290953,
+   "after": 0.99644249431718
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9125731734514472,
+   "after": 0.9125731734514472
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9214769182125822,
+   "after": 0.9661574095194029
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9805907443112969,
+   "after": 0.9805907443112969
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9849146628693194,
+   "after": 0.9849146628693194
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9704945320168922,
+   "after": 0.9704945320168922
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.951865298616065,
+   "after": 0.951865298616065
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9899057244647934,
+   "after": 0.9899057244647934
+  }
+ },
+ "dev19b4_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9815852748007806,
+   "after": 0.9815852748007806
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999963006331687,
+   "after": 0.9999963006331687
+  },
+  "freefall": {
+   "method": "original_pair",
+   "before": 0.9860939814510353,
+   "after": 0.9860939814510353
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.948945782781568,
+   "after": 0.948945782781568
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9879123376416753,
+   "after": 0.9967657915362781
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9661902728274429,
+   "after": 0.9661902728274429
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9543069327733167,
+   "after": 0.9543069327733167
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9408989323473467,
+   "after": 0.9408989323473467
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9621811525570467,
+   "after": 0.9789474389586587
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9785909489049414,
+   "after": 0.9785909489049414
+  }
+ },
+ "dev19b5_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9977320719068509,
+   "after": 0.9977320719068509
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9993776872595486,
+   "after": 0.9993776872595486
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9950729742151965,
+   "after": 0.9956657335455226
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9843343013949029,
+   "after": 0.9843343013949029
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9558490762395662,
+   "after": 0.9500499655518528
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9585485288905456,
+   "after": 0.9585485288905456
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9556772369439345,
+   "after": 0.9556772369439345
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9712198952095964,
+   "after": 0.9712198952095964
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9712160910973651,
+   "after": 0.9712160910973651
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9604889635606899,
+   "after": 0.9604889635606899
+  }
+ },
+ "dev19b5_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9902828560584692,
+   "after": 0.9902828560584692
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9998621617395439,
+   "after": 0.9998621617395439
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9908576672446523,
+   "after": 0.9943676170316998
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9547103388014178,
+   "after": 0.9547103388014178
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9772958841646515,
+   "after": 0.9772958841646515
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9597599804885236,
+   "after": 0.9597599804885236
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9715890112246859,
+   "after": 0.9715890112246859
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9394214164746897,
+   "after": 0.9394214164746897
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.8677656431941252,
+   "after": 0.9288928109311215
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9730753810551693,
+   "after": 0.9730753810551693
+  }
+ },
+ "dev19b5_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9945542973160072,
+   "after": 0.9945542973160072
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999960917260633,
+   "after": 0.9999960917260633
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9665833796053014,
+   "after": 0.9778610735103493
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9411843748334793,
+   "after": 0.9411843748334793
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9916621783743731,
+   "after": 0.9916621783743731
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9878061315383604,
+   "after": 0.9878061315383604
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.942834632621493,
+   "after": 0.942834632621493
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9728691332155269,
+   "after": 0.9728691332155269
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9589512349506311,
+   "after": 0.9589512349506311
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9715906603886686,
+   "after": 0.9715906603886686
+  }
+ },
+ "dev19b6_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.983001366650522,
+   "after": 0.983001366650522
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999339947402177,
+   "after": 0.9999339947402177
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9773640530887341,
+   "after": 0.9811826520282241
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9291700131677678,
+   "after": 0.9291700131677678
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.8735740692759673,
+   "after": 0.9446151788353312
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.979027505440276,
+   "after": 0.979027505440276
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9491724667534213,
+   "after": 0.9491724667534213
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9504842807962438,
+   "after": 0.9504842807962438
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9187951288333432,
+   "after": 0.9657137129801041
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9978949838033552,
+   "after": 0.9978949838033552
+  }
+ },
+ "dev19b6_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9658388618978682,
+   "after": 0.9658388618978682
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.999871722081596,
+   "after": 0.999871722081596
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.976017724216785,
+   "after": 0.9829958300693262
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9068105026234351,
+   "after": 0.9068105026234351
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9873310797982446,
+   "after": 0.9908642837942568
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9456932796411709,
+   "after": 0.9456932796411709
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9736354982828705,
+   "after": 0.9736354982828705
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9638011093210206,
+   "after": 0.9638011093210206
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9355121914257347,
+   "after": 0.9474990102244832
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9823259957528584,
+   "after": 0.9823259957528584
+  }
+ },
+ "dev19b6_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9897558264801278,
+   "after": 0.9897558264801278
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.999860593835339,
+   "after": 0.999860593835339
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9616512601266295,
+   "after": 0.9735177950087283
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9374935547318183,
+   "after": 0.9374935547318183
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9304086567830528,
+   "after": 0.9555193512655422
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9772620580526168,
+   "after": 0.9772620580526168
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9769891038729749,
+   "after": 0.9769891038729749
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9688814996918871,
+   "after": 0.9688814996918871
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9479837092158675,
+   "after": 0.9479837092158675
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9916056646775236,
+   "after": 0.9916056646775236
+  }
+ },
+ "dev20b1_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.967733627656219,
+   "after": 0.967733627656219
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999965100137547,
+   "after": 0.9999965100137547
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9858795479755774,
+   "after": 0.9967367444078816
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.975305746768276,
+   "after": 0.975305746768276
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9436087632818437,
+   "after": 0.9917637941603988
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9834980849314422,
+   "after": 0.9834980849314422
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9352518557170058,
+   "after": 0.9352518557170058
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9563730861050184,
+   "after": 0.9563730861050184
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9569843098458619,
+   "after": 0.9569843098458619
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9775190321184236,
+   "after": 0.9775190321184236
+  }
+ },
+ "dev20b1_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9921448345158246,
+   "after": 0.9921448345158246
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9986177815583925,
+   "after": 0.9986177815583925
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.960225644358376,
+   "after": 0.9681548173410806
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9586802213741773,
+   "after": 0.9586802213741773
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9907908826016701,
+   "after": 0.9960378618402109
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9576711042697095,
+   "after": 0.9576711042697095
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9636311984380374,
+   "after": 0.9636311984380374
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9660102782655902,
+   "after": 0.9660102782655902
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9678820276362666,
+   "after": 0.9678820276362666
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9977310297566968,
+   "after": 0.9977310297566968
+  }
+ },
+ "dev20b1_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9977958354406811,
+   "after": 0.9977958354406811
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999975221844825,
+   "after": 0.9999975221844825
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9596432319655527,
+   "after": 0.9670014173320332
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.962370140361986,
+   "after": 0.962370140361986
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.90772172914246,
+   "after": 0.9495467223398059
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9377790099013514,
+   "after": 0.9377790099013514
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9390949183380221,
+   "after": 0.9390949183380221
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9365271093760227,
+   "after": 0.9365271093760227
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9721651441284035,
+   "after": 0.9831598346958308
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9722027709211719,
+   "after": 0.9722027709211719
+  }
+ },
+ "dev20b2_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9868495859283387,
+   "after": 0.9868495859283387
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999514167056368,
+   "after": 0.9999514167056368
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.972360634195243,
+   "after": 0.9726298302749832
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9837953908857074,
+   "after": 0.9837953908857074
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9734576668245466,
+   "after": 0.9923712972044136
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9617165646842093,
+   "after": 0.9617165646842093
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9334938514933545,
+   "after": 0.9334938514933545
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.8991704031613158,
+   "after": 0.8991704031613158
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9746857356317435,
+   "after": 0.9746857356317435
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9635447976457445,
+   "after": 0.9635447976457445
+  }
+ },
+ "dev20b2_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9706595777909158,
+   "after": 0.9706595777909158
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9381855062208548,
+   "after": 0.9381855062208548
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9754749260292152,
+   "after": 0.982534479156889
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9664207033696981,
+   "after": 0.9664207033696981
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9449716732576864,
+   "after": 0.9700932495948629
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9384377878801055,
+   "after": 0.9384377878801055
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9897598935466879,
+   "after": 0.9897598935466879
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9412529238734487,
+   "after": 0.9412529238734487
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.970196404943069,
+   "after": 0.970196404943069
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9745695070433589,
+   "after": 0.9745695070433589
+  }
+ },
+ "dev20b2_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9950503143158691,
+   "after": 0.9950503143158691
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999953233713872,
+   "after": 0.9999953233713872
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.8653821301813369,
+   "after": 0.9755750542316283
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.975319639889606,
+   "after": 0.975319639889606
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9148288538401979,
+   "after": 0.9444768597342825
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9689450148533796,
+   "after": 0.9689450148533796
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9763534016115093,
+   "after": 0.9763534016115093
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9397910841254612,
+   "after": 0.9397910841254612
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9861956960844624,
+   "after": 0.9563939629813878
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9696314362010838,
+   "after": 0.9696314362010838
+  }
+ },
+ "dev20b3_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9853582420913816,
+   "after": 0.9853582420913816
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999834577976999,
+   "after": 0.9999834577976999
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9965078062310855,
+   "after": 0.998672688669249
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9659986315514713,
+   "after": 0.9659986315514713
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9278817976922688,
+   "after": 0.9584663500306747
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.983388119959632,
+   "after": 0.983388119959632
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9765946961177056,
+   "after": 0.9765946961177056
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9363272924174435,
+   "after": 0.9363272924174435
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9253324805436473,
+   "after": 0.9253324805436473
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.968761148645554,
+   "after": 0.968761148645554
+  }
+ },
+ "dev20b3_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9972564726350156,
+   "after": 0.9972564726350156
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.999983130904179,
+   "after": 0.999983130904179
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.901640650358513,
+   "after": 0.9896524338897915
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9899311669676629,
+   "after": 0.9899311669676629
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9458613005456448,
+   "after": 0.9705899480999025
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9783697261557163,
+   "after": 0.9783697261557163
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.97132817329231,
+   "after": 0.97132817329231
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9593919473993159,
+   "after": 0.9593919473993159
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9418439223749737,
+   "after": 0.9418439223749737
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9962018328606429,
+   "after": 0.9962018328606429
+  }
+ },
+ "dev20b3_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9819676103479428,
+   "after": 0.9819676103479428
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999769242395884,
+   "after": 0.9999769242395884
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9930918595057058,
+   "after": 0.9932674286367384
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9836023649735378,
+   "after": 0.9836023649735378
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9629656378675074,
+   "after": 0.9629656378675074
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9821361943789527,
+   "after": 0.9821361943789527
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9515060255265981,
+   "after": 0.9515060255265981
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9030931926671214,
+   "after": 0.9030931926671214
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9050703882683817,
+   "after": 0.9406292680673565
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9822249338792483,
+   "after": 0.9822249338792483
+  }
+ },
+ "dev20b4_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9996793671950749,
+   "after": 0.9996793671950749
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9996003666460925,
+   "after": 0.9996003666460925
+  },
+  "freefall": {
+   "method": "original_pair",
+   "before": 0.9822699398246642,
+   "after": 0.9822699398246642
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9796553517848607,
+   "after": 0.9796553517848607
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9372195830944586,
+   "after": 0.9827106300503563
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9923519311488944,
+   "after": 0.9923519311488944
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9601427925009068,
+   "after": 0.9601427925009068
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9630845699857039,
+   "after": 0.9630845699857039
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9705946660852228,
+   "after": 0.9705946660852228
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9998795178126573,
+   "after": 0.9998795178126573
+  }
+ },
+ "dev20b4_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9840402503737019,
+   "after": 0.9840402503737019
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9994306129865004,
+   "after": 0.9994306129865004
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.995426187266951,
+   "after": 0.9971716942656852
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9348597676949975,
+   "after": 0.9348597676949975
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9886083386851422,
+   "after": 0.9942532266520128
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9918825837187835,
+   "after": 0.9918825837187835
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9569009864486141,
+   "after": 0.9569009864486141
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9223654217418299,
+   "after": 0.9223654217418299
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9671425095730246,
+   "after": 0.9671425095730246
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9914508356703022,
+   "after": 0.9914508356703022
+  }
+ },
+ "dev20b4_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9928426968202987,
+   "after": 0.9928426968202987
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999831112674431,
+   "after": 0.9999831112674431
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9905251128614454,
+   "after": 0.9913981615598458
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9697671829216514,
+   "after": 0.9697671829216514
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9811112131544885,
+   "after": 0.9811112131544885
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9798200811413439,
+   "after": 0.9798200811413439
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9360181079343145,
+   "after": 0.9360181079343145
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9662333750733733,
+   "after": 0.9662333750733733
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9450673278108662,
+   "after": 0.9450673278108662
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9992046311080173,
+   "after": 0.9992046311080173
+  }
+ },
+ "dev21b1_s01": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.8723870734867323,
+   "after": 0.8723870734867323
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9833091276205549,
+   "after": 0.9963404376316283
+  }
+ },
+ "dev21b1_s02": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9078265195050393,
+   "after": 0.9078265195050393
+  },
+  "freefall": {
+   "method": "original_pair",
+   "before": 0.8867932858690613,
+   "after": 0.8867932858690613
+  }
+ },
+ "dev21b1_s03": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9917050841354964,
+   "after": 0.9937643273207525
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9417203563782405,
+   "after": 0.9417203563782405
+  }
+ },
+ "dev21b1_s04": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9995591241567705,
+   "after": 0.9983181499122706
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.937590666869437,
+   "after": 0.937590666869437
+  }
+ },
+ "dev21b1_s05": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9266915074171008,
+   "after": 0.9266915074171008
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9884054101419666,
+   "after": 0.9913245140546214
+  }
+ },
+ "dev21b1_s06": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9415445382689008,
+   "after": 0.9415445382689008
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9955747811355536,
+   "after": 0.997621147121915
+  }
+ },
+ "dev21b1_s07": {
+  "freefall": {
+   "method": "original_pair",
+   "before": 0.8867898896336754,
+   "after": 0.8867898896336754
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9523237462674413,
+   "after": 0.9523237462674413
+  }
+ },
+ "dev21b1_s08": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9995828021893941,
+   "after": 0.9968375614281209
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9225155751551832,
+   "after": 0.9225155751551832
+  }
+ },
+ "dev21b1_s09": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9286242410654846,
+   "after": 0.9286242410654846
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9756476215786481,
+   "after": 0.9756078806559331
+  }
+ },
+ "dev21b1_s10": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9579083393292198,
+   "after": 0.9579083393292198
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9985083842937458,
+   "after": 0.9972056188637987
+  }
+ },
+ "dev21b1_s11": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9941680030159655,
+   "after": 0.9967352410284254
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.972634443249399,
+   "after": 0.972634443249399
+  }
+ },
+ "dev21b1_s12": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9952203590445318,
+   "after": 0.9992062951293968
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9565425799546323,
+   "after": 0.9565425799546323
+  }
+ },
+ "dev21b2_s01": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9658418173399658,
+   "after": 0.9763387574370062
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9657031971441081,
+   "after": 0.9657031971441081
+  }
+ },
+ "dev21b2_s02": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.984160991124812,
+   "after": 0.9878402591806698
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9559600202758756,
+   "after": 0.9559600202758756
+  }
+ },
+ "dev21b2_s03": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9124630236701657,
+   "after": 0.9124630236701657
+  },
+  "freefall": {
+   "method": "unverified",
+   "before": null,
+   "after": null
+  }
+ },
+ "dev21b2_s04": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9553224780799534,
+   "after": 0.9553224780799534
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9678520128567192,
+   "after": 0.9741752462751856
+  }
+ },
+ "dev21b2_s05": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9816698688457992,
+   "after": 0.9947556350799694
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9337500999712659,
+   "after": 0.9337500999712659
+  }
+ },
+ "dev21b2_s06": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.8813536397602496,
+   "after": 0.9785487237263499
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9683519054338081,
+   "after": 0.9683519054338081
+  }
+ },
+ "dev21b2_s07": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9577417670574652,
+   "after": 0.9577417670574652
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.983776176129165,
+   "after": 0.99836163119641
+  }
+ },
+ "dev21b2_s08": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9315251631836762,
+   "after": 0.9315251631836762
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9857527231667856,
+   "after": 0.9885971160178325
+  }
+ },
+ "dev21b2_s09": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9825500624579007,
+   "after": 0.9902669409466519
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9427214163731048,
+   "after": 0.9427214163731048
+  }
+ },
+ "dev21b2_s10": {
+  "freefall": {
+   "method": "original_pair",
+   "before": 0.9730407623687783,
+   "after": 0.9730407623687783
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.6866533762221764,
+   "after": 0.6866533762221764
+  }
+ },
+ "dev21b2_s11": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.4860946375552419,
+   "after": 0.4860946375552419
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9814874514043054,
+   "after": 0.9881956997785316
+  }
+ },
+ "dev21b2_s12": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9530674365848733,
+   "after": 0.9530674365848733
+  },
+  "freefall": {
+   "method": "original_pair",
+   "before": 0.8705762081417917,
+   "after": 0.8705762081417917
+  }
+ },
+ "dev21b3_s01": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9117682954865313,
+   "after": 0.9117682954865313
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.8793122354314018,
+   "after": 0.9871241440669847
+  }
+ },
+ "dev21b3_s02": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9585473280174384,
+   "after": 0.9585473280174384
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9968366334658023,
+   "after": 0.9970372857351523
+  }
+ },
+ "dev21b3_s03": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9921057949958417,
+   "after": 0.9923298215925176
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9044175054144675,
+   "after": 0.9044175054144675
+  }
+ },
+ "dev21b3_s04": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9961848989974267,
+   "after": 0.9925408250579459
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9457108385403408,
+   "after": 0.9457108385403408
+  }
+ },
+ "dev21b3_s05": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.941844178828155,
+   "after": 0.941844178828155
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9993972219897493,
+   "after": 0.9982121873562213
+  }
+ },
+ "dev21b3_s06": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9558356336912895,
+   "after": 0.9558356336912895
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.997004333091654,
+   "after": 0.9956708540064177
+  }
+ },
+ "dev21b3_s07": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9950783905029893,
+   "after": 0.997375094769945
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9502719580784977,
+   "after": 0.9502719580784977
+  }
+ },
+ "dev21b3_s08": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9719771083597011,
+   "after": 0.9777882060038201
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9573918130132968,
+   "after": 0.9573918130132968
+  }
+ },
+ "dev21b3_s09": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9654474014372634,
+   "after": 0.9654474014372634
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.99762551731279,
+   "after": 0.9948513885970449
+  }
+ },
+ "dev21b3_s10": {
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.8517406758276486,
+   "after": 0.8517406758276486
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9827772680135779,
+   "after": 0.9876635567658756
+  }
+ },
+ "dev21b3_s11": {
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9827228405964622,
+   "after": 0.9904348337075907
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9366972346384782,
+   "after": 0.9366972346384782
+  }
+ },
+ "dev21b3_s12": {
+  "freefall": {
+   "method": "original_pair",
+   "before": 0.8867944179475213,
+   "after": 0.8867944179475213
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.81999232796379,
+   "after": 0.81999232796379
+  }
+ },
+ "dev22b1_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9880659785412698,
+   "after": 0.9880659785412698
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9983086895192163,
+   "after": 0.9983086895192163
+  },
+  "freefall": {
+   "method": "original_pair",
+   "before": 0.9670224763547517,
+   "after": 0.9670224763547517
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9610685899867035,
+   "after": 0.9610685899867035
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9632569567307401,
+   "after": 0.9637128880902813
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9926354071168939,
+   "after": 0.9926354071168939
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9776590576943747,
+   "after": 0.9776590576943747
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9286819569711262,
+   "after": 0.9286819569711262
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9027913596344304,
+   "after": 0.9149195945457002
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9609420983024389,
+   "after": 0.9609420983024389
+  }
+ },
+ "dev22b1_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9646576556049935,
+   "after": 0.9646576556049935
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9993607067735881,
+   "after": 0.9993607067735881
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.8813536397602496,
+   "after": 0.9850209948279575
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.957458428075686,
+   "after": 0.957458428075686
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9357710087997378,
+   "after": 0.9522907199439808
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9667647483024789,
+   "after": 0.9667647483024789
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9812544440334332,
+   "after": 0.9812544440334332
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9320785798047106,
+   "after": 0.9320785798047106
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9329937905617068,
+   "after": 0.939188358833341
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9946586200206398,
+   "after": 0.9946586200206398
+  }
+ },
+ "dev22b1_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9919612701393283,
+   "after": 0.9919612701393283
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9993711437964256,
+   "after": 0.9993711437964256
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.958781669353733,
+   "after": 0.9681536658612957
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9588099663723155,
+   "after": 0.9588099663723155
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9659390459311487,
+   "after": 0.9659390459311487
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9849088578204962,
+   "after": 0.9849088578204962
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9787277500946671,
+   "after": 0.9787277500946671
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.940344768706053,
+   "after": 0.940344768706053
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9780645952503214,
+   "after": 0.9835816616171977
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9907423684115039,
+   "after": 0.9907423684115039
+  }
+ },
+ "dev22b2_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9909112265481405,
+   "after": 0.9909112265481405
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.999991195500128,
+   "after": 0.999991195500128
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9885054116635855,
+   "after": 0.9838076882124055
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9242874881051322,
+   "after": 0.9242874881051322
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.965598230738818,
+   "after": 0.965598230738818
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9855323163951883,
+   "after": 0.9855323163951883
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9593998813327376,
+   "after": 0.9593998813327376
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9367808056039713,
+   "after": 0.9367808056039713
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9484845651946744,
+   "after": 0.9484845651946744
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9964455841910174,
+   "after": 0.9964455841910174
+  }
+ },
+ "dev22b2_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9643579941516571,
+   "after": 0.9643579941516571
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9992247300567719,
+   "after": 0.9992247300567719
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9848970362058893,
+   "after": 0.9826993969940984
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9764303924415333,
+   "after": 0.9764303924415333
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.954912201968287,
+   "after": 0.9868888878630226
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9924040571796199,
+   "after": 0.9924040571796199
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.989673260114541,
+   "after": 0.989673260114541
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9326120723659286,
+   "after": 0.9326120723659286
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9801002493162402,
+   "after": 0.9793496109803633
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9722578861914233,
+   "after": 0.9722578861914233
+  }
+ },
+ "dev22b2_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9968804058436965,
+   "after": 0.9968804058436965
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999810144748051,
+   "after": 0.9999810144748051
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9963703640633181,
+   "after": 0.9928093597895657
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9726543467773088,
+   "after": 0.9726543467773088
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9699633626471796,
+   "after": 0.9699633626471796
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9741530159869249,
+   "after": 0.9741530159869249
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9676054884339313,
+   "after": 0.9676054884339313
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.8462511144761093,
+   "after": 0.8462511144761093
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9554158124948924,
+   "after": 0.9554158124948924
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9967863899316801,
+   "after": 0.9967863899316801
+  }
+ },
+ "dev22b3_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9873656260418029,
+   "after": 0.9873656260418029
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999928454922163,
+   "after": 0.9999928454922163
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9965930249873176,
+   "after": 0.997524992997063
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9600245057332327,
+   "after": 0.9600245057332327
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9659677004407281,
+   "after": 0.9659677004407281
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9592660774475236,
+   "after": 0.9592660774475236
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9538425421998274,
+   "after": 0.9538425421998274
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9566520814828549,
+   "after": 0.9566520814828549
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.8941032645386978,
+   "after": 0.92696513123426
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.991805762034208,
+   "after": 0.991805762034208
+  }
+ },
+ "dev22b3_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9948140893203197,
+   "after": 0.9948140893203197
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9991030922227723,
+   "after": 0.9991030922227723
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9998122957264683,
+   "after": 0.9984481722264827
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9776062942184368,
+   "after": 0.9776062942184368
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9178236168489777,
+   "after": 0.9602848779346822
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9620431336836022,
+   "after": 0.9620431336836022
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9978752999699538,
+   "after": 0.9978752999699538
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9234632477402434,
+   "after": 0.9234632477402434
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9256796070619345,
+   "after": 0.9746961887016602
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9743647070766278,
+   "after": 0.9743647070766278
+  }
+ },
+ "dev22b3_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9818899643196085,
+   "after": 0.9818899643196085
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.999757911921544,
+   "after": 0.999757911921544
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9985102392841052,
+   "after": 0.9989878969065481
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.930210459400899,
+   "after": 0.930210459400899
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9677903510635766,
+   "after": 0.9703359006504043
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9914954208397924,
+   "after": 0.9914954208397924
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9777827752841972,
+   "after": 0.9777827752841972
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9324098661144108,
+   "after": 0.9324098661144108
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9706153815937764,
+   "after": 0.9705941471638991
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9884413967613936,
+   "after": 0.9884413967613936
+  }
+ },
+ "dev22b4_s01": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9828385784199138,
+   "after": 0.9828385784199138
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999928465707257,
+   "after": 0.9999928465707257
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9995759682977582,
+   "after": 0.9992533434475472
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9872375998401016,
+   "after": 0.9872375998401016
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9535818155637598,
+   "after": 0.9535818155637598
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9814329847905408,
+   "after": 0.9814329847905408
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9699423782625055,
+   "after": 0.9699423782625055
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9255534912197336,
+   "after": 0.9255534912197336
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9651870793589663,
+   "after": 0.9651870793589663
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9561229399197517,
+   "after": 0.9561229399197517
+  }
+ },
+ "dev22b4_s02": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9738894812318964,
+   "after": 0.9738894812318964
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.9999186410606926,
+   "after": 0.9999186410606926
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.9964584585221335,
+   "after": 0.9967179597486427
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9559760159446613,
+   "after": 0.9559760159446613
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9695921196109336,
+   "after": 0.9925847858422162
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9486698675393272,
+   "after": 0.9486698675393272
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.9675593098985125,
+   "after": 0.9675593098985125
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9587713899442372,
+   "after": 0.9587713899442372
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9619401873511202,
+   "after": 0.9537445955284868
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9932950647897532,
+   "after": 0.9932950647897532
+  }
+ },
+ "dev22b4_s03": {
+  "sprint": {
+   "method": "unchanged",
+   "before": 0.9918167247870471,
+   "after": 0.9918167247870471
+  },
+  "brake": {
+   "method": "unchanged",
+   "before": 0.999264304241214,
+   "after": 0.999264304241214
+  },
+  "freefall": {
+   "method": "bracketed",
+   "before": 0.989327043251833,
+   "after": 0.9815030697729172
+  },
+  "jump": {
+   "method": "unchanged",
+   "before": 0.9291137655494289,
+   "after": 0.9291137655494289
+  },
+  "double_jump": {
+   "method": "median_slope",
+   "before": 0.9542198723087785,
+   "after": 0.9568677971627942
+  },
+  "air_turn": {
+   "method": "unchanged",
+   "before": 0.9720267856364696,
+   "after": 0.9720267856364696
+  },
+  "slide": {
+   "method": "unchanged",
+   "before": 0.957171578025139,
+   "after": 0.957171578025139
+  },
+  "wall_run": {
+   "method": "unchanged",
+   "before": 0.9587291509092779,
+   "after": 0.9587291509092779
+  },
+  "wall_kick": {
+   "method": "median_slope",
+   "before": 0.9524737913886516,
+   "after": 0.9524737913886516
+  },
+  "collision": {
+   "method": "unchanged",
+   "before": 0.9986763216744603,
+   "after": 0.9986763216744603
+  }
+ }
+}

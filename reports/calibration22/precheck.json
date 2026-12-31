@@ -1,0 +1,3026 @@
+{
+ "dev22b1_s01": {
+  "sprint": {
+   "score": 0.9880659785412698,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.14749586677809967,
+    "distance": 137.40819999999985,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.14807177925926374,
+    "distance": 139.04803240740534,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.9983086895192163,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.2622461148256761,
+    "stop_distance": 19.52709999999979,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.26224721946459534,
+    "stop_distance": 19.560126388889103,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.9670224763547517,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "gravity": 580.8428192381025,
+    "duration": 0.8666640000000001,
+    "impact_speed": 574.247061092171,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 599.9975770436997,
+    "duration": 0.8666640000000001,
+    "impact_speed": 590.847800111001,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    null,
+    0.8605720729215489
+   ]
+  },
+  "jump": {
+   "score": 0.9610685899867035,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 313.2326407050458,
+    "apex": 73.85750000000002,
+    "duration": 1.040508461538458,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 302.25550985893454,
+    "apex": 73.97500000000008,
+    "duration": 1.0,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.9632569567307401,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 323.9505283274391,
+    "apex": 148.3336,
+    "duration": 1.7985993076923066,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 312.0476000480044,
+    "apex": 148.52416666666676,
+    "duration": 1.7333333333333334,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9926354071168939,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 43.9308106718968,
+    "lateral_distance": 105.37940000000003,
+    "exit_speed": 229.88048730583898,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.93758265530371,
+    "lateral_distance": 105.55563578449438,
+    "exit_speed": 228.18751110506145,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.9776590576943747,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 250.1205,
+    "duration": 0.7666666666666657,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 255.70842765995417,
+    "duration": 0.7833333333333333,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.9286819569711262,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "distance": 173.76189999999997,
+    "duration": 0.6166640000000001,
+    "height_change": 11.692700000000002,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 186.15425866097883,
+    "duration": 0.6166666666666667,
+    "height_change": 11.167382221708891,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.9027913596344304,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "outward_speed": 203.7973,
+    "upward_speed": 265.84243921399315,
+    "range": 437.1475868888447,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 199.46112813575894,
+    "upward_speed": 240.00025714653427,
+    "range": 399.954892952973,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.9609420983024389,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.484117906317318,
+    "travel": 120.91824925087026,
+    "tangential_speed": 133.9018,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.4652092767223471,
+    "travel": 120.95441194780787,
+    "tangential_speed": 133.90173101283696,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ },
+ "dev22b1_s02": {
+  "sprint": {
+   "score": 0.9646576556049935,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.13198812076159494,
+    "distance": 112.69769999999994,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.13194533781170803,
+    "distance": 108.71469907407482,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.9993607067735881,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.24711031132395145,
+    "stop_distance": 19.888500000000022,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.2471098316713523,
+    "stop_distance": 19.87578541666653,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.8813536397602496,
+   "match": true,
+   "direction": true,
+   "passed": false,
+   "real": {
+    "gravity": 579.5861814398536,
+    "duration": 0.9833339999999993,
+    "impact_speed": 649.0658981399765,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 599.9996703459918,
+    "duration": 0.8666650000000047,
+    "impact_speed": 599.1378143004118,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    0.8760682489303341,
+    0.8649814638179627
+   ],
+   "diagnostic": {
+    "score": 0.9850209948279575,
+    "match": true,
+    "direction": true,
+    "passed": true,
+    "real": {
+     "gravity": 591.1449202328678,
+     "duration": 0.8760682489303341,
+     "impact_speed": 597.0223951324705,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9996830504626,
+     "duration": 0.8649814638179627,
+     "impact_speed": 598.1277041353028,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   }
+  },
+  "jump": {
+   "score": 0.957458428075686,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 283.20646723365684,
+    "apex": 73.8508,
+    "duration": 1.0444317692307692,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 294.60759469036054,
+    "apex": 73.97500000000007,
+    "duration": 1.0,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.9357710087997378,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 322.7793949669564,
+    "apex": 148.64320000000004,
+    "duration": 1.7530875384615285,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 302.0476000479978,
+    "apex": 148.89166666666677,
+    "duration": 1.7166666666666666,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9667647483024789,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 43.61312459944033,
+    "lateral_distance": 90.3744999999999,
+    "exit_speed": 235.23112794305092,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.129271805827756,
+    "lateral_distance": 93.37811925453751,
+    "exit_speed": 241.0381156190367,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.9812544440334332,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 251.6029008931535,
+    "duration": 0.7499966666666609,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 246.88646463311034,
+    "duration": 0.75,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.9320785798047106,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "distance": 164.73510000000005,
+    "duration": 0.6166649999999976,
+    "height_change": 22.78400000000002,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 175.92414194801307,
+    "duration": 0.6166666666666667,
+    "height_change": 22.98426775819371,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.9329937905617068,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "outward_speed": 204.6243,
+    "upward_speed": 278.6702362632733,
+    "range": 452.2220558791113,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 202.1452417883053,
+    "upward_speed": 259.99760004799776,
+    "range": 424.72169048934194,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.9946586200206398,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.6283786998995949,
+    "travel": 162.4616720649212,
+    "tangential_speed": 183.8478,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.6250222904924948,
+    "travel": 162.50579552804913,
+    "tangential_speed": 183.84776310850236,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ },
+ "dev22b1_s03": {
+  "sprint": {
+   "score": 0.9919612701393283,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.1321815261015944,
+    "distance": 133.6404,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.1318639832704408,
+    "distance": 134.7146990740721,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.9993711437964256,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.18228273622152125,
+    "stop_distance": 19.91379999999981,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.1822827667252394,
+    "stop_distance": 19.90127708333307,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.958781669353733,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "gravity": 576.2473349668012,
+    "duration": 0.9833369999999917,
+    "impact_speed": 645.6634256242446,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 599.999288153493,
+    "duration": 0.9833369999999917,
+    "impact_speed": 669.0196000149864,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    0.9172748887384694,
+    0.8969475077341745
+   ],
+   "diagnostic": {
+    "score": 0.9681536658612957,
+    "match": true,
+    "direction": true,
+    "passed": true,
+    "real": {
+     "gravity": 581.4806157130973,
+     "duration": 0.9172748887384694,
+     "impact_speed": 612.395667081808,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9986416962761,
+     "duration": 0.8969475077341745,
+     "impact_speed": 617.1853863133648,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   }
+  },
+  "jump": {
+   "score": 0.9588099663723155,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 301.0627189376629,
+    "apex": 73.84560000000002,
+    "duration": 1.0429595384615453,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 293.7270075367703,
+    "apex": 73.97500000000008,
+    "duration": 1.0,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.9659390459311487,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 315.4525458254442,
+    "apex": 148.5571,
+    "duration": 1.7944541538461465,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 312.0515000149864,
+    "apex": 148.77416666666676,
+    "duration": 1.7333333333333334,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9849088578204962,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 43.225238583774534,
+    "lateral_distance": 89.23190000000022,
+    "exit_speed": 241.30075342412422,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.129271805827756,
+    "lateral_distance": 87.88528871015295,
+    "exit_speed": 241.0381156190367,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.9787277500946671,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 258.1242,
+    "duration": 0.7833366666666564,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 260.05408633587444,
+    "duration": 0.8,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.940344768706053,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "distance": 175.09439999999995,
+    "duration": 0.6166610000000077,
+    "height_change": 21.464699999999993,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 175.9248306689043,
+    "duration": 0.6166666666666667,
+    "height_change": 22.745181643155178,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.9780645952503214,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "outward_speed": 203.5256,
+    "upward_speed": 245.38125136714064,
+    "range": 399.3439314267466,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 200.18404782963714,
+    "upward_speed": 239.99871430041978,
+    "range": 404.30013698342304,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.9907423684115039,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.6813731735904626,
+    "travel": 175.534883956714,
+    "tangential_speed": 199.168,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.6750652717750777,
+    "travel": 175.51697066152227,
+    "tangential_speed": 199.16805491407516,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ },
+ "dev22b2_s01": {
+  "sprint": {
+   "score": 0.9909112265481405,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.16374443349395118,
+    "distance": 140.3234,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.1644177851851879,
+    "distance": 139.04803240740534,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.999991195500128,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.19841536947131366,
+    "stop_distance": 19.876199999999926,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.19841538773661516,
+    "stop_distance": 19.876024999999572,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.9885054116635855,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "gravity": 606.9769501801527,
+    "duration": 0.9833339999999993,
+    "impact_speed": 647.7491723284498,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 600.0000000081395,
+    "duration": 0.9833339999999993,
+    "impact_speed": 640.8885000080035,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    0.9063806851427343,
+    0.921057083794819
+   ],
+   "diagnostic": {
+    "score": 0.9838076882124055,
+    "match": true,
+    "direction": true,
+    "passed": true,
+    "real": {
+     "gravity": 608.9708068982006,
+     "duration": 0.9063806851427343,
+     "impact_speed": 602.8474771883149,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9991886171326,
+     "duration": 0.921057083794819,
+     "impact_speed": 603.5216029469537,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   }
+  },
+  "jump": {
+   "score": 0.9242874881051322,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 286.0926322273808,
+    "apex": 73.34270000000001,
+    "duration": 1.0819144615384602,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 297.09912191053,
+    "apex": 73.57333333333341,
+    "duration": 1.0,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.965598230738818,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 273.41526518269745,
+    "apex": 147.61310000000003,
+    "duration": 1.726045692307693,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 272.0476000480001,
+    "apex": 147.99416666666673,
+    "duration": 1.6666666666666667,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9855323163951883,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 44.19175354044511,
+    "lateral_distance": 94.41969999999992,
+    "exit_speed": 224.93324804021302,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.93758265530371,
+    "lateral_distance": 95.00007220604495,
+    "exit_speed": 228.18751110506145,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.9593998813327376,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 249.90779999999995,
+    "duration": 0.7833336666666639,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 260.05408633587444,
+    "duration": 0.8,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.9367808056039713,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "distance": 186.34839999999997,
+    "duration": 0.649996999999999,
+    "height_change": 10.4144,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 198.1291957249889,
+    "duration": 0.65,
+    "height_change": 9.873508959766724,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.9484845651946744,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "outward_speed": 203.6069,
+    "upward_speed": 269.97693058336426,
+    "range": 434.75084772786823,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 200.52847568186172,
+    "upward_speed": 259.9987143004076,
+    "range": 412.3544687751832,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.9964455841910174,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.446066772651385,
+    "travel": 116.37497972321786,
+    "tangential_speed": 133.9018,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.44765227943995894,
+    "travel": 116.38959265438703,
+    "tangential_speed": 133.90173101283696,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ },
+ "dev22b2_s02": {
+  "sprint": {
+   "score": 0.9643579941516571,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.16445127339181248,
+    "distance": 121.7197000000001,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.16442170814814777,
+    "distance": 117.38136574074156,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.9992247300567719,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.21040668055066875,
+    "stop_distance": 20.02170000000001,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.21040670505071915,
+    "stop_distance": 20.00617777777768,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.9848970362058893,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "gravity": 591.0661312495563,
+    "duration": 0.8833309999999983,
+    "impact_speed": 572.8009367828008,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 599.9929816297434,
+    "duration": 0.8833309999999983,
+    "impact_speed": 580.6863004559818,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    0.878056550454986,
+    0.8821771776751605
+   ],
+   "diagnostic": {
+    "score": 0.9826993969940984,
+    "match": true,
+    "direction": true,
+    "passed": true,
+    "real": {
+     "gravity": 591.5752781340713,
+     "duration": 0.878056550454986,
+     "impact_speed": 570.1304480528515,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9930195327408,
+     "duration": 0.8821771776751605,
+     "impact_speed": 579.9940485961907,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   }
+  },
+  "jump": {
+   "score": 0.9764303924415333,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 284.02331422205,
+    "apex": 73.39379999999998,
+    "duration": 0.9888681538461483,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 290.7176322757188,
+    "apex": 73.5733333333334,
+    "duration": 1.0,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.954912201968287,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 308.15789618708004,
+    "apex": 147.4719,
+    "duration": 1.7383853076923117,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 322.0520571722407,
+    "apex": 147.82333333333338,
+    "duration": 1.75,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9924040571796199,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 43.921649195591414,
+    "lateral_distance": 95.41769999999997,
+    "exit_speed": 229.9340772079902,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.93758265530371,
+    "lateral_distance": 95.00007220604492,
+    "exit_speed": 228.18751110506145,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.989673260114541,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 249.4626000146114,
+    "duration": 0.749996666666668,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 246.88646463311022,
+    "duration": 0.75,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.9326120723659286,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "distance": 196.0235,
+    "duration": 0.6666709999999938,
+    "height_change": 16.44489999999999,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 196.9130048228477,
+    "duration": 0.6666666666666666,
+    "height_change": 17.55308773114953,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.9801002493162402,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "outward_speed": 204.8165,
+    "upward_speed": 275.38047827167276,
+    "range": 450.30122822556234,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 203.26719217922152,
+    "upward_speed": 279.99871430040395,
+    "range": 441.34034605128284,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.9722578861914233,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.6260838668909711,
+    "travel": 167.25408827535395,
+    "tangential_speed": 183.8478,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.6434527567799742,
+    "travel": 167.29771676279378,
+    "tangential_speed": 183.84776310850236,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ },
+ "dev22b2_s03": {
+  "sprint": {
+   "score": 0.9968804058436965,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.16416403746134722,
+    "distance": 113.4018000000001,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.16442170814814777,
+    "distance": 113.0480324074058,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.9999810144748051,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.25025746823689204,
+    "stop_distance": 19.898200000000088,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.2502567054710517,
+    "stop_distance": 19.89857777777752,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.9963703640633181,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "gravity": 602.1799996963962,
+    "duration": 0.9833300000000094,
+    "impact_speed": 650.490159101463,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 599.9943055291471,
+    "duration": 0.9833300000000094,
+    "impact_speed": 648.3409004559819,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    0.940551287451171,
+    0.9473144533586931
+   ],
+   "diagnostic": {
+    "score": 0.9928093597895657,
+    "match": true,
+    "direction": true,
+    "passed": true,
+    "real": {
+     "gravity": 603.0299788363095,
+     "duration": 0.940551287451171,
+     "impact_speed": 625.5291229661434,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9954576200968,
+     "duration": 0.9473144533586931,
+     "impact_speed": 626.7328689530809,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   }
+  },
+  "jump": {
+   "score": 0.9726543467773088,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 299.93447271946826,
+    "apex": 73.77450000000002,
+    "duration": 1.0281144615384648,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 294.8153396162841,
+    "apex": 73.9258333333334,
+    "duration": 1.0,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.9699633626471796,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 318.9560112600593,
+    "apex": 148.44550000000004,
+    "duration": 1.78700907692307,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 312.0476000479978,
+    "apex": 148.77416666666676,
+    "duration": 1.7333333333333334,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9741530159869249,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 43.45272293597837,
+    "lateral_distance": 95.85569999999962,
+    "exit_speed": 237.89940941568142,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.129271805827756,
+    "lateral_distance": 93.37811925453751,
+    "exit_speed": 241.0381156190367,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.9676054884339313,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 251.89409999999998,
+    "duration": 0.7999986666666672,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 260.05408633587444,
+    "duration": 0.8,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.8462511144761093,
+   "match": true,
+   "direction": true,
+   "passed": false,
+   "real": {
+    "distance": 200.76429999999993,
+    "duration": 0.6500020000000006,
+    "height_change": 11.019200000000012,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 195.54450224832033,
+    "duration": 0.65,
+    "height_change": 12.71338971936487,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.9554158124948924,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "outward_speed": 204.7163,
+    "upward_speed": 285.19022519007126,
+    "range": 459.68299827296215,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 203.12439529065696,
+    "upward_speed": 289.99520009600167,
+    "range": 439.18840528505035,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.9967863899316801,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.6677381970154671,
+    "travel": 173.07227071888963,
+    "tangential_speed": 199.168,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.6655923468225364,
+    "travel": 173.05401017386149,
+    "tangential_speed": 199.16805491407516,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ },
+ "dev22b3_s01": {
+  "sprint": {
+   "score": 0.9873656260418029,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.16447652860749942,
+    "distance": 114.49459999999999,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.16442070814814336,
+    "distance": 113.0480324074058,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.9999928454922163,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.254421647124757,
+    "stop_distance": 19.898099999999886,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.2544209981028011,
+    "stop_distance": 19.898242361111215,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.9965930249873176,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "gravity": 597.9599180935913,
+    "duration": 0.9833339999999993,
+    "impact_speed": 650.4695180986431,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 599.9971525931218,
+    "duration": 0.9833339999999993,
+    "impact_speed": 652.4728000480044,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    0.9481381170520586,
+    0.9480673586738974
+   ],
+   "diagnostic": {
+    "score": 0.997524992997063,
+    "match": true,
+    "direction": true,
+    "passed": true,
+    "real": {
+     "gravity": 598.5161613557937,
+     "duration": 0.9481381170520586,
+     "impact_speed": 629.9511862531083,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9974930465203,
+     "duration": 0.9480673586738974,
+     "impact_speed": 631.3132384435745,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   }
+  },
+  "jump": {
+   "score": 0.9600245057332327,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 299.9598732158103,
+    "apex": 73.7193,
+    "duration": 1.0416400769230734,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 302.93294649491617,
+    "apex": 73.9258333333334,
+    "duration": 1.0,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.9659677004407281,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 317.2633094449873,
+    "apex": 148.54110000000003,
+    "duration": 1.7944009230769211,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 312.0520571722407,
+    "apex": 148.77416666666676,
+    "duration": 1.7333333333333334,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9592660774475236,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 43.444689809444625,
+    "lateral_distance": 91.0373999999997,
+    "exit_speed": 237.87718180573773,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.93758265530371,
+    "lateral_distance": 89.72229041682021,
+    "exit_speed": 228.18751110506145,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.9538425421998274,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 235.99360000000001,
+    "duration": 0.7333336666666597,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 246.8864646331108,
+    "duration": 0.75,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.9566520814828549,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "distance": 147.3564,
+    "duration": 0.533332999999999,
+    "height_change": 17.0497,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 153.74399322017985,
+    "duration": 0.5333333333333333,
+    "height_change": 17.588237552858146,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.8941032645386978,
+   "match": true,
+   "direction": true,
+   "passed": false,
+   "real": {
+    "outward_speed": 204.5542,
+    "upward_speed": 290.7964521373107,
+    "range": 449.45717244245867,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 201.39230664051985,
+    "upward_speed": 260.0020571722407,
+    "range": 416.63112683730316,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.991805762034208,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.44249950267579746,
+    "travel": 114.09241943306303,
+    "tangential_speed": 133.9018,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.43887355645112736,
+    "travel": 114.10712467729097,
+    "tangential_speed": 133.90173101283696,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ },
+ "dev22b3_s02": {
+  "sprint": {
+   "score": 0.9948140893203197,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.16305288613005092,
+    "distance": 112.46480000000008,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.16388298023809458,
+    "distance": 113.04803240740819,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.9991030922227723,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.2142711906188854,
+    "stop_distance": 20.01940000000002,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.21427180807521595,
+    "stop_distance": 20.001444444444587,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.9998122957264683,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "gravity": 599.887068979508,
+    "duration": 0.8666650000000047,
+    "impact_speed": 599.1362266371281,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 599.9996703459918,
+    "duration": 0.8666650000000047,
+    "impact_speed": 599.2338143004118,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    0.8467196388619301,
+    0.8454056758099617
+   ],
+   "diagnostic": {
+    "score": 0.9984481722264827,
+    "match": true,
+    "direction": true,
+    "passed": true,
+    "real": {
+     "gravity": 599.7061050523562,
+     "duration": 0.8467196388619301,
+     "impact_speed": 587.0180366932258,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9998344900699,
+     "duration": 0.8454056758099617,
+     "impact_speed": 586.4783655629427,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   }
+  },
+  "jump": {
+   "score": 0.9776062942184368,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 303.36657020064774,
+    "apex": 73.11649999999999,
+    "duration": 0.9810372307692319,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 296.5730684836125,
+    "apex": 73.12250000000007,
+    "duration": 1.0,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.9178236168489777,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 279.11124725205946,
+    "apex": 148.738,
+    "duration": 1.7598083846153827,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 302.0476000480044,
+    "apex": 148.97500000000008,
+    "duration": 1.7166666666666666,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9620431336836022,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 43.432326665779186,
+    "lateral_distance": 97.0622999999996,
+    "exit_speed": 238.28135837929077,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.129271805827756,
+    "lateral_distance": 93.37811925453751,
+    "exit_speed": 241.0381156190367,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.9978752999699538,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 237.38420185793743,
+    "duration": 0.7166636666666619,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 237.88857207875748,
+    "duration": 0.7166666666666667,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.9234632477402434,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "distance": 157.48630000000003,
+    "duration": 0.5499989999999997,
+    "height_change": 23.262100000000004,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 152.55103783005325,
+    "duration": 0.55,
+    "height_change": 25.04250558474169,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.9256796070619345,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "outward_speed": 202.7773,
+    "upward_speed": 223.39965026600657,
+    "range": 401.9077240756889,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 198.20982511499776,
+    "upward_speed": 240.00280005600257,
+    "range": 391.73792686633243,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.9743647070766278,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.5818018965546483,
+    "travel": 147.34669893177093,
+    "tangential_speed": 183.8478,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.5668872345130964,
+    "travel": 147.39068097340552,
+    "tangential_speed": 183.84776310850236,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ },
+ "dev22b3_s03": {
+  "sprint": {
+   "score": 0.9818899643196085,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.1637449300915116,
+    "distance": 146.02589999999987,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.16442072740740954,
+    "distance": 143.3813657407386,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.999757911921544,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.16722825168721667,
+    "stop_distance": 19.836099999999988,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.16722825017319598,
+    "stop_distance": 19.84090208333305,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.9985102392841052,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "gravity": 599.1080825382236,
+    "duration": 0.9833369999999917,
+    "impact_speed": 660.0728445588842,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 600.0006102241641,
+    "duration": 0.9833369999999917,
+    "impact_speed": 660.950500055994,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    0.8867258977286172,
+    0.8876233557527522
+   ],
+   "diagnostic": {
+    "score": 0.9989878969065481,
+    "match": true,
+    "direction": true,
+    "passed": true,
+    "real": {
+     "gravity": 600.3052887141599,
+     "duration": 0.8867258977286172,
+     "impact_speed": 603.2539460463001,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9993820231291,
+     "duration": 0.8876233557527522,
+     "impact_speed": 603.5211649209473,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   }
+  },
+  "jump": {
+   "score": 0.930210459400899,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 305.9839286902394,
+    "apex": 73.5248,
+    "duration": 1.0750255384615315,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 292.96202283646636,
+    "apex": 73.57333333333341,
+    "duration": 1.0,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.9677903510635766,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 282.93438290265954,
+    "apex": 148.2847,
+    "duration": 1.6708273846153787,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 292.0476000479978,
+    "apex": 148.5925000000001,
+    "duration": 1.7,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9914954208397924,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 43.118401637779755,
+    "lateral_distance": 92.59230000000025,
+    "exit_speed": 243.10562666530367,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.129271805827756,
+    "lateral_distance": 93.37811925453751,
+    "exit_speed": 241.0381156190367,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.9777827752841972,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 247.81259999999997,
+    "duration": 0.7500036666666574,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 251.31930680368987,
+    "duration": 0.7666666666666666,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.9324098661144108,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "distance": 182.4027000000001,
+    "duration": 0.6333389999999923,
+    "height_change": 20.772999999999996,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 181.83425899861766,
+    "duration": 0.6333333333333333,
+    "height_change": 22.17704985120534,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.9706153815937764,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "outward_speed": 203.159,
+    "upward_speed": 233.15533408079028,
+    "range": 390.76887301207876,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 199.44587422089722,
+    "upward_speed": 240.0065146021299,
+    "range": 399.85379501069787,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.9884413967613936,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.6491579017226206,
+    "travel": 166.78238376301437,
+    "tangential_speed": 199.168,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.6416545430974026,
+    "travel": 166.8301812053266,
+    "tangential_speed": 199.16805491407516,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ },
+ "dev22b4_s01": {
+  "sprint": {
+   "score": 0.9828385784199138,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.14766831658140578,
+    "distance": 111.14069999999992,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.14807570222221667,
+    "distance": 113.0480324074058,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.9999928465707257,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.25447509464936885,
+    "stop_distance": 19.901100000000042,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.2544752022123753,
+    "stop_distance": 19.900957638888713,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.9995759682977582,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "gravity": 600.2529893667779,
+    "duration": 0.966667000000001,
+    "impact_speed": 630.6692564722157,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 599.998463069921,
+    "duration": 0.966667000000001,
+    "impact_speed": 630.4232143004118,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    0.9198609364513276,
+    0.9191741162557809
+   ],
+   "diagnostic": {
+    "score": 0.9992533434475472,
+    "match": true,
+    "direction": true,
+    "passed": true,
+    "real": {
+     "gravity": 599.9107117811524,
+     "duration": 0.9198609364513276,
+     "impact_speed": 602.2589291261933,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9987379563868,
+     "duration": 0.9191741162557809,
+     "impact_speed": 601.9278097156457,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   }
+  },
+  "jump": {
+   "score": 0.9872375998401016,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 295.73064454796344,
+    "apex": 73.7286,
+    "duration": 1.0129273846153808,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 295.7091859529453,
+    "apex": 73.9258333333334,
+    "duration": 1.0,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.9535818155637598,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 258.027495652088,
+    "apex": 147.1513,
+    "duration": 1.7303182307692353,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 262.0476000480001,
+    "apex": 147.44500000000005,
+    "duration": 1.65,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9814329847905408,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 43.765576897251655,
+    "lateral_distance": 95.81320000000005,
+    "exit_speed": 232.50442428706597,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.93758265530371,
+    "lateral_distance": 95.00007220604495,
+    "exit_speed": 228.18751110506145,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.9699423782625055,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 235.336,
+    "duration": 0.7333296666666698,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 242.409640469215,
+    "duration": 0.7333333333333333,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.9255534912197336,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "distance": 152.8051999999999,
+    "duration": 0.5833340000000042,
+    "height_change": 23.665300000000002,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 164.18101366347025,
+    "duration": 0.5833333333333334,
+    "height_change": 23.963538897689773,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.9651870793589663,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "outward_speed": 202.8537,
+    "upward_speed": 295.0643971810574,
+    "range": 420.2123090558511,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 196.90615302765826,
+    "upward_speed": 289.9976000480001,
+    "range": 405.58349128830423,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.9561229399197517,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.4544500964874746,
+    "travel": 123.3266632713587,
+    "tangential_speed": 133.9018,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.47439003067453017,
+    "travel": 123.34140797537542,
+    "tangential_speed": 133.90173101283696,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ },
+ "dev22b4_s02": {
+  "sprint": {
+   "score": 0.9738894812318964,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.165322075744964,
+    "distance": 110.17139999999995,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.16442170814814777,
+    "distance": 113.04803240740819,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.9999186410606926,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.24330755011007932,
+    "stop_distance": 19.896400000000085,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.24330750460272807,
+    "stop_distance": 19.89801875000012,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.9964584585221335,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "gravity": 602.1297779695301,
+    "duration": 0.9666679999999985,
+    "impact_speed": 652.9109882102489,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 599.9973103857925,
+    "duration": 0.9666679999999985,
+    "impact_speed": 650.8496000360124,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    0.8895816504236796,
+    0.8924138567969047
+   ],
+   "diagnostic": {
+    "score": 0.9967179597486427,
+    "match": true,
+    "direction": true,
+    "passed": true,
+    "real": {
+     "gravity": 601.9737872453187,
+     "duration": 0.8895816504236796,
+     "impact_speed": 606.3562351694836,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9980850453176,
+     "duration": 0.8924138567969047,
+     "impact_speed": 606.298005146049,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   }
+  },
+  "jump": {
+   "score": 0.9559760159446613,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 285.3807411502059,
+    "apex": 73.48819999999999,
+    "duration": 0.9999902307692281,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 297.9443383483033,
+    "apex": 73.71000000000005,
+    "duration": 0.9999902307692281,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.9695921196109336,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 301.2072748210767,
+    "apex": 148.33480000000003,
+    "duration": 1.687486923076925,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 292.04820003600076,
+    "apex": 148.5925000000001,
+    "duration": 1.7,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9486698675393272,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 43.967145041741354,
+    "lateral_distance": 96.96990000000005,
+    "exit_speed": 229.26967293791824,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.129271805827756,
+    "lateral_distance": 98.87094979892207,
+    "exit_speed": 241.0381156190367,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.9675593098985125,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 234.7928000061543,
+    "duration": 0.716667666666666,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 242.40964046921448,
+    "duration": 0.7333333333333333,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.9587713899442372,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "distance": 191.9189,
+    "duration": 0.6666650000000018,
+    "height_change": 16.592399999999998,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 196.91350710278948,
+    "duration": 0.6666666666666666,
+    "height_change": 17.276481589489237,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.9619401873511202,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "outward_speed": 204.0917,
+    "upward_speed": 250.46602433914626,
+    "range": 404.76270359145,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 201.4169719467135,
+    "upward_speed": 259.99871430040395,
+    "range": 419.17555844502596,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.9932950647897532,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.6189624550960047,
+    "travel": 161.9660609249977,
+    "tangential_speed": 183.8478,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.6231125582549987,
+    "travel": 162.00926514630007,
+    "tangential_speed": 183.84776310850236,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ },
+ "dev22b4_s03": {
+  "sprint": {
+   "score": 0.9918167247870471,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "speed": 260.0,
+    "accel_time": 0.16531825145353557,
+    "distance": 137.9194,
+    "events": [
+     "run"
+    ]
+   },
+   "sim": {
+    "speed": 260.0,
+    "accel_time": 0.16442072740740954,
+    "distance": 139.04803240740534,
+    "events": [
+     "run"
+    ]
+   }
+  },
+  "brake": {
+   "score": 0.999264304241214,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "stop_time": 0.2664393071334249,
+    "stop_distance": 20.05659999999989,
+    "events": [
+     "stop"
+    ]
+   },
+   "sim": {
+    "stop_time": 0.26643816982969226,
+    "stop_distance": 20.041844444444223,
+    "events": [
+     "stop"
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.989327043251833,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "gravity": 593.6665126325936,
+    "duration": 0.9666600000000045,
+    "impact_speed": 651.8058711014256,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim": {
+    "gravity": 600.0026896447564,
+    "duration": 0.9666600000000045,
+    "impact_speed": 657.9307999720029,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "crossings": [
+    0.9005591279629395,
+    0.8839015486076465
+   ],
+   "diagnostic": {
+    "score": 0.9815030697729172,
+    "match": true,
+    "direction": true,
+    "passed": true,
+    "real": {
+     "gravity": 590.7197183088458,
+     "duration": 0.9005591279629395,
+     "impact_speed": 609.9102343907274,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 600.0018179068962,
+     "duration": 0.8839015486076465,
+     "impact_speed": 608.2747360153087,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   }
+  },
+  "jump": {
+   "score": 0.9291137655494289,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "launch_speed": 305.3423238145805,
+    "apex": 73.11290000000002,
+    "duration": 1.0762944615384669,
+    "events": [
+     "jump"
+    ]
+   },
+   "sim": {
+    "launch_speed": 293.7251614198501,
+    "apex": 73.12250000000009,
+    "duration": 1.0,
+    "events": [
+     "jump"
+    ]
+   }
+  },
+  "double_jump": {
+   "score": 0.9542198723087785,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "second_impulse": 295.58042384715196,
+    "apex": 148.53500000000003,
+    "duration": 1.7457906923076933,
+    "events": [
+     "jump",
+     "double"
+    ]
+   },
+   "sim": {
+    "second_impulse": 282.04871430040396,
+    "apex": 148.62666666666672,
+    "duration": 1.6833333333333333,
+    "events": [
+     "jump",
+     "double"
+    ]
+   }
+  },
+  "air_turn": {
+   "score": 0.9720267856364696,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "turn_degrees": 43.615121754286896,
+    "lateral_distance": 92.08089999999993,
+    "exit_speed": 234.4789847158376,
+    "events": [
+     "turn"
+    ]
+   },
+   "sim": {
+    "turn_degrees": 43.129271805827756,
+    "lateral_distance": 90.63170398234523,
+    "exit_speed": 241.0381156190367,
+    "events": [
+     "turn"
+    ]
+   }
+  },
+  "slide": {
+   "score": 0.957171578025139,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "entry_speed": 260.0,
+    "distance": 249.37379999999985,
+    "duration": 0.7833366666666564,
+    "events": [
+     "slide"
+    ]
+   },
+   "sim": {
+    "entry_speed": 260.0,
+    "distance": 260.05408633587444,
+    "duration": 0.8,
+    "events": [
+     "slide"
+    ]
+   }
+  },
+  "wall_run": {
+   "score": 0.9587291509092779,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "distance": 163.1676,
+    "duration": 0.5833359999999885,
+    "height_change": 17.696399999999983,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim": {
+    "distance": 168.89419004637182,
+    "duration": 0.5833333333333334,
+    "height_change": 18.426745453849037,
+    "events": [
+     "wall"
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.9524737913886516,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "outward_speed": 204.6875,
+    "upward_speed": 282.40137175771997,
+    "range": 454.58547669749635,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   },
+   "sim": {
+    "outward_speed": 202.6917340968036,
+    "upward_speed": 280.006000240003,
+    "range": 432.9807525002819,
+    "events": [
+     "wall",
+     "kick"
+    ]
+   }
+  },
+  "collision": {
+   "score": 0.9986763216744603,
+   "match": true,
+   "direction": true,
+   "passed": true,
+   "real": {
+    "contact_time": 0.6656852917746191,
+    "travel": 173.32570306123424,
+    "tangential_speed": 199.168,
+    "events": [
+     "impact"
+    ]
+   },
+   "sim": {
+    "contact_time": 0.6665664449669717,
+    "travel": 173.30727569141476,
+    "tangential_speed": 199.16805491407516,
+    "events": [
+     "impact"
+    ]
+   }
+  }
+ }
+}
