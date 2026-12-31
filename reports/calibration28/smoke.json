@@ -1,0 +1,169 @@
+{
+  "physics_sha256": "21e1b975da9a0a20d17305899bf450a18cad486ada5d64331a5d4b87a1f4d49d",
+  "scripted": [
+    {
+      "course": "flat_sprint",
+      "layer": "off",
+      "decisions": 67,
+      "events": {},
+      "completed": true
+    },
+    {
+      "course": "slide_hurdle",
+      "layer": "off",
+      "decisions": 62,
+      "events": {
+        "slide": 1,
+        "slide_boost": 1,
+        "slide_cancel": 1,
+        "jump": 1
+      },
+      "completed": true
+    },
+    {
+      "course": "wall_corridor",
+      "layer": "off",
+      "decisions": 51,
+      "events": {
+        "jump": 1,
+        "wall": 1,
+        "kick": 1
+      },
+      "completed": true
+    },
+    {
+      "course": "double_wall",
+      "layer": "off",
+      "decisions": 72,
+      "events": {
+        "jump": 1,
+        "double": 1,
+        "wall": 2,
+        "kick": 2
+      },
+      "completed": true
+    },
+    {
+      "course": "d033_5pt_s0_o0",
+      "layer": "off",
+      "decisions": 279,
+      "events": {
+        "wall": 2,
+        "jump": 1,
+        "turn": 19
+      },
+      "completed": true
+    },
+    {
+      "course": "stim_combo_lane",
+      "layer": "off",
+      "decisions": 64,
+      "events": {
+        "jump": 1,
+        "wall": 1,
+        "slide": 1,
+        "slide_cancel": 1
+      },
+      "completed": true
+    }
+  ],
+  "city": {
+    "markers": 478,
+    "raw_overlaps": 64,
+    "max_drift_hu": 0.0,
+    "routes": [
+      {
+        "course": "d033_4pt_s1000_o0",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {},
+        "completed": false
+      },
+      {
+        "course": "d033_4pt_s1000_o1",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {},
+        "completed": false
+      },
+      {
+        "course": "d033_4pt_s1001_o0",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {},
+        "completed": false
+      },
+      {
+        "course": "d033_4pt_s1001_o1",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {},
+        "completed": false
+      },
+      {
+        "course": "d033_4pt_s1002_o0",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {
+          "step_up": 1
+        },
+        "completed": false
+      },
+      {
+        "course": "d033_4pt_s1002_o1",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {
+          "step_up": 2
+        },
+        "completed": false
+      },
+      {
+        "course": "d033_4pt_s1003_o0",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {
+          "wall": 1
+        },
+        "completed": false
+      },
+      {
+        "course": "d033_4pt_s1003_o1",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {
+          "wall": 1
+        },
+        "completed": false
+      },
+      {
+        "course": "d033_4pt_s9000_o0",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {},
+        "completed": false
+      },
+      {
+        "course": "d033_4pt_s9000_o1",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {},
+        "completed": false
+      },
+      {
+        "course": "d033_4pt_s9001_o0",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {},
+        "completed": false
+      },
+      {
+        "course": "d033_4pt_s9001_o1",
+        "layer": "calibrated",
+        "decisions": 12,
+        "events": {},
+        "completed": false
+      }
+    ]
+  }
+}

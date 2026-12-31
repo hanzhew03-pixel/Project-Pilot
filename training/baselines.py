@@ -86,6 +86,19 @@ def scripted_pilot_policy(obs, *, max_yaw_delta=18.0, use_stim=False):
         elif not grounded and not wall_running and double_avail and float(obs[3]) < -0.60 and ground_under > 0.95:
             jump = True
 
+        if use_stim and has_tactical_obs and stim_active > 0.5:
+            # Approach a lower target without adding upward kick velocity.
+            # Release wall intent once the forward probe sees landing support.
+            if not grounded and float(obs[19]) < 0 and float(obs[2]) > 1.0:
+                if wall_running:
+                    jump = False
+                if ground_far < 0.60:
+                    wall_intent = "none"
+            # Slide entry requires alignment with current horizontal velocity.
+            if crouch and grounded and float(obs[2]) > 1.0:
+                angle = -math.degrees(math.atan2(float(obs[1]), float(obs[0])))
+                yaw_delta = max(-max_yaw_delta, min(max_yaw_delta, angle))
+
     return PilotAction(
         forward=forward,
         right=right,

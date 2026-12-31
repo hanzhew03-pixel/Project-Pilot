@@ -150,7 +150,7 @@ class ActionCodec:
                 wall_intent=raw.wall_intent,
                 tactical=bool(raw.tactical) if self.allow_tactical else False,
             )
-        arr = np.asarray(raw, dtype=np.int64)
+        arr = np.asarray(raw)
         if not self.space.contains(arr):
             raise ValueError(f"action {raw!r} outside MultiDiscrete{self.space.nvec.tolist()}")
         return PilotAction(
