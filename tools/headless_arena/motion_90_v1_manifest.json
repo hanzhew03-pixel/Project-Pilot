@@ -1,7 +1,7 @@
 {
   "manifest": {
     "protocol": "motion-90-v1",
-    "revision": "a63c10b85586",
+    "revision": "893411ce23b8",
     "sessions": [
       "m90v2_s01",
       "m90v2_s02",

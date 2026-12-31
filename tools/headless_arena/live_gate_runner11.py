@@ -617,6 +617,36 @@ def _subsample_sim_to_times(sim_60hz, rel_times):
     return out
 
 
+def _interp_sim_to_times(sim_60hz, rel_times):
+    """Evaluate a 60 Hz passive rollout at arbitrary timestamps via causal floor/ceil linear interpolation.
+
+    Prevents nearest-tick rounding from snapping a moving timestamp (e.g. 0.16057 s)
+    forward into a future stopped tick (0.16667 s) while remaining strictly continuous.
+    """
+    if not sim_60hz or not rel_times:
+        raise ValueError("empty sim or rel_times")
+    dt = sim_60hz[1].t - sim_60hz[0].t if len(sim_60hz) > 1 else (1.0 / 60.0)
+    out = []
+    for rt in rel_times:
+        t = max(0.0, float(rt))
+        if t <= sim_60hz[0].t:
+            s = sim_60hz[0]
+            out.append(gx.TraceSample(t=t, pos=s.pos, vel=s.vel, grounded=s.grounded))
+            continue
+        if t >= sim_60hz[-1].t:
+            s = sim_60hz[-1]
+            out.append(gx.TraceSample(t=t, pos=s.pos, vel=s.vel, grounded=s.grounded))
+            continue
+        k = int(math.floor(t / dt))
+        k = max(0, min(len(sim_60hz) - 2, k))
+        s0, s1 = sim_60hz[k], sim_60hz[k + 1]
+        u = max(0.0, min(1.0, (t - s0.t) / max(1e-12, s1.t - s0.t)))
+        pos = tuple(s0.pos[i] + u * (s1.pos[i] - s0.pos[i]) for i in range(3))
+        vel = tuple(s0.vel[i] + u * (s1.vel[i] - s0.vel[i]) for i in range(3))
+        out.append(gx.TraceSample(t=t, pos=pos, vel=vel, grounded=(s0.grounded and s1.grounded)))
+    return out
+
+
 def _dedup_sort_samples(samples):
     """Ensure strictly increasing timestamps by keeping the richer sample on exact ties."""
     samples = sorted(samples, key=lambda s: s.t)
@@ -836,15 +866,17 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
             arena, start_pos=p0, start_vel=v0, start_yaw=frames[0].yaw,
             start_crouch=False, schedule=sched, lock_yaw_to_initial=True,
         )
-        # Keep symmetric 10 Hz grid when sim already stops on real's grid; only insert
-        # sim's 60 Hz stop time if a 1-tick straddle would otherwise jump +100 ms.
-        sim_s = _subsample_sim_to_times(sim_60, [s.t for s in real_s])
-        real_stop_i = next((i for i in range(1, len(real_s)) if _speed_xy(real_s[i].vel) <= 1e-2), None)
-        if real_stop_i is not None and _speed_xy(sim_s[real_stop_i].vel) > 1e-2:
-            sim_stop = next((s.t for s in sim_60[1:] if _speed_xy(s.vel) <= 1e-2), None)
+        # Evaluate passive braking continuously at real's WaitFrame timestamps so
+        # nearest-tick rounding cannot snap a moving frame (e.g. 0.1606 s) forward into
+        # a future zero-speed tick (0.1667 s), while keeping the straddle guard if sim
+        # finishes stopping just after real's first zero-speed frame.
+        sim_s = _interp_sim_to_times(sim_60, [s.t for s in real_s])
+        real_stop_i = next((i for i in range(1, len(real_s)) if _speed_xy(real_s[i].vel) <= 1e-3), None)
+        if real_stop_i is not None and _speed_xy(sim_s[real_stop_i].vel) > 1e-3:
+            sim_stop = next((s.t for s in sim_60[1:] if _speed_xy(s.vel) <= 1e-3), None)
             if sim_stop is not None:
                 t_grid = sorted({s.t for s in real_s} | {sim_stop})
-                sim_s = _subsample_sim_to_times(sim_60, t_grid)
+                sim_s = _interp_sim_to_times(sim_60, t_grid)
         return real_s, sim_s
 
     if skill == "freefall":

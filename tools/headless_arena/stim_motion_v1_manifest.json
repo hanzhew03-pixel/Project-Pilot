@@ -1,6 +1,6 @@
 {
   "protocol": "stim-motion-v1",
-  "revision": "a63c10b85586",
+  "revision": "893411ce23b8",
   "seed": 202612301,
   "config": "tools/headless_arena/config_motion_90_v1_frozen.json",
   "sessions": [

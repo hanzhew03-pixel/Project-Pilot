@@ -252,6 +252,46 @@ class TestLiveGateRunner11(unittest.TestCase):
             self.assertTrue(info["event_match"], f"{skill} event mismatch")
             self.assertGreaterEqual(info["score"], 0.95, f"{skill} self-consistency score {info['score']}")
 
+    def test_brake_causal_linear_interp_and_straddle_guard(self):
+        geo = pp.build_preflight_world()
+        geo.layers["calibrated"] = None
+        arena = Arena(geo, lgr.DEFAULT_CANDIDATE_CONFIG)
+
+        def _make_brake_log(t_mid, v_mid, t_stop, y_stop):
+            # Constant-speed cruise frame along wall-free +Y lane (x=0, yaw=90), then axis drop at v0=249.36
+            frames = [
+                lgr.M90Frame(seq=1, t=10.000, pos=(0.0, 0.0, 0.0), vel=(0.0, 260.0, 0.0),
+                             yaw=90.0, pitch=0.0, fwd=1.0, right=0.0, grounded=True, wall_running=False,
+                             crouched=False, sliding_flag=0, stim_active=False, held_jump=False, held_duck=False),
+                lgr.M90Frame(seq=2, t=10.0561 + t_mid, pos=(0.0, 14.586 + y_stop * 0.99, 0.0), vel=(0.0, v_mid, 0.0),
+                             yaw=90.0, pitch=0.0, fwd=0.0, right=0.0, grounded=True, wall_running=False,
+                             crouched=False, sliding_flag=0, stim_active=False, held_jump=False, held_duck=False),
+                lgr.M90Frame(seq=3, t=10.0561 + t_stop, pos=(0.0, 14.586 + y_stop, 0.0), vel=(0.0, 0.0, 0.0),
+                             yaw=90.0, pitch=0.0, fwd=0.0, right=0.0, grounded=True, wall_running=False,
+                             crouched=False, sliding_flag=0, stim_active=False, held_jump=False, held_duck=False),
+                lgr.M90Frame(seq=4, t=10.0561 + t_stop + 0.11, pos=(0.0, 14.586 + y_stop, 0.0), vel=(0.0, 0.0, 0.0),
+                             yaw=90.0, pitch=0.0, fwd=0.0, right=0.0, grounded=True, wall_running=False,
+                             crouched=False, sliding_flag=0, stim_active=False, held_jump=False, held_duck=False),
+            ]
+            events = [
+                lgr.M90Event(kind="axis", t=10.0667, pos=(0.0, 14.586, 0.0), vel=(0.0, 249.362, 0.0), fwd=0.0, right=0.0),
+            ]
+            return frames, events
+
+        # Case 1 (dryrun_v2_s03_t0 boundary): moving at t=0.16057 s (v=8.69 HU/s), zero at 0.27722 s.
+        # Linear interpolation must NOT snap 0.16057 forward to 0.16667 zero-speed tick.
+        f1, e1 = _make_brake_log(t_mid=0.16057, v_mid=8.69, t_stop=0.27722, y_stop=19.863)
+        r1, s1 = lgr.slice_and_replay_maneuver(arena, "brake", f1, e1)
+        c1 = gx.pair_with_direction_check(gx.extract_brake(r1), gx.extract_brake(s1))
+        self.assertGreaterEqual(c1["score"], 0.99, f"Case 1 regressed: {c1}")
+
+        # Case 2 (straddle boundary): stopped at t=0.1613 s while sim stops at 0.16667 s.
+        # Straddle guard must rescue sim instead of jumping +110 ms to next 10 Hz frame.
+        f2, e2 = _make_brake_log(t_mid=0.0613, v_mid=124.6, t_stop=0.1613, y_stop=19.863)
+        r2, s2 = lgr.slice_and_replay_maneuver(arena, "brake", f2, e2)
+        c2 = gx.pair_with_direction_check(gx.extract_brake(r2), gx.extract_brake(s2))
+        self.assertGreaterEqual(c2["score"], 0.95, f"Case 2 straddle regressed: {c2}")
+
 
 if __name__ == "__main__":
     unittest.main()
