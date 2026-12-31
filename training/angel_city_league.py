@@ -70,54 +70,141 @@ def _clone_policy(src: FactorizedMLPPolicy, *, noise_std: float = 0.0, rng=None)
     return dst
 
 
+@dataclass(frozen=True)
+class WallPriorityTimeConfig:
+    """Time-bonus & ground-walk-penalty scoring rewarding long continuous wall-runs.
+
+    Anti-farming guarantees (D-024/D-025/D-040):
+    - Time bonuses settle ONLY on completed routes (failed/fallen routes pay full time_limit).
+    - Only sustained same-wall tangent segments (>= 3 decisions, >= 40 HU) earn credit;
+      continuous runs beyond `long_wall_threshold_hu` earn an extra progressive rate.
+    - Total wall time bonus is capped at `max_wall_bonus_frac * elapsed_s`.
+    - Ground-walking beyond `ground_grace_ratio` incurs linear time penalty, plus an
+      extra flat penalty for pure street-walkers (0 sustained wall-runs & high ground ratio).
+    """
+
+    base_bonus_s_per_hu: float = 0.0045
+    long_wall_threshold_hu: float = 150.0
+    long_wall_extra_s_per_hu: float = 0.0035
+    max_wall_bonus_frac: float = 0.40
+    ground_grace_ratio: float = 0.30
+    ground_penalty_per_s: float = 0.55
+    pure_walker_ratio_thresh: float = 0.65
+    pure_walker_flat_penalty_s: float = 2.50
+
+
+def compute_wall_priority_time(
+    ep: dict,
+    *,
+    time_limit: float,
+    cfg: WallPriorityTimeConfig = WallPriorityTimeConfig(),
+) -> dict:
+    """Compute effective league time with progressive long-wall bonus & ground-walk penalty."""
+    completed = bool(ep.get("completed", False))
+    elapsed = float(ep.get("elapsed_s", time_limit))
+    g_time = max(0.0, float(ep.get("ground_walk_time_s", 0.0)))
+    g_ratio = max(0.0, min(1.0, float(ep.get("ground_walk_ratio", 0.0))))
+    segs = [float(d) for d in ep.get("wall_segments_hu", ()) if float(d) >= 40.0]
+
+    excess_ground_s = max(0.0, g_time - cfg.ground_grace_ratio * max(elapsed, 0.0))
+    ground_penalty_s = cfg.ground_penalty_per_s * excess_ground_s
+    if not segs and g_ratio > cfg.pure_walker_ratio_thresh:
+        ground_penalty_s += cfg.pure_walker_flat_penalty_s
+
+    if not completed:
+        eff = float(time_limit) + ground_penalty_s
+        return {
+            "effective_time_s": round(eff, 3),
+            "wall_time_bonus_s": 0.0,
+            "ground_walk_penalty_s": round(ground_penalty_s, 3),
+        }
+
+    raw_bonus = 0.0
+    for d in segs:
+        raw_bonus += cfg.base_bonus_s_per_hu * d
+        if d > cfg.long_wall_threshold_hu:
+            raw_bonus += cfg.long_wall_extra_s_per_hu * (d - cfg.long_wall_threshold_hu)
+    wall_bonus_s = min(cfg.max_wall_bonus_frac * elapsed, raw_bonus)
+    eff = max(0.50 * elapsed, elapsed - wall_bonus_s + ground_penalty_s)
+    return {
+        "effective_time_s": round(eff, 3),
+        "wall_time_bonus_s": round(wall_bonus_s, 3),
+        "ground_walk_penalty_s": round(ground_penalty_s, 3),
+    }
+
+
 def rollout_collect_own_trajectory(
     bundle: CourseBundle,
     policy: FactorizedMLPPolicy,
     *,
     seed: int = 0,
     explore_prob: float = 0.0,
+    wall_seek_prob: float = 0.0,
     rng=None,
     max_decisions: int = 620,
+    time_cfg: WallPriorityTimeConfig = WallPriorityTimeConfig(),
 ):
-    """Run policy on a route and capture its OWN (obs, action) trajectory for champion distillation."""
-    env = PilotArenaEnv(
-        bundle,
-        config_path=MOTION_CONFIG,
-        decision_ticks=3,
-        enable_sensors=True,
-        allow_tactical=False,
-    )
-    obs, _ = env.reset(seed=seed)
+    """Run policy on a route and capture its OWN (obs, action) trajectory + wall-priority score."""
     r = np.random.default_rng(seed) if rng is None else rng
     traj_obs, traj_acts = [], []
-    completed = False
-    fell = False
-    elapsed_s = float(bundle.route.time_limit)
-    mean_speed_xy = 0.0
 
-    for _ in range(max_decisions):
-        if not np.isfinite(obs).all():
-            return False, True, float(bundle.route.time_limit), 0.0, [], []
+    def _policy_with_explore(obs):
         use_stoch = explore_prob > 0.0 and float(r.random()) < explore_prob
-        act = policy.act(obs, rng=r, deterministic=not use_stoch)[0]
+        act = np.asarray(policy.act(obs, rng=r, deterministic=not use_stoch)[0], dtype=np.int64).copy()
+        # Optional West-sector exploration: when grounded near a runnable building wall,
+        # occasionally jump toward it so competitors discover faster wall-running lines!
+        if wall_seek_prob > 0.0 and len(obs) >= 47:
+            grounded = float(obs[7]) > 0.5
+            on_wall = float(obs[10]) > 0.5
+            s = obs[-21:]
+            r_dist, r_run = float(s[0]), float(s[1])
+            l_dist, l_run = float(s[12]), float(s[13])
+            if grounded and not on_wall and float(r.random()) < wall_seek_prob:
+                if l_run > 0.5 and l_dist < 0.55 and (r_run < 0.5 or l_dist <= r_dist):
+                    act[3] = 1  # jump
+                    act[6] = 1  # wall_intent = left
+                elif r_run > 0.5 and r_dist < 0.55:
+                    act[3] = 1  # jump
+                    act[6] = 2  # wall_intent = right
+            elif on_wall and float(obs[12]) < 0.65 and float(r.random()) < wall_seek_prob:
+                # Encourage staying on the wall longer instead of prematurely jumping off
+                act[3] = 0
+                act[6] = 3  # auto keep wall
         traj_obs.append(obs.copy())
-        traj_acts.append(np.asarray(act, dtype=np.int64))
-        obs, _, term, trunc, info = env.step(act)
-        if term or trunc:
-            m = info["metrics"]
-            completed = bool(m.completed)
-            fell = str(m.termination_reason) == "fell"
-            elapsed_s = float(m.elapsed_s) if completed else float(bundle.route.time_limit)
-            mean_speed_xy = float(m.mean_speed_xy)
-            break
-    return completed, fell, elapsed_s, mean_speed_xy, traj_obs, traj_acts
+        traj_acts.append(act.copy())
+        return act
+
+    ep, _, _, _ = rollout_episode(
+        bundle,
+        _policy_with_explore,
+        seed=seed,
+        max_decisions=max_decisions,
+    )
+    score = compute_wall_priority_time(ep, time_limit=float(bundle.route.time_limit), cfg=time_cfg)
+    return (
+        bool(ep["completed"]),
+        bool(ep["fell"]),
+        float(score["effective_time_s"]),
+        float(ep["elapsed_s"]),
+        float(ep["mean_speed_xy"]),
+        traj_obs,
+        traj_acts,
+    )
 
 
-def _summarize_penalized_time(bundles: list[tuple[str, CourseBundle, int]], policy: FactorizedMLPPolicy) -> dict:
-    """Evaluate policy deterministically and compute D-029 penalized time + wall-run stats."""
+def _summarize_penalized_time(
+    bundles: list[tuple[str, CourseBundle, int]],
+    policy: FactorizedMLPPolicy,
+    *,
+    time_cfg: WallPriorityTimeConfig = WallPriorityTimeConfig(),
+) -> dict:
+    """Evaluate policy deterministically and compute raw + wall-priority effective time & wall stats."""
     eps = []
     infer_ms = []
     penalized = []
+    eff_times = []
+    bonuses = []
+    penalties = []
     for _, bundle, sd in bundles:
         ep, ms, _, _ = rollout_episode(
             bundle,
@@ -128,6 +215,10 @@ def _summarize_penalized_time(bundles: list[tuple[str, CourseBundle, int]], poli
         eps.append(ep)
         infer_ms.extend(ms)
         penalized.append(float(ep["elapsed_s"]) if ep["completed"] else float(bundle.route.time_limit))
+        wt = compute_wall_priority_time(ep, time_limit=float(bundle.route.time_limit), cfg=time_cfg)
+        eff_times.append(wt["effective_time_s"])
+        bonuses.append(wt["wall_time_bonus_s"])
+        penalties.append(wt["ground_walk_penalty_s"])
 
     n = len(eps)
     comp = sum(1 for e in eps if e["completed"])
@@ -139,7 +230,12 @@ def _summarize_penalized_time(bundles: list[tuple[str, CourseBundle, int]], poli
         "completion_rate": round(comp / n, 4) if n else 0.0,
         "fall_count": falls,
         "mean_penalized_time_s": round(float(np.mean(penalized)), 3) if n else 0.0,
+        "mean_effective_time_s": round(float(np.mean(eff_times)), 3) if n else 0.0,
+        "mean_wall_bonus_s": round(float(np.mean(bonuses)), 3) if n else 0.0,
+        "mean_ground_penalty_s": round(float(np.mean(penalties)), 3) if n else 0.0,
+        "mean_ground_walk_ratio": round(float(np.mean([e["ground_walk_ratio"] for e in eps])), 4) if n else 0.0,
         "mean_speed_xy": round(float(np.mean([e["mean_speed_xy"] for e in eps])), 2) if n else 0.0,
+        "mean_wall_total_disp_hu": round(float(np.mean([e["wall_total_disp_hu"] for e in eps])), 2) if n else 0.0,
         "wall_max_duration_s": round(max((e["wall_max_duration_s"] for e in eps), default=0.0), 3),
         "wall_max_disp_hu": round(max((e["wall_max_disp_hu"] for e in eps), default=0.0), 2),
         "sustained_wall_episodes": sum(1 for e in eps if e["wall_segments_sustained"] > 0),
@@ -155,13 +251,14 @@ class CompetitorSpec:
     explore_prob: float
     wall_weight: int
     warmstart: bool
+    wall_seek_prob: float = 0.0
 
 
 DEFAULT_COMPETITORS = (
-    CompetitorSpec("M1_steady_128", (128, 128), 1.0e-3, 0.00, 1, True),
-    CompetitorSpec("M2_explore_128", (128, 128), 1.5e-3, 0.08, 2, True),
-    CompetitorSpec("M3_wide_192", (192, 192), 2.0e-3, 0.05, 2, False),
-    CompetitorSpec("M4_wall_hunter_128", (128, 128), 1.4e-3, 0.10, 4, True),
+    CompetitorSpec("M1_wall_steady_192", (192, 192), 1.0e-3, 0.02, 2, True, 0.25),
+    CompetitorSpec("M2_wall_seeker_192", (192, 192), 1.4e-3, 0.06, 4, True, 0.50),
+    CompetitorSpec("M3_wall_hunter_128", (128, 128), 1.5e-3, 0.08, 4, False, 0.45),
+    CompetitorSpec("M4_lava_floor_192", (192, 192), 1.6e-3, 0.08, 5, True, 0.65),
 )
 
 
@@ -192,12 +289,13 @@ class LeagueBudget:
 
 
 def _rank_key(can_stats: dict, val_stats: dict) -> tuple:
-    """D-024/D-029 fair tournament ranking key (higher is better)."""
+    """D-024/D-029 fair tournament ranking key using wall-priority effective time (higher is better)."""
+    eff_t = float(val_stats.get("mean_effective_time_s", val_stats["mean_penalized_time_s"]))
     return (
         float(can_stats["completion_rate"]),
         float(val_stats["completion_rate"]),
         -float(val_stats["fall_count"]),
-        -float(val_stats["mean_penalized_time_s"]),
+        -eff_t,
         float(val_stats["mean_speed_xy"]),
     )
 
@@ -266,9 +364,11 @@ def run_angel_city_league(
             record_expert_for_dagger=True,
         )
         if ep["completed"] and not ep["fell"]:
+            wt0 = compute_wall_priority_time(ep, time_limit=float(budget.time_limit_s))
             champion_pool[bundle.route.name] = {
                 "bundle": bundle,
                 "seed": sd,
+                "effective_time_s": float(wt0["effective_time_s"]),
                 "elapsed_s": float(ep["elapsed_s"]),
                 "mean_speed_xy": float(ep["mean_speed_xy"]),
                 "source": "scripted_baseline",
@@ -381,21 +481,25 @@ def run_angel_city_league(
                 if not math.isfinite(last_loss) or not _policy_is_finite(pol):
                     raise RuntimeError(f"D-016 stop: non-finite loss/weights in {spec.name} round {r}")
 
-            # Explore West Train-Sector to harvest strictly faster, fall-free champion trajectories!
+            # Explore West Train-Sector to harvest strictly lower wall-priority effective_time_s trajectories!
             # Stage upgrades in pending_upgrades and commit after the round so all competitors
             # train on the exact same pool within a round (order-independent standings).
             rng_exp = np.random.default_rng(budget.seed + r * 503 + idx * 41)
             for rname, rec in champion_pool.items():
-                best_t = pending_upgrades[rname]["elapsed_s"] if rname in pending_upgrades else rec["elapsed_s"]
-                trials_to_try = [0.0] + ([spec.explore_prob] if spec.explore_prob > 0.0 else [])
-                for ep_p in trials_to_try:
-                    comp, fell, elap, mspd, tobs, tacts = rollout_collect_own_trajectory(
-                        rec["bundle"], pol, seed=rec["seed"], explore_prob=ep_p, rng=rng_exp,
+                best_eff = pending_upgrades[rname]["effective_time_s"] if rname in pending_upgrades else rec["effective_time_s"]
+                trials_to_try = [(0.0, 0.0)]
+                if spec.explore_prob > 0.0 or spec.wall_seek_prob > 0.0:
+                    trials_to_try.append((spec.explore_prob, spec.wall_seek_prob))
+                for ep_p, ws_p in trials_to_try:
+                    comp, fell, eff_t, elap, mspd, tobs, tacts = rollout_collect_own_trajectory(
+                        rec["bundle"], pol, seed=rec["seed"], explore_prob=ep_p,
+                        wall_seek_prob=ws_p, rng=rng_exp,
                         max_decisions=int(budget.time_limit_s * 20) + 10,
                     )
-                    if comp and not fell and tobs and elap < best_t - budget.speedup_margin_s:
-                        best_t = elap
+                    if comp and not fell and tobs and eff_t < best_eff - budget.speedup_margin_s:
+                        best_eff = eff_t
                         pending_upgrades[rname] = {
+                            "effective_time_s": eff_t,
                             "elapsed_s": elap,
                             "mean_speed_xy": mspd,
                             "source": f"{spec.name}_r{r}",
@@ -422,7 +526,12 @@ def run_angel_city_league(
                 "val_completion": val_st["completion_rate"],
                 "val_falls": val_st["fall_count"],
                 "val_penalized_time_s": val_st["mean_penalized_time_s"],
+                "val_effective_time_s": val_st["mean_effective_time_s"],
+                "val_wall_bonus_s": val_st["mean_wall_bonus_s"],
+                "val_ground_penalty_s": val_st["mean_ground_penalty_s"],
+                "val_ground_walk_ratio": val_st["mean_ground_walk_ratio"],
                 "val_mean_speed_xy": val_st["mean_speed_xy"],
+                "val_mean_wall_disp_hu": val_st["mean_wall_total_disp_hu"],
                 "val_wall_max_disp_hu": val_st["wall_max_disp_hu"],
                 "_rank_key": rk,
                 "_idx": idx,
@@ -515,14 +624,21 @@ def evaluate_league_champion(
         (cname, make_course(cname, seed=sd), sd) for cname, sd in CANONICAL_BASIC_COURSES
     ]
 
-    # Compute penalized time for champion vs scripted on blind East long routes
+    # Compute raw & wall-priority effective time for scripted baseline on blind East long routes
     scripted_blind_times = []
+    scripted_blind_eff = []
+    scripted_blind_gwalk = []
+    scripted_blind_wdisp = []
     for _, b, sd in blind_ac:
         ep, _, _, _ = rollout_episode(
             b, lambda o: scripted_pilot_policy(o, use_stim=False),
             seed=sd, max_decisions=int(time_limit_s * 20) + 10,
         )
         scripted_blind_times.append(float(ep["elapsed_s"]) if ep["completed"] else float(time_limit_s))
+        wt = compute_wall_priority_time(ep, time_limit=float(time_limit_s))
+        scripted_blind_eff.append(wt["effective_time_s"])
+        scripted_blind_gwalk.append(float(ep["ground_walk_ratio"]))
+        scripted_blind_wdisp.append(float(ep["wall_total_disp_hu"]))
 
     champ_blind_summary = _summarize_penalized_time(blind_ac, champ)
     report = {
@@ -540,6 +656,9 @@ def evaluate_league_champion(
         "blind_east_long_4wp": {
             "champion_with_penalized_time": champ_blind_summary,
             "scripted_mean_penalized_time_s": round(float(np.mean(scripted_blind_times)), 3) if scripted_blind_times else 0.0,
+            "scripted_mean_effective_time_s": round(float(np.mean(scripted_blind_eff)), 3) if scripted_blind_eff else 0.0,
+            "scripted_mean_ground_walk_ratio": round(float(np.mean(scripted_blind_gwalk)), 4) if scripted_blind_gwalk else 0.0,
+            "scripted_mean_wall_total_disp_hu": round(float(np.mean(scripted_blind_wdisp)), 2) if scripted_blind_wdisp else 0.0,
             **evaluate_suite_paired(champ, blind_ac, include_scripted=True),
         },
         "val_mid_long_4wp": evaluate_suite_paired(champ, val_ac, include_scripted=True),

@@ -258,6 +258,7 @@ def rollout_episode(bundle: CourseBundle, policy_fn, *, seed: int = 0,
     wall_segments = []  # list of (duration_s, along_wall_disp_hu, steps)
     wall_seg_steps = 0
     kick_count = 0
+    ground_walk_s = 0.0
     t_cur = 0.0
 
     completed = False
@@ -286,6 +287,8 @@ def rollout_episode(bundle: CourseBundle, policy_fn, *, seed: int = 0,
             kick_count += 1
 
         wn = env.arena.wall_normal
+        if t_cur > 0.40 and env._grounded and not env.arena.in_slide and wn is None:
+            ground_walk_s += env.dt_decision
         if wn is not None:
             wn_xy = np.array([float(wn[0]), float(wn[1])], dtype=float)
             wn_norm = float(np.linalg.norm(wn_xy))
@@ -334,9 +337,12 @@ def rollout_episode(bundle: CourseBundle, policy_fn, *, seed: int = 0,
     max_wall_disp = max((s[1] for s in wall_segments), default=0.0)
     tot_wall_disp = sum(s[1] for s in wall_segments)
     sustained_wall_segments = sum(1 for d, disp, st in wall_segments if st >= 3 and disp >= 40.0)
+    sustained_wall_disps = [round(float(disp), 2) for _, disp, st in wall_segments if st >= 3 and disp >= 40.0]
 
     mean_spd = float(m.mean_speed_xy) if m is not None else (float(np.mean(step_speeds)) if step_speeds else 0.0)
     peak_spd = float(m.peak_speed_xy) if m is not None else (float(max(step_speeds)) if step_speeds else 0.0)
+    elapsed_val = float(m.elapsed_s) if m is not None else float(t_cur)
+    ground_walk_ratio = min(1.0, ground_walk_s / max(elapsed_val, 1e-6))
     ep = {
         "course": bundle.route.name,
         "seed": int(seed),
@@ -344,11 +350,14 @@ def rollout_episode(bundle: CourseBundle, policy_fn, *, seed: int = 0,
         "reason": term_reason,
         "fell": term_reason == "fell",
         "waypoints": f"{m.waypoints_reached}/{m.total_waypoints}" if m is not None else f"{env.referee.wp_index}/{len(env.route.waypoints)}",
-        "elapsed_s": round(float(m.elapsed_s), 3) if m is not None else round(t_cur, 3),
+        "elapsed_s": round(elapsed_val, 3),
         "mean_speed_xy": round(mean_spd, 2),
         "peak_speed_xy": round(peak_spd, 2),
         "total_xy_travel_hu": round(total_xy_travel, 2),
+        "ground_walk_time_s": round(ground_walk_s, 3),
+        "ground_walk_ratio": round(ground_walk_ratio, 4),
         "wall_segments_sustained": sustained_wall_segments,
+        "wall_segments_hu": sustained_wall_disps,
         "wall_max_duration_s": round(max_wall_dur, 3),
         "wall_total_duration_s": round(tot_wall_dur, 3),
         "wall_max_disp_hu": round(max_wall_disp, 2),

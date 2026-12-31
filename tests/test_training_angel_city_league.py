@@ -5,8 +5,10 @@ import numpy as np
 from training.angel_city_league import (
     DEFAULT_COMPETITORS,
     LeagueBudget,
+    WallPriorityTimeConfig,
     _clone_policy,
     _rank_key,
+    compute_wall_priority_time,
 )
 from training.policy import FactorizedMLPPolicy
 
@@ -40,6 +42,37 @@ class TestAngelCityLeague(unittest.TestCase):
         np.testing.assert_allclose(v0, v1, atol=1e-7)
         self.assertTrue(np.isfinite(l2).all() and np.isfinite(v2).all())
         self.assertGreater(float(np.abs(l2 - l0).max()), 1e-6)
+
+    def test_wall_priority_rewards_long_continuous_wallrun_and_penalizes_street_walker(self):
+        cfg = WallPriorityTimeConfig()
+        # 1. Pure street-walker (0 wall-runs, 90% ground walking) gets heavy time penalty
+        walker = compute_wall_priority_time(
+            {"completed": True, "elapsed_s": 10.0, "ground_walk_time_s": 9.0, "ground_walk_ratio": 0.90, "wall_segments_hu": []},
+            time_limit=30.0, cfg=cfg,
+        )
+        # 2. Short wall-runner (two 100 HU walls = 200 HU total, 35% ground) gets moderate bonus
+        short_w = compute_wall_priority_time(
+            {"completed": True, "elapsed_s": 10.0, "ground_walk_time_s": 3.5, "ground_walk_ratio": 0.35, "wall_segments_hu": [100.0, 100.0]},
+            time_limit=30.0, cfg=cfg,
+        )
+        # 3. Long continuous wall-runner (one 200 HU wall = 200 HU total, 35% ground) gets HIGHER bonus than two 100 HU walls!
+        long_w = compute_wall_priority_time(
+            {"completed": True, "elapsed_s": 10.0, "ground_walk_time_s": 3.5, "ground_walk_ratio": 0.35, "wall_segments_hu": [200.0]},
+            time_limit=30.0, cfg=cfg,
+        )
+        # 4. Failed route gets ZERO wall bonus and full time_limit penalty (anti-farming)
+        failed = compute_wall_priority_time(
+            {"completed": False, "elapsed_s": 8.0, "ground_walk_time_s": 1.0, "ground_walk_ratio": 0.12, "wall_segments_hu": [500.0]},
+            time_limit=30.0, cfg=cfg,
+        )
+        self.assertGreater(walker["ground_walk_penalty_s"], 5.0)
+        self.assertEqual(walker["wall_time_bonus_s"], 0.0)
+        self.assertGreater(walker["effective_time_s"], 15.0)
+        self.assertGreater(long_w["wall_time_bonus_s"], short_w["wall_time_bonus_s"])
+        self.assertLess(long_w["effective_time_s"], short_w["effective_time_s"])
+        self.assertLess(short_w["effective_time_s"], walker["effective_time_s"])
+        self.assertEqual(failed["wall_time_bonus_s"], 0.0)
+        self.assertGreaterEqual(failed["effective_time_s"], 30.0)
 
 
 if __name__ == "__main__":
