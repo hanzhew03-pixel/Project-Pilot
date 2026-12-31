@@ -5,6 +5,7 @@ single wallruns, double-wall transfers, and D-033 random-order 5-point routes,
 with anti-forgetting replay mixing and strict train/eval seed separation.
 """
 from dataclasses import dataclass
+import math
 import numpy as np
 
 from .routes import CourseBundle, make_course, routes_from_angel_city_geometry
@@ -22,6 +23,8 @@ class CurriculumStage:
     min_completion_rate: float = 0.85
     min_mean_speed_xy: float = 180.0
     description: str = ""
+    blind_eval_seeds: tuple = ()
+    min_blind_completion_rate: float = None
 
     def __post_init__(self):
         if not self.train_seeds or not self.eval_seeds:
@@ -29,8 +32,20 @@ class CurriculumStage:
         overlap = set(self.train_seeds).intersection(self.eval_seeds)
         if overlap:
             raise ValueError(f"train/eval seed leakage detected in stage {self.name}: {sorted(overlap)}")
+        if self.blind_eval_seeds:
+            bset = set(self.blind_eval_seeds)
+            leak_train = bset.intersection(self.train_seeds)
+            leak_eval = bset.intersection(self.eval_seeds)
+            if leak_train or leak_eval:
+                raise ValueError(
+                    f"blind_eval_seeds leakage detected in stage {self.name}: "
+                    f"train={sorted(leak_train)}, eval={sorted(leak_eval)}"
+                )
         if not (0.0 < self.min_completion_rate <= 1.0):
             raise ValueError("min_completion_rate must be in (0, 1]")
+        if self.min_blind_completion_rate is not None:
+            if not (0.0 < float(self.min_blind_completion_rate) <= 1.0):
+                raise ValueError("min_blind_completion_rate must be in (0, 1]")
 
 
 DEFAULT_CURRICULUM = (
@@ -90,14 +105,21 @@ DEFAULT_CURRICULUM = (
 class CurriculumScheduler:
     """Deterministic staged curriculum with anti-forgetting replay mix."""
 
-    def __init__(self, stages=DEFAULT_CURRICULUM, *, replay_ratio=0.25, seed=0):
+    def __init__(self, stages=DEFAULT_CURRICULUM, *, replay_ratio=0.25, seed=0,
+                 require_blind_min_completion=None):
         stages = tuple(stages)
         if not stages:
             raise ValueError("stages must be non-empty")
         if not (0.0 <= replay_ratio < 1.0):
             raise ValueError("replay_ratio must be in [0, 1)")
+        if require_blind_min_completion is not None:
+            if not (0.0 < float(require_blind_min_completion) <= 1.0):
+                raise ValueError("require_blind_min_completion must be in (0, 1]")
         self.stages = stages
         self.replay_ratio = float(replay_ratio)
+        self.require_blind_min_completion = (
+            None if require_blind_min_completion is None else float(require_blind_min_completion)
+        )
         self.current_index = 0
         self.rng = np.random.default_rng(seed)
 
@@ -134,12 +156,36 @@ class CurriculumScheduler:
                 suite.append((st.course_name, int(s)))
         return tuple(suite)
 
-    def maybe_promote(self, *, completion_rate, mean_speed_xy):
-        """Promote to the next stage when current-stage eval thresholds are met."""
+    def blind_eval_suite(self, *, include_prior=False):
+        """Return paired (course_name, seed) list for held-out blind evaluation seeds."""
+        indices = range(self.current_index + 1) if include_prior else (self.current_index,)
+        suite = []
+        for idx in indices:
+            st = self.stages[idx]
+            for s in st.blind_eval_seeds:
+                suite.append((st.course_name, int(s)))
+        return tuple(suite)
+
+    def maybe_promote(self, *, completion_rate, mean_speed_xy, blind_completion_rate=None):
+        """Promote to the next stage when current-stage eval (and optional blind) thresholds are met."""
         if self.is_final_stage:
             return False
+        comp = float(completion_rate)
+        spd = float(mean_speed_xy)
+        if not (math.isfinite(comp) and math.isfinite(spd)):
+            return False
         st = self.current_stage
-        if float(completion_rate) >= st.min_completion_rate and float(mean_speed_xy) >= st.min_mean_speed_xy:
+        blind_floors = [
+            f for f in (st.min_blind_completion_rate, self.require_blind_min_completion)
+            if f is not None
+        ]
+        if blind_floors:
+            if blind_completion_rate is None:
+                return False
+            blind_val = float(blind_completion_rate)
+            if not math.isfinite(blind_val) or blind_val < max(float(f) for f in blind_floors):
+                return False
+        if comp >= st.min_completion_rate and spd >= st.min_mean_speed_xy:
             self.current_index += 1
             return True
         return False
@@ -183,3 +229,105 @@ class AngelCityRouteFactory:
             for route in routes:
                 bundles.append(CourseBundle(self.geo, route, clip_mode=self.clip_mode))
         return bundles
+
+
+@dataclass(frozen=True)
+class AngelCityCurriculumPlan:
+    """Opt-in curriculum plan pairing staged specs with real Angel City CourseBundles."""
+
+    stages: tuple
+    factory: AngelCityRouteFactory
+    train_bundles: tuple
+    eval_suite: tuple
+    blind_eval_suite: tuple
+    train_suite: tuple = ()
+
+    def resolve_bundle(self, seed):
+        """Return deterministic CourseBundle for a seed across train/eval/blind suites."""
+        s_int = int(seed)
+        for suite in (self.train_suite, self.eval_suite, self.blind_eval_suite):
+            for bundle, s in suite:
+                if int(s) == s_int:
+                    return bundle
+        raise ValueError(f"seed {seed!r} not found in AngelCityCurriculumPlan")
+
+
+def build_angel_city_curriculum(
+    geo,
+    *,
+    clip_mode="off",
+    count=4,
+    train_seeds=(1000, 1001, 1002, 1003),
+    eval_seeds=(9000, 9001),
+    blind_eval_seeds=(9500, 9501),
+    min_sep=220.0,
+    time_limit=45.0,
+    num_orders=1,
+    min_completion_rate=0.80,
+    min_blind_completion_rate=0.75,
+    min_mean_speed_xy=200.0,
+    include_synthetic_stages=True,
+):
+    """Build an opt-in offline curriculum extending DEFAULT_CURRICULUM with Angel City geometry.
+
+    Leaves DEFAULT_CURRICULUM untouched while enforcing strict disjointness
+    across Angel City train, eval, and held-out blind evaluation seeds.
+    """
+    t_seeds = tuple(int(s) for s in train_seeds)
+    e_seeds = tuple(int(s) for s in eval_seeds)
+    b_seeds = tuple(int(s) for s in blind_eval_seeds)
+    if not b_seeds:
+        raise ValueError("blind_eval_seeds must be non-empty")
+
+    factory = AngelCityRouteFactory(
+        geo,
+        clip_mode=clip_mode,
+        count=count,
+        train_seeds=t_seeds,
+        eval_seeds=e_seeds,
+        min_sep=min_sep,
+        time_limit=time_limit,
+    )
+    stage_id = len(DEFAULT_CURRICULUM) if include_synthetic_stages else 0
+    ac_stage = CurriculumStage(
+        stage_id=stage_id,
+        name="angel_city_nav",
+        course_name="angel_city_nav",
+        train_seeds=t_seeds,
+        eval_seeds=e_seeds,
+        blind_eval_seeds=b_seeds,
+        min_completion_rate=min_completion_rate,
+        min_blind_completion_rate=min_blind_completion_rate,
+        min_mean_speed_xy=min_mean_speed_xy,
+        description="Offline real Angel City geometry navigation with held-out blind evaluation seeds.",
+    )
+
+    train_suite = []
+    for s in t_seeds:
+        for route in routes_from_angel_city_geometry(
+            geo, count=count, seed=s, num_orders=num_orders, min_sep=min_sep, time_limit=time_limit
+        ):
+            train_suite.append((CourseBundle(geo, route, clip_mode=clip_mode), s))
+    train_bundles = tuple(b for b, _ in train_suite)
+    eval_suite = []
+    for s in e_seeds:
+        for route in routes_from_angel_city_geometry(
+            geo, count=count, seed=s, num_orders=num_orders, min_sep=min_sep, time_limit=time_limit
+        ):
+            eval_suite.append((CourseBundle(geo, route, clip_mode=clip_mode), s))
+    blind_suite = []
+    for s in b_seeds:
+        for route in routes_from_angel_city_geometry(
+            geo, count=count, seed=s, num_orders=num_orders, min_sep=min_sep, time_limit=time_limit
+        ):
+            blind_suite.append((CourseBundle(geo, route, clip_mode=clip_mode), s))
+
+    stages = (*DEFAULT_CURRICULUM, ac_stage) if include_synthetic_stages else (ac_stage,)
+    return AngelCityCurriculumPlan(
+        stages=stages,
+        factory=factory,
+        train_bundles=train_bundles,
+        eval_suite=tuple(eval_suite),
+        blind_eval_suite=tuple(blind_suite),
+        train_suite=tuple(train_suite),
+    )

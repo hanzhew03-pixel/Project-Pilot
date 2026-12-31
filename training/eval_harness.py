@@ -13,7 +13,7 @@ from .baselines import scripted_pilot_policy
 from .env import PilotArenaEnv
 from .movement_metrics import StepRecord, analyze_movement_episode
 from .policy import FactorizedMLPPolicy
-from .routes import make_course
+from .routes import CourseBundle, make_course
 
 
 DEFAULT_EVAL_SUITE = (
@@ -37,8 +37,13 @@ def evaluate_policy(policy_fn, *, label, is_scripted_baseline,
 
     episodes = []
     infer_ms = []
-    for course_name, seed in suite:
-        bundle = make_course(course_name, seed=seed)
+    for course_item, seed in suite:
+        if isinstance(course_item, CourseBundle):
+            bundle = course_item
+            course_name = bundle.route.name
+        else:
+            course_name = str(course_item)
+            bundle = make_course(course_name, seed=seed)
         env_kwargs = dict(
             decision_ticks=decision_ticks,
             enable_sensors=enable_sensors,

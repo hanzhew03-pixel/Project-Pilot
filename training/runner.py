@@ -12,7 +12,7 @@ from pathlib import Path
 import time
 import numpy as np
 
-from .curriculum import CurriculumScheduler, DEFAULT_CURRICULUM
+from .curriculum import AngelCityCurriculumPlan, CurriculumScheduler, DEFAULT_CURRICULUM
 from .env import PilotArenaEnv
 from .eval_harness import evaluate_policy
 from .gate_guard import (
@@ -44,9 +44,12 @@ class ExperimentSpec:
     decision_ticks: int = 3
     enable_sensors: bool = True
     allow_tactical: bool = False
+    allow_tactical_upgrade: bool = False
     use_subproc: bool = False
     config_path: str = None
     init_checkpoint: str = None
+    blind_eval_suite: tuple = ()
+    min_blind_completion_rate: float = None
     hidden_sizes: tuple = (128, 128)
     gamma: float = 0.99
     gae_lambda: float = 0.95
@@ -57,11 +60,25 @@ class ExperimentSpec:
 class GatedExperimentRunner:
     """Executes an offline PPO experiment ONLY after passing D-054 + D-016 dual-lock gate."""
 
-    def __init__(self, spec, *, checkpoint_dir=None):
+    def __init__(self, spec, *, checkpoint_dir=None, curriculum_plan=None):
         if not isinstance(spec, ExperimentSpec):
             raise TypeError("spec must be an ExperimentSpec")
+        if curriculum_plan is not None and not isinstance(curriculum_plan, AngelCityCurriculumPlan):
+            raise TypeError("curriculum_plan must be an AngelCityCurriculumPlan or None")
         self.spec = spec
         self.checkpoint_dir = None if checkpoint_dir is None else Path(checkpoint_dir)
+        self.curriculum_plan = curriculum_plan
+
+    def _resolve_suite(self, raw_suite):
+        resolved = []
+        for course_item, seed in raw_suite:
+            if (self.curriculum_plan is not None
+                    and isinstance(course_item, str)
+                    and course_item == "angel_city_nav"):
+                resolved.append((self.curriculum_plan.resolve_bundle(seed), int(seed)))
+            else:
+                resolved.append((course_item, int(seed)))
+        return tuple(resolved)
 
     def run(self, gate_payload, signoff):
         """Verify authorization, then execute bounded rollout/update/eval loop with D-016 stops."""
@@ -73,7 +90,27 @@ class GatedExperimentRunner:
             requested_wall_seconds=self.spec.stop_conditions.max_wall_seconds,
         )
 
-        scheduler = CurriculumScheduler(DEFAULT_CURRICULUM, seed=self.spec.seed)
+        if self.curriculum_plan is not None and self.spec.use_subproc:
+            raise TrainingGateError("use_subproc=True is not supported with in-memory AngelCityCurriculumPlan")
+
+        stages = self.curriculum_plan.stages if self.curriculum_plan is not None else DEFAULT_CURRICULUM
+        scheduler = CurriculumScheduler(
+            stages,
+            seed=self.spec.seed,
+            require_blind_min_completion=self.spec.min_blind_completion_rate,
+        )
+
+        # Fail closed if explicit spec.blind_eval_suite leaks any curriculum train/eval (course, seed).
+        if self.spec.blind_eval_suite:
+            non_blind = set()
+            for st in scheduler.stages:
+                for s in (*st.train_seeds, *st.eval_seeds):
+                    non_blind.add((st.course_name, int(s)))
+            for item, s in self.spec.blind_eval_suite:
+                if isinstance(item, str) and (item, int(s)) in non_blind:
+                    raise TrainingGateError(
+                        f"blind_eval_suite leakage detected: ({item!r}, {int(s)}) overlaps train/eval seeds"
+                    )
 
         def _build_vec_for_stage():
             stage = scheduler.current_stage
@@ -104,21 +141,39 @@ class GatedExperimentRunner:
                     kw = dict(sp)
                     c_seed = kw.pop("course_seed")
                     c_name = kw.pop("course")
-                    return PilotArenaEnv(make_course(c_name, seed=c_seed), **kw)
+                    if self.curriculum_plan is not None and c_name == "angel_city_nav":
+                        course_obj = self.curriculum_plan.resolve_bundle(c_seed)
+                    else:
+                        course_obj = make_course(c_name, seed=c_seed)
+                    return PilotArenaEnv(course_obj, **kw)
                 env_fns.append(_make)
             return SyncVecEnv(env_fns)
 
         vec = _build_vec_for_stage()
+        tactical_upgraded_from_phase1 = False
+        target_obs_dim = int(vec.observation_space.shape[0])
+        target_nvec = tuple(int(x) for x in vec.action_space.nvec)
         if self.spec.init_checkpoint is not None:
-            policy = FactorizedMLPPolicy.load_npz(Path(self.spec.init_checkpoint))
-            if (policy.obs_dim != vec.observation_space.shape[0]
-                    or tuple(policy.action_nvec) != tuple(int(x) for x in vec.action_space.nvec)):
+            can_upgrade = bool(self.spec.allow_tactical_upgrade and self.spec.allow_tactical)
+            try:
+                raw_policy = FactorizedMLPPolicy.load_npz(Path(self.spec.init_checkpoint))
+            except ValueError as exc:
+                vec.close()
+                raise TrainingGateError("init_checkpoint failed validation") from exc
+            if (raw_policy.obs_dim, raw_policy.action_nvec) == (target_obs_dim, target_nvec):
+                policy = raw_policy
+            elif (can_upgrade
+                    and raw_policy.obs_dim + 2 == target_obs_dim
+                    and (*raw_policy.action_nvec, 2) == target_nvec):
+                policy = raw_policy.upgrade_for_tactical()
+                tactical_upgraded_from_phase1 = True
+            else:
                 vec.close()
                 raise TrainingGateError("init_checkpoint observation/action dimensions do not match env")
         else:
             policy = FactorizedMLPPolicy(
-                vec.observation_space.shape[0],
-                vec.action_space.nvec,
+                target_obs_dim,
+                target_nvec,
                 hidden_sizes=self.spec.hidden_sizes,
                 seed=self.spec.seed,
             )
@@ -152,6 +207,7 @@ class GatedExperimentRunner:
         t_start = time.perf_counter()
         last_update_stats = {}
         last_eval = None
+        last_blind_eval = None
         best_eval_key = None
         best_eval_summary = None
         best_checkpoint_saved = False
@@ -196,7 +252,7 @@ class GatedExperimentRunner:
                         lambda o: policy.act(o, deterministic=True)[0],
                         label=f"{self.spec.experiment_id}_u{updates}",
                         is_scripted_baseline=False,
-                        suite=scheduler.eval_suite(include_prior=False),
+                        suite=self._resolve_suite(scheduler.eval_suite(include_prior=False)),
                         decision_ticks=self.spec.decision_ticks,
                         enable_sensors=self.spec.enable_sensors,
                         parameter_count=policy.parameter_count(),
@@ -226,9 +282,27 @@ class GatedExperimentRunner:
                     if edec.should_stop:
                         stop_reason = edec.reason
                         break
+                    blind_rate = None
+                    active_blind_suite = self._resolve_suite(
+                        self.spec.blind_eval_suite or scheduler.blind_eval_suite(include_prior=False)
+                    )
+                    if active_blind_suite:
+                        last_blind_eval = evaluate_policy(
+                            lambda o: policy.act(o, deterministic=True)[0],
+                            label=f"{self.spec.experiment_id}_u{updates}_blind",
+                            is_scripted_baseline=False,
+                            suite=active_blind_suite,
+                            decision_ticks=self.spec.decision_ticks,
+                            enable_sensors=self.spec.enable_sensors,
+                            parameter_count=policy.parameter_count(),
+                            config_path=self.spec.config_path,
+                            allow_tactical=self.spec.allow_tactical,
+                        )
+                        blind_rate = last_blind_eval["completion_rate"]
                     if scheduler.maybe_promote(
                         completion_rate=last_eval["completion_rate"],
                         mean_speed_xy=last_eval["mean_speed_xy"],
+                        blind_completion_rate=blind_rate,
                     ):
                         stage_promotions += 1
                         vec.close()
@@ -251,6 +325,7 @@ class GatedExperimentRunner:
             "stage_reached": scheduler.current_stage.name,
             "stage_promotions": stage_promotions,
             "warmstarted_from_checkpoint": self.spec.init_checkpoint is not None,
+            "tactical_upgraded_from_phase1": tactical_upgraded_from_phase1,
             "use_subproc": bool(self.spec.use_subproc),
             "best_checkpoint_saved": best_checkpoint_saved,
             "latest_weights_finite": latest_finite,
@@ -258,6 +333,7 @@ class GatedExperimentRunner:
             "gate_joint_passes": gate_result["joint_passes"],
             "last_update": last_update_stats,
             "last_eval_completion_rate": None if last_eval is None else last_eval["completion_rate"],
+            "last_blind_eval_completion_rate": None if last_blind_eval is None else last_blind_eval["completion_rate"],
             "last_eval_p95_ms": None if last_eval is None else last_eval["inference_p95_ms"],
         }
         report = build_sanitized_report(

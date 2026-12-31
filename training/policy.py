@@ -193,9 +193,69 @@ class FactorizedMLPPolicy:
             arrays[f"bt_{i}"] = bt
         np.savez(Path(path), **arrays)
 
+    def upgrade_for_tactical(self, *, core_obs_dim=26, tactical_obs_dim=2,
+                             tactical_action_bins=2, tactical_head_bias=(0.0, -4.0)):
+        """Return a new Phase 2 policy upgraded from a Phase 1 (no-tactical) policy.
+
+        In PilotArenaEnv._build_obs(), tactical features are inserted between
+        core kinematics [0:core_obs_dim] and trailing local geometry sensors
+        [core_obs_dim:]. Shifting weights[0] rows around the zero-initialized
+        tactical slice preserves all Phase 1 logits and value outputs bit-for-bit
+        regardless of tactical observation values, while appending a conservative
+        tactical action head.
+        """
+        if type(core_obs_dim) is not int or core_obs_dim <= 0 or core_obs_dim > self.obs_dim:
+            raise ValueError(f"core_obs_dim must be in [1, {self.obs_dim}], got {core_obs_dim!r}")
+        if type(tactical_obs_dim) is not int or tactical_obs_dim <= 0:
+            raise ValueError("tactical_obs_dim must be a positive int")
+        if type(tactical_action_bins) is not int or tactical_action_bins < 2:
+            raise ValueError("tactical_action_bins must be an int >= 2")
+        bias = np.asarray(tactical_head_bias, dtype=np.float32)
+        if bias.shape != (tactical_action_bins,) or not np.isfinite(bias).all():
+            raise ValueError(f"tactical_head_bias must be finite with shape ({tactical_action_bins},)")
+
+        upgraded = type(self)(
+            self.obs_dim + tactical_obs_dim,
+            (*self.action_nvec, tactical_action_bins),
+            hidden_sizes=self.hidden_sizes,
+            seed=0,
+        )
+        # First layer: [core(core_obs_dim), zero(tactical_obs_dim), sensor(obs_dim - core_obs_dim)]
+        new_w0 = np.zeros((upgraded.obs_dim, self.weights[0].shape[1]), dtype=np.float32)
+        new_w0[:core_obs_dim, :] = self.weights[0][:core_obs_dim, :]
+        if self.obs_dim > core_obs_dim:
+            new_w0[core_obs_dim + tactical_obs_dim:, :] = self.weights[0][core_obs_dim:, :]
+        upgraded.weights[0] = new_w0
+
+        for i in range(1, len(self.weights)):
+            upgraded.weights[i] = self.weights[i].copy()
+        for i in range(len(self.biases)):
+            upgraded.biases[i] = self.biases[i].copy()
+            upgraded.ln_gammas[i] = self.ln_gammas[i].copy()
+            upgraded.ln_betas[i] = self.ln_betas[i].copy()
+
+        new_actor_w = np.zeros((self.actor_w.shape[0], upgraded.total_logits), dtype=np.float32)
+        new_actor_w[:, :self.total_logits] = self.actor_w
+        new_actor_b = np.zeros(upgraded.total_logits, dtype=np.float32)
+        new_actor_b[:self.total_logits] = self.actor_b
+        new_actor_b[self.total_logits:] = bias
+        upgraded.actor_w = new_actor_w
+        upgraded.actor_b = new_actor_b
+        upgraded.value_w = self.value_w.copy()
+        upgraded.value_b = self.value_b.copy()
+        return upgraded
+
     @classmethod
-    def load_npz(cls, path):
-        """Load and strictly validate a saved FactorizedMLPPolicy."""
+    def load_npz(cls, path, *, target_obs_dim=None, target_action_nvec=None,
+                 allow_tactical_upgrade=False, core_obs_dim=26,
+                 tactical_obs_dim=2, tactical_action_bins=2,
+                 tactical_head_bias=(0.0, -4.0)):
+        """Load and strictly validate a saved FactorizedMLPPolicy.
+
+        When target_obs_dim / target_action_nvec are supplied, fails closed on
+        any mismatch unless allow_tactical_upgrade=True and the checkpoint
+        matches the exact Phase 1 -> Phase 2 tactical expansion contract.
+        """
         with np.load(Path(path), allow_pickle=False) as data:
             meta = json.loads(str(data["meta_json"].item()))
             if meta.get("version") != FORMAT_VERSION:
@@ -219,4 +279,27 @@ class FactorizedMLPPolicy:
                 if arr.shape != expected or not np.isfinite(arr).all():
                     raise ValueError(f"invalid tensor {name}")
                 setattr(policy, name, arr.copy())
+
+        if target_obs_dim is not None or target_action_nvec is not None:
+            tgt_obs = policy.obs_dim if target_obs_dim is None else int(target_obs_dim)
+            tgt_nvec = (
+                policy.action_nvec
+                if target_action_nvec is None
+                else tuple(int(k) for k in target_action_nvec)
+            )
+            if (policy.obs_dim, policy.action_nvec) == (tgt_obs, tgt_nvec):
+                return policy
+            if (allow_tactical_upgrade
+                    and policy.obs_dim + tactical_obs_dim == tgt_obs
+                    and (*policy.action_nvec, tactical_action_bins) == tgt_nvec):
+                return policy.upgrade_for_tactical(
+                    core_obs_dim=core_obs_dim,
+                    tactical_obs_dim=tactical_obs_dim,
+                    tactical_action_bins=tactical_action_bins,
+                    tactical_head_bias=tactical_head_bias,
+                )
+            raise ValueError(
+                f"checkpoint shape (obs_dim={policy.obs_dim}, action_nvec={policy.action_nvec}) "
+                f"incompatible with target (obs_dim={tgt_obs}, action_nvec={tgt_nvec})"
+            )
         return policy
