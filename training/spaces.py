@@ -89,7 +89,7 @@ class PilotAction:
     crouch: bool = False
     sprint: bool = False
     wall_intent: str = "auto"  # "auto" | "none" | "left" | "right"
-    tactical: bool = False  # D-043 opt-in tactical ability (Stim), disabled by default
+    tactical: bool = False  # D-043 held Stim key, rising edge only, opt-in
 
     def __post_init__(self):
         for val in (self.forward, self.right, self.yaw_delta_deg):

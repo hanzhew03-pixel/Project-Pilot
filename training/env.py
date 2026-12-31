@@ -244,6 +244,7 @@ class PilotArenaEnv:
         p0 = self.arena.feet.copy()
         sub_yaw = act.yaw_delta_deg / float(self.decision_ticks)
         events = []
+        tactical_triggered = False
 
         for tick in range(self.decision_ticks):
             self.yaw_deg = math.remainder(self.yaw_deg + sub_yaw, 360.0)
@@ -251,7 +252,7 @@ class PilotArenaEnv:
             # Pulse jump cleanly on first sub-tick; hold false on subsequent sub-ticks
             # if we want each decision step to be able to trigger fresh jump edges.
             tick_jump = act.jump if tick == 0 else False
-            tick_tactical = (act.tactical if tick == 0 else False) if self.allow_tactical else False
+            # Tactical is a held key. Tactical.step owns rising edges and cooldown.
             was_sliding = self.arena.in_slide
             self.arena.step(
                 (act.forward, act.right),
@@ -261,8 +262,9 @@ class PilotArenaEnv:
                 wall_side=wall_side,
                 view_yaw=self.yaw_deg,
                 view_pitch=0.0,
-                tactical=tick_tactical,
+                tactical=act.tactical,
             )
+            tactical_triggered |= self.arena.tactical.triggered
             if self.arena.events:
                 # Boosted slides can emit a marker on each physics tick.
                 events.extend(event for event in self.arena.events
@@ -288,6 +290,9 @@ class PilotArenaEnv:
         self._done = terminated or truncated
         obs = self._build_obs()
         info = dict(step_info)
+        if self.allow_tactical:
+            info["tactical_triggered"] = tactical_triggered
+            info["tactical_held"] = self.arena.tactical.held
         info["events"] = tuple(events)
         info["yaw_deg"] = self.yaw_deg
         info["steps"] = self._step_count

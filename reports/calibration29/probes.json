@@ -1,0 +1,710 @@
+{
+ "stim0_260_kick0": [
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 397.02015,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 397.02015,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_260_kick1": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 404.41327,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 404.41327,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_260_kick6": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 429.37721,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 429.37721,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_260_kick18": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 467.09471,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 467.09471,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_260_contact": [
+  {
+   "events": [],
+   "vxy": 297.27946,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": false
+  },
+  {
+   "events": [],
+   "vxy": 297.27946,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": true
+  }
+ ],
+ "stim0_380_kick0": [
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 503.61195,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 503.61195,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_380_kick1": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 503.61195,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 503.61195,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_380_kick6": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 503.61195,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 503.61195,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_380_kick18": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 503.61195,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 503.61195,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_380_contact": [
+  {
+   "events": [],
+   "vxy": 380.0,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": false
+  },
+  {
+   "events": [],
+   "vxy": 380.0,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": true
+  }
+ ],
+ "stim0_468_kick0": [
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 585.08888,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 585.08888,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_468_kick1": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 579.18313,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 579.18313,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_468_kick6": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 559.56558,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 559.56558,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_468_kick18": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 530.73884,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 530.73884,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim0_468_contact": [
+  {
+   "events": [],
+   "vxy": 440.66173,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": false
+  },
+  {
+   "events": [],
+   "vxy": 440.66173,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": true
+  }
+ ],
+ "stim1_260_kick0": [
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 397.02015,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 397.02015,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_260_kick1": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 423.34743,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 423.34743,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_260_kick6": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 514.33984,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 514.33984,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_260_kick18": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 654.55541,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 654.55541,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_260_contact": [
+  {
+   "events": [],
+   "vxy": 391.72076,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": false
+  },
+  {
+   "events": [],
+   "vxy": 391.72076,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": true
+  }
+ ],
+ "stim1_380_kick0": [
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 503.61195,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 503.61195,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_380_kick1": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 523.59752,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 523.59752,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_380_kick6": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 591.12618,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 591.12618,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_380_kick18": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 692.93791,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 692.93791,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_380_contact": [
+  {
+   "events": [],
+   "vxy": 474.4413,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": false
+  },
+  {
+   "events": [],
+   "vxy": 474.4413,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": true
+  }
+ ],
+ "stim1_468_kick0": [
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 585.08888,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "wall",
+    "kick"
+   ],
+   "vxy": 585.08888,
+   "vz": 220.0,
+   "z": 43.75,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_468_kick1": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 599.61974,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 599.61974,
+   "vz": 220.0,
+   "z": 45.16973,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_468_kick6": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 648.36466,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 648.36466,
+   "vz": 220.0,
+   "z": 50.14894,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_468_kick18": [
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 721.21767,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": false
+  },
+  {
+   "events": [
+    "kick"
+   ],
+   "vxy": 721.21767,
+   "vz": 220.0,
+   "z": 52.20747,
+   "attached": false,
+   "double": true,
+   "low": true
+  }
+ ],
+ "stim1_468_contact": [
+  {
+   "events": [],
+   "vxy": 535.10303,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": false
+  },
+  {
+   "events": [],
+   "vxy": 535.10303,
+   "vz": 39.56761,
+   "z": 46.39894,
+   "attached": true,
+   "double": false,
+   "low": true
+  }
+ ]
+}

@@ -57,7 +57,7 @@ def probe(course, *, tactical=False, steps=600):
             sub = PilotAction(forward=act.forward, right=act.right, sprint=act.sprint,
                               crouch=act.crouch, wall_intent=act.wall_intent,
                               yaw_delta_deg=act.yaw_delta_deg/env.decision_ticks,
-                              jump=act.jump and tick==0, tactical=act.tactical and tick==0)
+                              jump=act.jump and tick==0, tactical=act.tactical)
             _, _, early, limit, detail = one.step(sub)
             check(not (early or limit), "different terminal boundary")
             seen.extend(detail["events"])
