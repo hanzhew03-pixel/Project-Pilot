@@ -23,7 +23,30 @@
   "freefall": {
    "score": 0.9755595493108589,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 585.6863688902065,
+    "duration": 0.8666679999999971,
+    "impact_speed": 574.9227339533358,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 600.0008077083697,
+    "duration": 0.8666679999999971,
+    "impact_speed": 587.3286000149956,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.75,
+    0.8666679999999971
+   ],
+   "sim_sweep_time": 0.8544770628054232
   },
   "jump": {
    "score": 0.9579419813817981,
@@ -62,7 +85,23 @@
   "wall_run": {
    "score": 0.9587886249739038,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 198.95029999999997,
+    "duration": 0.6833349999999996,
+    "height_change": 11.679900000000004,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 207.1493154248543,
+    "duration": 0.6833333333333333,
+    "height_change": 11.81115901592733,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9493080829294018,
@@ -113,7 +152,30 @@
   "freefall": {
    "score": 0.9666209333006524,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 620.7147232185704,
+    "duration": 0.9833380000000034,
+    "impact_speed": 660.3153745003046,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 599.9958450709906,
+    "duration": 0.9833380000000034,
+    "impact_speed": 639.9417143004198,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8833389999999923,
+    0.9833380000000034
+   ],
+   "sim_sweep_time": 0.9415245803269576
   },
   "jump": {
    "score": 0.9822701744693335,
@@ -152,7 +214,23 @@
   "wall_run": {
    "score": 0.952248412944129,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 195.09830000000005,
+    "duration": 0.650000999999996,
+    "height_change": 9.436499999999995,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 198.11674715238502,
+    "duration": 0.65,
+    "height_change": 9.887107851252722,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9606685675817588,
@@ -203,7 +281,30 @@
   "freefall": {
    "score": 0.9765694797672774,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 586.257976157201,
+    "duration": 0.9833300000000094,
+    "impact_speed": 627.1859556946661,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 599.9943055291473,
+    "duration": 0.9833300000000094,
+    "impact_speed": 640.693300455982,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8666690000000017,
+    0.9833300000000094
+   ],
+   "sim_sweep_time": 0.8893967040173572
   },
   "jump": {
    "score": 0.9061454926720107,
@@ -242,7 +343,23 @@
   "wall_run": {
    "score": 0.9604855911973298,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 182.66660000000002,
+    "duration": 0.6166690000000017,
+    "height_change": 10.837400000000002,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 186.14642124347267,
+    "duration": 0.6166666666666667,
+    "height_change": 11.26563345395806,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9306489686898947,
@@ -293,7 +410,30 @@
   "freefall": {
    "score": 0.9747560640284185,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 585.2275681389352,
+    "duration": 1.0833339999999971,
+    "impact_speed": 654.4735223022235,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 600.0010153978388,
+    "duration": 1.0833339999999971,
+    "impact_speed": 670.4781000150006,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.966666,
+    1.0833339999999971
+   ],
+   "sim_sweep_time": 0.9744056445231195
   },
   "jump": {
    "score": 0.9796075104548535,
@@ -332,7 +472,23 @@
   "wall_run": {
    "score": 0.9627267444434489,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 174.1381,
+    "duration": 0.6166690000000017,
+    "height_change": 18.8784,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 179.05477800334995,
+    "duration": 0.6166666666666667,
+    "height_change": 19.582059427698795,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9331213243079532,
@@ -383,7 +539,30 @@
   "freefall": {
    "score": 0.9992726496282427,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 600.43256992394,
+    "duration": 0.9833380000000034,
+    "impact_speed": 648.7275624438694,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 599.9958450709906,
+    "duration": 0.9833380000000034,
+    "impact_speed": 648.2981143004198,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8833389999999923,
+    0.9833380000000034
+   ],
+   "sim_sweep_time": 0.9276006411659085
   },
   "jump": {
    "score": 0.979629139535967,
@@ -422,7 +601,23 @@
   "wall_run": {
    "score": 0.9491048989263222,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 160.56810000000002,
+    "duration": 0.5833290000000062,
+    "height_change": 18.405299999999983,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 168.74022967870843,
+    "duration": 0.5833333333333334,
+    "height_change": 18.806562352591385,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9360671930192112,
@@ -473,7 +668,30 @@
   "freefall": {
    "score": 0.9967296242811939,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 598.0384949563306,
+    "duration": 0.9833300000000094,
+    "impact_speed": 646.4152932454142,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 599.9943055291471,
+    "duration": 0.9833300000000094,
+    "impact_speed": 648.3385004559818,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8666690000000017,
+    0.9833300000000094
+   ],
+   "sim_sweep_time": 0.9346745732426978
   },
   "jump": {
    "score": 0.997164325408217,
@@ -512,7 +730,23 @@
   "wall_run": {
    "score": 0.9517074915960088,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 176.35850000000005,
+    "duration": 0.6166689999999875,
+    "height_change": 13.105899999999991,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 184.87529434336534,
+    "duration": 0.6166666666666667,
+    "height_change": 13.075772000727454,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9598226184065892,
@@ -563,7 +797,30 @@
   "freefall": {
    "score": 0.9589794428032755,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 576.3553453503414,
+    "duration": 0.9833330000000018,
+    "impact_speed": 625.7202308093883,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 599.997762759923,
+    "duration": 0.9833330000000018,
+    "impact_speed": 648.9686000480044,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8666679999999971,
+    0.9833330000000018
+   ],
+   "sim_sweep_time": 0.8920714142609653
   },
   "jump": {
    "score": 0.9432813624001319,
@@ -602,7 +859,23 @@
   "wall_run": {
    "score": 0.9263022534417854,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 154.31049999999993,
+    "duration": 0.5666659999999979,
+    "height_change": 16.27080000000001,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 165.6828361202713,
+    "duration": 0.5666666666666667,
+    "height_change": 16.195115983469663,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9539349639868605,
@@ -653,7 +926,30 @@
   "freefall": {
    "score": 0.9970275133226116,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 598.2234043453648,
+    "duration": 0.8666690000000017,
+    "impact_speed": 589.6361796205939,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 600.0016154448833,
+    "duration": 0.8666690000000017,
+    "impact_speed": 591.1773000560025,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.75,
+    0.8666690000000017
+   ],
+   "sim_sweep_time": 0.8614176324626887
   },
   "jump": {
    "score": 0.9576908205775145,
@@ -692,7 +988,23 @@
   "wall_run": {
    "score": 0.9390719336877543,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 179.94299999999998,
+    "duration": 0.6166680000000042,
+    "height_change": 15.009299999999996,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 182.01462658282253,
+    "duration": 0.6166666666666667,
+    "height_change": 15.923787625700385,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9783909431800089,
@@ -743,7 +1055,30 @@
   "freefall": {
    "score": 0.9923604423975276,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 604.6206497261102,
+    "duration": 0.8666690000000017,
+    "impact_speed": 593.5728738774792,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 600.0016154448833,
+    "duration": 0.8666690000000017,
+    "impact_speed": 589.5697000560026,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.75,
+    0.8666690000000017
+   ],
+   "sim_sweep_time": 0.8545293105032121
   },
   "jump": {
    "score": 0.914458267536312,
@@ -782,7 +1117,23 @@
   "wall_run": {
    "score": 0.9602431749670767,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 149.62919999999997,
+    "duration": 0.5499960000000073,
+    "height_change": 20.872500000000002,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 155.57798192421626,
+    "duration": 0.55,
+    "height_change": 21.59292532681644,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9798681259867023,
@@ -833,7 +1184,30 @@
   "freefall": {
    "score": 0.9936301890242784,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 603.8456709152592,
+    "duration": 0.9833339999999993,
+    "impact_speed": 644.192778963785,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 599.9992881330212,
+    "duration": 0.9833339999999993,
+    "impact_speed": 640.4104999969958,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8666690000000017,
+    0.9833339999999993
+   ],
+   "sim_sweep_time": 0.9200554675712209
   },
   "jump": {
    "score": 0.9663292300447829,
@@ -872,7 +1246,23 @@
   "wall_run": {
    "score": 0.9243867344993213,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 161.8745,
+    "duration": 0.5833320000000057,
+    "height_change": 13.447600000000023,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 174.11435954628962,
+    "duration": 0.5833333333333334,
+    "height_change": 13.022909009167535,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9573504094187634,
@@ -923,7 +1313,30 @@
   "freefall": {
    "score": 0.9969974490290953,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 601.8065481030695,
+    "duration": 0.9833300000000094,
+    "impact_speed": 641.864032946197,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 599.9995932677658,
+    "duration": 0.9833300000000094,
+    "impact_speed": 640.0872000479978,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.88333200000001,
+    0.9833300000000094
+   ],
+   "sim_sweep_time": 0.9011613545254361
   },
   "jump": {
    "score": 0.9125731734514472,
@@ -962,7 +1375,23 @@
   "wall_run": {
    "score": 0.9704945320168922,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 192.56100000000004,
+    "duration": 0.6500010000000032,
+    "height_change": 9.57389999999998,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 198.24260242029527,
+    "duration": 0.65,
+    "height_change": 9.746756020246067,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.951865298616065,
@@ -1013,7 +1442,30 @@
   "freefall": {
    "score": 0.9860939814510353,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 591.7716205758963,
+    "duration": 0.8666680000000042,
+    "impact_speed": 592.0540268612734,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 600.0008077083756,
+    "duration": 0.8666680000000042,
+    "impact_speed": 599.186000015005,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.75,
+    0.8666680000000042
+   ],
+   "sim_sweep_time": 0.8550163291031656
   },
   "jump": {
    "score": 0.948945782781568,
@@ -1052,7 +1504,23 @@
   "wall_run": {
    "score": 0.9408989323473467,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 153.264,
+    "duration": 0.5499950000000098,
+    "height_change": 23.645700000000005,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 152.55103783005325,
+    "duration": 0.55,
+    "height_change": 25.04318611539435,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9621811525570467,
@@ -1103,7 +1571,30 @@
   "freefall": {
    "score": 0.9950729742151965,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 602.9725903294774,
+    "duration": 0.9833330000000018,
+    "impact_speed": 642.930746166457,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 600.0017288293943,
+    "duration": 0.9833330000000018,
+    "impact_speed": 640.0094000149958,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8666650000000047,
+    0.9833330000000018
+   ],
+   "sim_sweep_time": 0.9679331810937569
   },
   "jump": {
    "score": 0.9843343013949029,
@@ -1142,7 +1633,23 @@
   "wall_run": {
    "score": 0.9712198952095964,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 170.30549999999994,
+    "duration": 0.5833320000000057,
+    "height_change": 11.305800000000005,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 175.20691013638202,
+    "duration": 0.5833333333333334,
+    "height_change": 11.493121797057682,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9712160910973651,
@@ -1193,7 +1700,30 @@
   "freefall": {
    "score": 0.9908576672446523,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 605.5391139980751,
+    "duration": 0.966663000000004,
+    "impact_speed": 669.8470565547237,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 600.0030739215263,
+    "duration": 0.966663000000004,
+    "impact_speed": 664.4955714462068,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8666640000000001,
+    0.966663000000004
+   ],
+   "sim_sweep_time": 0.9105921923421767
   },
   "jump": {
    "score": 0.9547103388014178,
@@ -1232,7 +1762,23 @@
   "wall_run": {
    "score": 0.9394214164746897,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 192.474,
+    "duration": 0.6666720000000055,
+    "height_change": 19.678200000000004,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 193.7207980022825,
+    "duration": 0.6666666666666666,
+    "height_change": 20.870277482327765,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.8677656431941252,
@@ -1283,7 +1829,30 @@
   "freefall": {
    "score": 0.9665833796053014,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 580.6018090943711,
+    "duration": 0.9833300000000094,
+    "impact_speed": 650.7594769367734,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 600.003559349353,
+    "duration": 0.9833300000000094,
+    "impact_speed": 669.8378000150049,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8666620000000052,
+    0.9833300000000094
+   ],
+   "sim_sweep_time": 0.8941421480807173
   },
   "jump": {
    "score": 0.9411843748334793,
@@ -1322,7 +1891,23 @@
   "wall_run": {
    "score": 0.9728691332155269,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 181.21640000000002,
+    "duration": 0.6166690000000017,
+    "height_change": 11.012399999999985,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 186.1329580075618,
+    "duration": 0.6166666666666667,
+    "height_change": 11.279519650943996,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9589512349506311,
@@ -1373,7 +1958,30 @@
   "freefall": {
    "score": 0.9773640530887341,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 586.7207491010055,
+    "duration": 0.9833330000000018,
+    "impact_speed": 627.6411743757401,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 600.001728829394,
+    "duration": 0.9833330000000018,
+    "impact_speed": 640.7008000149956,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8666650000000047,
+    0.9833330000000018
+   ],
+   "sim_sweep_time": 0.9576813494916807
   },
   "jump": {
    "score": 0.9291700131677678,
@@ -1412,7 +2020,23 @@
   "wall_run": {
    "score": 0.9504842807962438,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 174.78609999999992,
+    "duration": 0.6166649999999976,
+    "height_change": 14.230999999999995,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 183.44075944831957,
+    "duration": 0.6166666666666667,
+    "height_change": 14.312654229744567,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9187951288333432,
@@ -1463,7 +2087,30 @@
   "freefall": {
    "score": 0.976017724216785,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 614.7393027267544,
+    "duration": 0.9833370000000059,
+    "impact_speed": 655.9799017254222,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 599.9964552339801,
+    "duration": 0.9833370000000059,
+    "impact_speed": 641.4827143004198,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8833379999999948,
+    0.9833370000000059
+   ],
+   "sim_sweep_time": 0.9321275032262458
   },
   "jump": {
    "score": 0.9068105026234351,
@@ -1502,7 +2149,23 @@
   "wall_run": {
    "score": 0.9638011093210206,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 160.3238,
+    "duration": 0.5833359999999885,
+    "height_change": 21.483000000000004,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 165.74343337826713,
+    "duration": 0.5833333333333334,
+    "height_change": 22.260660768456518,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9355121914257347,
@@ -1553,7 +2216,30 @@
   "freefall": {
    "score": 0.9616512601266295,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "gravity": 577.8411310031887,
+    "duration": 0.9833370000000059,
+    "impact_speed": 626.525964237286,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "sim_record": {
+    "gravity": 600.0006102241642,
+    "duration": 0.9833370000000059,
+    "impact_speed": 648.3162000560026,
+    "events": [
+     "fall",
+     "impact"
+    ]
+   },
+   "landing_interval": [
+    0.8666680000000042,
+    0.9833370000000059
+   ],
+   "sim_sweep_time": 0.9030609132832128
   },
   "jump": {
    "score": 0.9374935547318183,
@@ -1592,7 +2278,23 @@
   "wall_run": {
    "score": 0.9688814996918871,
    "direction": true,
-   "match": true
+   "match": true,
+   "real_record": {
+    "distance": 180.8456,
+    "duration": 0.6166689999999875,
+    "height_change": 10.637100000000004,
+    "events": [
+     "wall"
+    ]
+   },
+   "sim_record": {
+    "distance": 186.47324385932086,
+    "duration": 0.6166666666666667,
+    "height_change": 10.881262883881362,
+    "events": [
+     "wall"
+    ]
+   }
   },
   "wall_kick": {
    "score": 0.9479837092158675,

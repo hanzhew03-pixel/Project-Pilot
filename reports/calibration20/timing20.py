@@ -65,9 +65,12 @@ def flight(trace, event):
 
 def audit(arena, skill, trial):
     raw = []
+    touches = []
     original = runner._run_60hz_causal_arena
 
     def observe(*args, **kwargs):
+        if skill == 'freefall':
+            kwargs['floor_touches'] = touches
         samples = original(*args, **kwargs)
         raw.extend(samples)
         return samples
@@ -80,7 +83,15 @@ def audit(arena, skill, trial):
     pair = runner.gx.pair_with_direction_check(x,y)
     result = dict(score=pair['score'], direction=pair['direction_ok'], match=pair['event_match'])
     try:
-        if skill=='brake':
+        if skill in ('freefall', 'wall_run'):
+            result.update(real_record=x.record, sim_record=y.record)
+            if skill == 'freefall':
+                end = next(i for i,s in enumerate(real) if s.grounded and s.wall_normal is None)
+                result['landing_interval'] = [real[end-1].t,real[end].t]
+                contact = next((s for s in touches if s.t <= real[-1].t), None)
+                if contact is not None:
+                    result['sim_sweep_time'] = contact.t
+        elif skill=='brake':
             a = stop_interval(real)
             b = stop_interval([s for s in raw if s.t <= real[-1].t + 1e-6])
             result.update(observed=a, native=b, gap=separation(a,b),
