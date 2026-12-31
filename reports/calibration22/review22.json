@@ -1,0 +1,1574 @@
+{
+ "dev22b1_s01": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 580.8428192381025,
+     "duration": 0.8666640000000001,
+     "impact_speed": 574.247061092171,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9975770436997,
+     "duration": 0.8666640000000001,
+     "impact_speed": 590.847800111001,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 580.8428192381025,
+     "duration": 0.8666640000000001,
+     "impact_speed": 574.247061092171,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9975770436997,
+     "duration": 0.8666640000000001,
+     "impact_speed": 590.847800111001,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "original_pair"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 323.9505283274391,
+     "apex": 148.3336,
+     "duration": 1.7985993076923066,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 312.0476000480044,
+     "apex": 148.52416666666676,
+     "duration": 1.7333333333333334,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 320.4828037893926,
+     "apex": 148.3336,
+     "duration": 1.7985993076923066,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 312.0488923094012,
+     "apex": 148.52416666666676,
+     "duration": 1.7333333333333334,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 203.7973,
+     "upward_speed": 265.84243921399315,
+     "range": 437.1475868888447,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 199.46112813575894,
+     "upward_speed": 240.00025714653427,
+     "range": 399.954892952973,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 203.7973,
+     "upward_speed": 253.02219619739253,
+     "range": 437.1475868888447,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 199.46112813575894,
+     "upward_speed": 239.9993076933752,
+     "range": 399.954892952973,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ },
+ "dev22b1_s02": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 579.5861814398536,
+     "duration": 0.9833339999999993,
+     "impact_speed": 649.0658981399765,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9996703459918,
+     "duration": 0.8666650000000047,
+     "impact_speed": 599.1378143004118,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 591.1449202328678,
+     "duration": 0.8760682489303341,
+     "impact_speed": 597.0223951324705,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9996830504626,
+     "duration": 0.8649814638179627,
+     "impact_speed": 598.1277041353028,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "bracketed"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 322.7793949669564,
+     "apex": 148.64320000000004,
+     "duration": 1.7530875384615285,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 302.0476000479978,
+     "apex": 148.89166666666677,
+     "duration": 1.7166666666666666,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 317.1811941127216,
+     "apex": 148.64320000000004,
+     "duration": 1.7530875384615285,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 302.0487076942952,
+     "apex": 148.89166666666677,
+     "duration": 1.7166666666666666,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 204.6243,
+     "upward_speed": 278.6702362632733,
+     "range": 452.2220558791113,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 202.1452417883053,
+     "upward_speed": 259.99760004799776,
+     "range": 424.72169048934194,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 204.6243,
+     "upward_speed": 269.10897112941564,
+     "range": 452.2220558791113,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 202.1452417883053,
+     "upward_speed": 259.99870769429566,
+     "range": 424.72169048934194,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ },
+ "dev22b1_s03": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 576.2473349668012,
+     "duration": 0.9833369999999917,
+     "impact_speed": 645.6634256242446,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.999288153493,
+     "duration": 0.9833369999999917,
+     "impact_speed": 669.0196000149864,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 581.4806157130973,
+     "duration": 0.9172748887384694,
+     "impact_speed": 612.395667081808,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9986416962761,
+     "duration": 0.8969475077341745,
+     "impact_speed": 617.1853863133648,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "bracketed"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 315.4525458254442,
+     "apex": 148.5571,
+     "duration": 1.7944541538461465,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 312.0515000149864,
+     "apex": 148.77416666666676,
+     "duration": 1.7333333333333334,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 313.0810863791347,
+     "apex": 148.5571,
+     "duration": 1.7944541538461465,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 312.0508437505215,
+     "apex": 148.77416666666676,
+     "duration": 1.7333333333333334,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 203.5256,
+     "upward_speed": 245.38125136714064,
+     "range": 399.3439314267466,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 200.18404782963714,
+     "upward_speed": 239.99871430041978,
+     "range": 404.30013698342304,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 203.5256,
+     "upward_speed": 237.03797014689246,
+     "range": 399.3439314267466,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 200.18404782963714,
+     "upward_speed": 239.99926154020764,
+     "range": 404.30013698342304,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ },
+ "dev22b2_s01": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 606.9769501801527,
+     "duration": 0.9833339999999993,
+     "impact_speed": 647.7491723284498,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 600.0000000081395,
+     "duration": 0.9833339999999993,
+     "impact_speed": 640.8885000080035,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 608.9708068982006,
+     "duration": 0.9063806851427343,
+     "impact_speed": 602.8474771883149,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9991886171326,
+     "duration": 0.921057083794819,
+     "impact_speed": 603.5216029469537,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "bracketed"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 273.41526518269745,
+     "apex": 147.61310000000003,
+     "duration": 1.726045692307693,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 272.0476000480001,
+     "apex": 147.99416666666673,
+     "duration": 1.6666666666666667,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 275.2667816689153,
+     "apex": 147.61310000000003,
+     "duration": 1.726045692307693,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 272.048892309397,
+     "apex": 147.99416666666673,
+     "duration": 1.6666666666666667,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 203.6069,
+     "upward_speed": 269.97693058336426,
+     "range": 434.75084772786823,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 200.52847568186172,
+     "upward_speed": 259.9987143004076,
+     "range": 412.3544687751832,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 203.6069,
+     "upward_speed": 262.3181474226478,
+     "range": 434.75084772786823,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 200.52847568186172,
+     "upward_speed": 259.9993076933721,
+     "range": 412.3544687751832,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ },
+ "dev22b2_s02": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 591.0661312495563,
+     "duration": 0.8833309999999983,
+     "impact_speed": 572.8009367828008,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9929816297434,
+     "duration": 0.8833309999999983,
+     "impact_speed": 580.6863004559818,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 591.5752781340713,
+     "duration": 0.878056550454986,
+     "impact_speed": 570.1304480528515,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9930195327408,
+     "duration": 0.8821771776751605,
+     "impact_speed": 579.9940485961907,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "bracketed"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 308.15789618708004,
+     "apex": 147.4719,
+     "duration": 1.7383853076923117,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 322.0520571722407,
+     "apex": 147.82333333333338,
+     "duration": 1.75,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 317.88344665935995,
+     "apex": 147.4719,
+     "duration": 1.7383853076923117,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 322.05125217499966,
+     "apex": 147.82333333333338,
+     "duration": 1.75,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 204.8165,
+     "upward_speed": 275.38047827167276,
+     "range": 450.30122822556234,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 203.26719217922152,
+     "upward_speed": 279.99871430040395,
+     "range": 441.34034605128284,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 204.8165,
+     "upward_speed": 274.33396373125106,
+     "range": 450.30122822556234,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 203.26719217922152,
+     "upward_speed": 279.9990668036003,
+     "range": 441.34034605128284,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ },
+ "dev22b2_s03": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 602.1799996963962,
+     "duration": 0.9833300000000094,
+     "impact_speed": 650.490159101463,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9943055291471,
+     "duration": 0.9833300000000094,
+     "impact_speed": 648.3409004559819,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 603.0299788363095,
+     "duration": 0.940551287451171,
+     "impact_speed": 625.5291229661434,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9954576200968,
+     "duration": 0.9473144533586931,
+     "impact_speed": 626.7328689530809,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "bracketed"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 318.9560112600593,
+     "apex": 148.44550000000004,
+     "duration": 1.78700907692307,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 312.0476000479978,
+     "apex": 148.77416666666676,
+     "duration": 1.7333333333333334,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 318.23029820241607,
+     "apex": 148.44550000000004,
+     "duration": 1.78700907692307,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 312.0487076942952,
+     "apex": 148.77416666666676,
+     "duration": 1.7333333333333334,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 204.7163,
+     "upward_speed": 285.19022519007126,
+     "range": 459.68299827296215,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 203.12439529065696,
+     "upward_speed": 289.99520009600167,
+     "range": 439.18840528505035,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 204.7163,
+     "upward_speed": 283.9394179003666,
+     "range": 459.68299827296215,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 203.12439529065696,
+     "upward_speed": 289.99649231309303,
+     "range": 439.18840528505035,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ },
+ "dev22b3_s01": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 597.9599180935913,
+     "duration": 0.9833339999999993,
+     "impact_speed": 650.4695180986431,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9971525931218,
+     "duration": 0.9833339999999993,
+     "impact_speed": 652.4728000480044,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 598.5161613557937,
+     "duration": 0.9481381170520586,
+     "impact_speed": 629.9511862531083,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9974930465203,
+     "duration": 0.9480673586738974,
+     "impact_speed": 631.3132384435745,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "bracketed"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 317.2633094449873,
+     "apex": 148.54110000000003,
+     "duration": 1.7944009230769211,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 312.0520571722407,
+     "apex": 148.77416666666676,
+     "duration": 1.7333333333333334,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 315.2155442046994,
+     "apex": 148.54110000000003,
+     "duration": 1.7944009230769211,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 312.05122033939443,
+     "apex": 148.77416666666676,
+     "duration": 1.7333333333333334,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 204.5542,
+     "upward_speed": 290.7964521373107,
+     "range": 449.45717244245867,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 201.39230664051985,
+     "upward_speed": 260.0020571722407,
+     "range": 416.63112683730316,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 204.5542,
+     "upward_speed": 278.1351671408305,
+     "range": 449.45717244245867,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 201.39230664051985,
+     "upward_speed": 260.0012448378855,
+     "range": 416.63112683730316,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ },
+ "dev22b3_s02": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 599.887068979508,
+     "duration": 0.8666650000000047,
+     "impact_speed": 599.1362266371281,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9996703459918,
+     "duration": 0.8666650000000047,
+     "impact_speed": 599.2338143004118,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 599.7061050523562,
+     "duration": 0.8467196388619301,
+     "impact_speed": 587.0180366932258,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9998344900699,
+     "duration": 0.8454056758099617,
+     "impact_speed": 586.4783655629427,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "bracketed"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 279.11124725205946,
+     "apex": 148.738,
+     "duration": 1.7598083846153827,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 302.0476000480044,
+     "apex": 148.97500000000008,
+     "duration": 1.7166666666666666,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 290.5112043666377,
+     "apex": 148.738,
+     "duration": 1.7598083846153827,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 302.0488923094012,
+     "apex": 148.97500000000008,
+     "duration": 1.7166666666666666,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 202.7773,
+     "upward_speed": 223.39965026600657,
+     "range": 401.9077240756889,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 198.20982511499776,
+     "upward_speed": 240.00280005600257,
+     "range": 391.73792686633243,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 202.7773,
+     "upward_speed": 235.53760540882962,
+     "range": 401.9077240756889,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 198.20982511499776,
+     "upward_speed": 240.00129230570826,
+     "range": 391.73792686633243,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ },
+ "dev22b3_s03": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 599.1080825382236,
+     "duration": 0.9833369999999917,
+     "impact_speed": 660.0728445588842,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 600.0006102241641,
+     "duration": 0.9833369999999917,
+     "impact_speed": 660.950500055994,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 600.3052887141599,
+     "duration": 0.8867258977286172,
+     "impact_speed": 603.2539460463001,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9993820231291,
+     "duration": 0.8876233557527522,
+     "impact_speed": 603.5211649209473,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "bracketed"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 282.93438290265954,
+     "apex": 148.2847,
+     "duration": 1.6708273846153787,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 292.0476000479978,
+     "apex": 148.5925000000001,
+     "duration": 1.7,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 283.6349328667209,
+     "apex": 148.2847,
+     "duration": 1.6708273846153787,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 292.0487076942952,
+     "apex": 148.5925000000001,
+     "duration": 1.7,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 203.159,
+     "upward_speed": 233.15533408079028,
+     "range": 390.76887301207876,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 199.44587422089722,
+     "upward_speed": 240.0065146021299,
+     "range": 399.85379501069787,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 203.159,
+     "upward_speed": 233.14777281644513,
+     "range": 390.76887301207876,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 199.44587422089722,
+     "upward_speed": 240.00368191295019,
+     "range": 399.85379501069787,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ },
+ "dev22b4_s01": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 600.2529893667779,
+     "duration": 0.966667000000001,
+     "impact_speed": 630.6692564722157,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.998463069921,
+     "duration": 0.966667000000001,
+     "impact_speed": 630.4232143004118,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 599.9107117811524,
+     "duration": 0.9198609364513276,
+     "impact_speed": 602.2589291261933,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9987379563868,
+     "duration": 0.9191741162557809,
+     "impact_speed": 601.9278097156457,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "bracketed"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 258.027495652088,
+     "apex": 147.1513,
+     "duration": 1.7303182307692353,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 262.0476000480001,
+     "apex": 147.44500000000005,
+     "duration": 1.65,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 259.75819368293213,
+     "apex": 147.1513,
+     "duration": 1.7303182307692353,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 262.048892309397,
+     "apex": 147.44500000000005,
+     "duration": 1.65,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 202.8537,
+     "upward_speed": 295.0643971810574,
+     "range": 420.2123090558511,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 196.90615302765826,
+     "upward_speed": 289.9976000480001,
+     "range": 405.58349128830423,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 202.8537,
+     "upward_speed": 297.8072987087873,
+     "range": 420.2123090558511,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 196.90615302765826,
+     "upward_speed": 289.9988923093958,
+     "range": 405.58349128830423,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ },
+ "dev22b4_s02": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 602.1297779695301,
+     "duration": 0.9666679999999985,
+     "impact_speed": 652.9109882102489,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9973103857925,
+     "duration": 0.9666679999999985,
+     "impact_speed": 650.8496000360124,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 601.9737872453187,
+     "duration": 0.8895816504236796,
+     "impact_speed": 606.3562351694836,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 599.9980850453176,
+     "duration": 0.8924138567969047,
+     "impact_speed": 606.298005146049,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "bracketed"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 301.2072748210767,
+     "apex": 148.33480000000003,
+     "duration": 1.687486923076925,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 292.04820003600076,
+     "apex": 148.5925000000001,
+     "duration": 1.7,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 292.9283880401743,
+     "apex": 148.33480000000003,
+     "duration": 1.687486923076925,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 292.04930769337585,
+     "apex": 148.5925000000001,
+     "duration": 1.7,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 204.0917,
+     "upward_speed": 250.46602433914626,
+     "range": 404.76270359145,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 201.4169719467135,
+     "upward_speed": 259.99871430040395,
+     "range": 419.17555844502596,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 204.0917,
+     "upward_speed": 248.5046257177539,
+     "range": 404.76270359145,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 201.4169719467135,
+     "upward_speed": 259.9993076933706,
+     "range": 419.17555844502596,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ },
+ "dev22b4_s03": {
+  "freefall": {
+   "original": {
+    "real": {
+     "gravity": 593.6665126325936,
+     "duration": 0.9666600000000045,
+     "impact_speed": 651.8058711014256,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 600.0026896447564,
+     "duration": 0.9666600000000045,
+     "impact_speed": 657.9307999720029,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "gravity": 590.7197183088458,
+     "duration": 0.9005591279629395,
+     "impact_speed": 609.9102343907274,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    },
+    "sim": {
+     "gravity": 600.0018179068962,
+     "duration": 0.8839015486076465,
+     "impact_speed": 608.2747360153087,
+     "events": [
+      "fall",
+      "impact"
+     ]
+    }
+   },
+   "method": "bracketed"
+  },
+  "double_jump": {
+   "original": {
+    "real": {
+     "second_impulse": 295.58042384715196,
+     "apex": 148.53500000000003,
+     "duration": 1.7457906923076933,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 282.04871430040396,
+     "apex": 148.62666666666672,
+     "duration": 1.6833333333333333,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "second_impulse": 294.7628542417392,
+     "apex": 148.53500000000003,
+     "duration": 1.7457906923076933,
+     "events": [
+      "jump",
+      "double"
+     ]
+    },
+    "sim": {
+     "second_impulse": 282.0490830237108,
+     "apex": 148.62666666666672,
+     "duration": 1.6833333333333333,
+     "events": [
+      "jump",
+      "double"
+     ]
+    }
+   },
+   "method": "median_slope"
+  },
+  "wall_kick": {
+   "original": {
+    "real": {
+     "outward_speed": 204.6875,
+     "upward_speed": 282.40137175771997,
+     "range": 454.58547669749635,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 202.6917340968036,
+     "upward_speed": 280.006000240003,
+     "range": 432.9807525002819,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "alternative": {
+    "real": {
+     "outward_speed": 204.6875,
+     "upward_speed": 274.0149178568097,
+     "range": 454.58547669749635,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    },
+    "sim": {
+     "outward_speed": 202.6917340968036,
+     "upward_speed": 280.0038184922389,
+     "range": 432.9807525002819,
+     "events": [
+      "wall",
+      "kick"
+     ]
+    }
+   },
+   "method": "median_slope"
+  }
+ }
+}
