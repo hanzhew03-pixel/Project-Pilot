@@ -1,0 +1,452 @@
+{
+ "dev19b1_s01": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.11666499999999758,
+   "horizontal_offset": 0.01562810703317616,
+   "vertical_residual": -0.39990937600009513,
+   "vertical_after": 0.18810752798737784
+  },
+  "axis": {
+   "dt": 0.03333699999999595,
+   "horizontal_offset": -0.019341622095492398,
+   "vertical_residual": 0.8980535520498292,
+   "vertical_after": 0.02652682999467526
+  }
+ },
+ "dev19b1_s02": {
+  "same_time": true,
+  "frames": {
+   "dt": 0.09999900000000395,
+   "horizontal_offset": -0.00248532209018687,
+   "vertical_residual": 0.21181007260011553,
+   "vertical_after": 0.1374308442782568
+  },
+  "axis": {
+   "dt": 0.11666799999999711,
+   "horizontal_offset": -0.003866142084345686,
+   "vertical_residual": 0.5606523753998669,
+   "vertical_after": 0.4015353053983892
+  }
+ },
+ "dev19b1_s03": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999799999999937,
+   "horizontal_offset": -0.003033207875511368,
+   "vertical_residual": 0.22697506729998373,
+   "vertical_after": 0.136080898479654
+  },
+  "axis": {
+   "dt": 0.08333600000000274,
+   "horizontal_offset": -0.005884874675940066,
+   "vertical_residual": 0.5083984760001137,
+   "vertical_after": 0.2726886481673483
+  }
+ },
+ "dev19b2_s01": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.11666899999999458,
+   "horizontal_offset": 0.0018187038471756262,
+   "vertical_residual": 0.08641995919986778,
+   "vertical_after": 0.1331548282199706
+  },
+  "axis": {
+   "dt": 0.066666000000005,
+   "horizontal_offset": -0.009808235917930903,
+   "vertical_residual": 0.5592983751001914,
+   "vertical_after": 0.19210401415804101
+  }
+ },
+ "dev19b2_s02": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.11666900000000169,
+   "horizontal_offset": 0.0017809301915518716,
+   "vertical_residual": 0.08968246240004163,
+   "vertical_after": 0.13735725125580878
+  },
+  "axis": {
+   "dt": 0.03333299999999895,
+   "horizontal_offset": -0.019426992745159036,
+   "vertical_residual": 0.7310345501999522,
+   "vertical_after": 0.02487502010906817
+  }
+ },
+ "dev19b2_s03": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999900000001105,
+   "horizontal_offset": -0.0025260948997929134,
+   "vertical_residual": 0.19902280250032378,
+   "vertical_after": 0.13031933646320581
+  },
+  "axis": {
+   "dt": 0.08333599999998853,
+   "horizontal_offset": -0.005868883674194386,
+   "vertical_residual": 0.49076416919953925,
+   "vertical_after": 0.26700740368138787
+  }
+ },
+ "dev19b3_s01": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.11666500000000468,
+   "horizontal_offset": 0.013704256854085467,
+   "vertical_residual": -0.2188487779998698,
+   "vertical_after": 0.12741393908093723
+  },
+  "axis": {
+   "dt": 0.03333299999999895,
+   "horizontal_offset": -0.02648567529693807,
+   "vertical_residual": 0.9408431284499432,
+   "vertical_after": -0.0024349272641522868
+  }
+ },
+ "dev19b3_s02": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999899999999684,
+   "horizontal_offset": -0.005580087059076352,
+   "vertical_residual": 0.27466281209992216,
+   "vertical_after": 0.1229519631464604
+  },
+  "axis": {
+   "dt": 0.08333500000000527,
+   "horizontal_offset": 0.0012019340930426031,
+   "vertical_residual": 0.2465053775002053,
+   "vertical_after": 0.29245111110789823
+  }
+ },
+ "dev19b3_s03": {
+  "same_time": true,
+  "frames": {
+   "dt": 0.10000599999999338,
+   "horizontal_offset": -0.0006217699161299717,
+   "vertical_residual": 0.08547569549994127,
+   "vertical_after": 0.0802222060360801
+  },
+  "axis": {
+   "dt": 0.11666100000000768,
+   "horizontal_offset": -0.010029794816516058,
+   "vertical_residual": 0.5779446792502165,
+   "vertical_after": 0.31040742486576267
+  }
+ },
+ "dev19b4_s01": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.10000199999999637,
+   "horizontal_offset": -0.01649933155216629,
+   "vertical_residual": 0.580220725299907,
+   "vertical_after": 0.1205056250279406
+  },
+  "axis": {
+   "dt": 0.04999900000000679,
+   "horizontal_offset": -0.007843258918017557,
+   "vertical_residual": 0.4194735378002643,
+   "vertical_after": 0.13349106247972453
+  }
+ },
+ "dev19b4_s02": {
+  "same_time": true,
+  "frames": {
+   "dt": 0.09999799999999937,
+   "horizontal_offset": -0.01651764130982762,
+   "vertical_residual": 0.5926029887999755,
+   "vertical_after": 0.12175771267855318
+  },
+  "axis": {
+   "dt": 0.11666900000000169,
+   "horizontal_offset": 0.010307898135073768,
+   "vertical_residual": 0.028504131550055156,
+   "vertical_after": 0.4406649230860724
+  }
+ },
+ "dev19b4_s03": {
+  "same_time": true,
+  "frames": {
+   "dt": 0.09999799999999937,
+   "horizontal_offset": -0.016307201201810603,
+   "vertical_residual": 0.21873304300000063,
+   "vertical_after": 0.08047243761044942
+  },
+  "axis": {
+   "dt": 0.11666900000000169,
+   "horizontal_offset": 0.003804863783890125,
+   "vertical_residual": 0.24218283710002853,
+   "vertical_after": 0.34193076557211377
+  }
+ },
+ "dev19b5_s01": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.10000199999999637,
+   "horizontal_offset": -0.018686378669673376,
+   "vertical_residual": 0.6571428596998801,
+   "vertical_after": 0.11654872774302971
+  },
+  "axis": {
+   "dt": 0.05000000000000426,
+   "horizontal_offset": 0.013339171720968962,
+   "vertical_residual": -0.2916799999998214,
+   "vertical_after": 0.21556067953043279
+  }
+ },
+ "dev19b5_s02": {
+  "same_time": true,
+  "frames": {
+   "dt": 0.11666900000000169,
+   "horizontal_offset": 0.002748621534449519,
+   "vertical_residual": 0.06071891330004808,
+   "vertical_after": 0.1242277378885781
+  },
+  "axis": {
+   "dt": 0.11666900000000169,
+   "horizontal_offset": 0.0071837528286513574,
+   "vertical_residual": 0.15995423530004782,
+   "vertical_after": 0.43468752335314154
+  }
+ },
+ "dev19b5_s03": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999799999999937,
+   "horizontal_offset": 0.007835748858817923,
+   "vertical_residual": -0.07145943590003023,
+   "vertical_after": 0.14181358475183314
+  },
+  "axis": {
+   "dt": 0.08333600000000274,
+   "horizontal_offset": 0.006792777012524467,
+   "vertical_residual": 0.04020822120010248,
+   "vertical_after": 0.30526543697846265
+  }
+ },
+ "dev19b6_s01": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999900000000395,
+   "horizontal_offset": -0.016519354057071653,
+   "vertical_residual": 0.5406693050501117,
+   "vertical_after": 0.11620532852135845
+  },
+  "axis": {
+   "dt": 0.08333199999999863,
+   "horizontal_offset": 0.008293263990652,
+   "vertical_residual": 0.006246702199943055,
+   "vertical_after": 0.3118397963698847
+  }
+ },
+ "dev19b6_s02": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.11666799999999,
+   "horizontal_offset": 0.01591317897639563,
+   "vertical_residual": -0.2558008638002378,
+   "vertical_after": 0.12177352074954761
+  },
+  "axis": {
+   "dt": 0.03333299999999895,
+   "horizontal_offset": -0.012359855805507143,
+   "vertical_residual": 0.48799156829995827,
+   "vertical_after": 0.051749221659002975
+  }
+ },
+ "dev19b6_s03": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.11666799999999,
+   "horizontal_offset": 0.003382271138325302,
+   "vertical_residual": 0.05176787059971222,
+   "vertical_after": 0.15417610701236883
+  },
+  "axis": {
+   "dt": 0.0666659999999979,
+   "horizontal_offset": -0.010197723632240613,
+   "vertical_residual": 0.6097928987999097,
+   "vertical_after": 0.19523707724679085
+  }
+ },
+ "dev20b1_s01": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999799999999937,
+   "horizontal_offset": 0.0021701949620950567,
+   "vertical_residual": 0.07010004690000216,
+   "vertical_after": 0.12972951728575532
+  },
+  "axis": {
+   "dt": 0.0666699999999949,
+   "horizontal_offset": -0.02452276785972978,
+   "vertical_residual": 1.046540662499801,
+   "vertical_after": 0.13432435157767797
+  }
+ },
+ "dev20b1_s02": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.11666100000000768,
+   "horizontal_offset": 0.013153649900326275,
+   "vertical_residual": -0.2414993218497581,
+   "vertical_after": 0.14573295061343217
+  },
+  "axis": {
+   "dt": 0.03333299999999895,
+   "horizontal_offset": -0.026483556318689913,
+   "vertical_residual": 1.0215921079499435,
+   "vertical_after": -0.002689888765155468
+  }
+ },
+ "dev20b1_s03": {
+  "same_time": true,
+  "frames": {
+   "dt": 0.10000599999999338,
+   "horizontal_offset": -0.01540904906373261,
+   "vertical_residual": 0.5656516167998014,
+   "vertical_after": 0.12490966823967042
+  },
+  "axis": {
+   "dt": 0.11666100000000768,
+   "horizontal_offset": -0.013473104110435868,
+   "vertical_residual": 0.8850287213002961,
+   "vertical_after": 0.3549523443521849
+  }
+ },
+ "dev20b2_s01": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.10000199999999637,
+   "horizontal_offset": -0.016520659943209975,
+   "vertical_residual": 0.7507041785998565,
+   "vertical_after": 0.1379644657681589
+  },
+  "axis": {
+   "dt": 0.016666000000000736,
+   "horizontal_offset": 0.01840230842062649,
+   "vertical_residual": -0.6853080994999751,
+   "vertical_after": 0.11333828422389902
+  }
+ },
+ "dev20b2_s02": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.11666900000000169,
+   "horizontal_offset": -0.005148326906681655,
+   "vertical_residual": 0.25453727960004446,
+   "vertical_after": 0.12815409136406064
+  },
+  "axis": {
+   "dt": 0.033331999999994366,
+   "horizontal_offset": 0.0017616544593834424,
+   "vertical_residual": 0.04329965279979642,
+   "vertical_after": 0.1054162936994405
+  }
+ },
+ "dev20b2_s03": {
+  "same_time": true,
+  "frames": {
+   "dt": 0.09999899999999684,
+   "horizontal_offset": -0.020705715064900557,
+   "vertical_residual": 0.6931018476998938,
+   "vertical_after": 0.11018834547829393
+  },
+  "axis": {
+   "dt": 0.11666800000000421,
+   "horizontal_offset": 0.003230757273789034,
+   "vertical_residual": 0.287754120400173,
+   "vertical_after": 0.41485308077821603
+  }
+ },
+ "dev20b3_s01": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999900000000395,
+   "horizontal_offset": 0.0040551405479173075,
+   "vertical_residual": 0.016296943700133237,
+   "vertical_after": 0.15034488619425224
+  },
+  "axis": {
+   "dt": 0.08333199999999863,
+   "horizontal_offset": -0.005806246809699475,
+   "vertical_residual": 0.5281641065999394,
+   "vertical_after": 0.2811370457689346
+  }
+ },
+ "dev20b3_s02": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999799999999937,
+   "horizontal_offset": -0.016834377705154988,
+   "vertical_residual": 0.4737614998999864,
+   "vertical_after": 0.10761294309398006
+  },
+  "axis": {
+   "dt": 0.08333599999998853,
+   "horizontal_offset": -0.005650527639491185,
+   "vertical_residual": 0.44323911519961356,
+   "vertical_after": 0.2544086524375695
+  }
+ },
+ "dev20b3_s03": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999899999999684,
+   "horizontal_offset": 0.0009107008551170054,
+   "vertical_residual": 0.12421221154990825,
+   "vertical_after": 0.15407268100286942
+  },
+  "axis": {
+   "dt": 0.050003000000003794,
+   "horizontal_offset": 0.013159583633545233,
+   "vertical_residual": -0.32788232844983556,
+   "vertical_after": 0.2211861651386604
+  }
+ },
+ "dev20b4_s01": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999900000000395,
+   "horizontal_offset": 0.003867031337666735,
+   "vertical_residual": 0.03292890950008642,
+   "vertical_after": 0.1144865339271468
+  },
+  "axis": {
+   "dt": 0.08333199999999863,
+   "horizontal_offset": -0.012552925464164921,
+   "vertical_residual": 0.6594714151999526,
+   "vertical_after": 0.23344269904184456
+  }
+ },
+ "dev20b4_s02": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999900000001105,
+   "horizontal_offset": -0.0018390314077364883,
+   "vertical_residual": 0.15085959120021064,
+   "vertical_after": 0.11332716700599832
+  },
+  "axis": {
+   "dt": 0.08332799999999452,
+   "horizontal_offset": -0.006853075968291947,
+   "vertical_residual": 0.47520976639983514,
+   "vertical_after": 0.2468306671027074
+  }
+ },
+ "dev20b4_s03": {
+  "same_time": false,
+  "frames": {
+   "dt": 0.09999899999999684,
+   "horizontal_offset": -0.0023851377335673274,
+   "vertical_residual": 0.22746135404988976,
+   "vertical_after": 0.14721112912317036
+  },
+  "axis": {
+   "dt": 0.06667299999999443,
+   "horizontal_offset": -0.01083171985220769,
+   "vertical_residual": 0.6491194333997439,
+   "vertical_after": 0.19401605843335634
+  }
+ }
+}
