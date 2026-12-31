@@ -219,6 +219,7 @@ class Arena:
         self.ground_transition=None
         self.wall_transition=None
         self.last_impact=None
+        self.floor_touch=None
         self._air_sub=None
         self._wall_sub=None
         self._wall_driving=False
@@ -332,6 +333,7 @@ class Arena:
         self.ground_transition=None
         self.wall_transition=None
         self.last_impact=None
+        self.floor_touch=None
         was_low=self.crouched
         self.hull_wait=wait
         self.hull_low=bool(crouch and wait is None)
@@ -910,6 +912,12 @@ class Arena:
                 self.feet+=d
                 break
             t,n=hit[:2]
+            # Preserve the first walkable impact even when velocity projection
+            # on an uphill face leaves a positive vertical component.
+            if (self.floor_touch is None and not grounded and self.vel[2]<0
+                    and n[2]>=c['floor_z'] and self.vel@n<0):
+                self.floor_touch=dict(time=dt-left+left*t,normal=n.copy(),
+                                     at=self.feet+d*t,approach=self.vel.copy())
             if s5 and grounded and not jump and (abs(n[2])<1e-6 or c['floor_z']<=n[2]<c['slide_floor_z']):
                 raised=dynamics5.step_up(self,d,h)
                 if raised is not None:

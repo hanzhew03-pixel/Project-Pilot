@@ -3,7 +3,7 @@
 Supports both self-contained synthetic verification worlds (no local unpacked
 Angel City files needed) and real unpacked Geometry(root) route generation.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import itertools
 import math
 from pathlib import Path
@@ -62,6 +62,7 @@ class RouteSpec:
     time_limit: float = 30.0
     fall_z: float = -120.0
     min_wallruns: int = 0
+    ground_markers: bool = False
 
     def __post_init__(self):
         sp = tuple(float(x) for x in self.spawn)
@@ -89,7 +90,7 @@ class CourseBundle:
 
     geometry: object
     route: RouteSpec
-    clip_mode: str = "off"
+    clip_mode: str | None = None  # Follow physics config unless explicitly overridden.
 
 
 def sample_ordered_routes(points, spawn, spawn_yaw, map_span, *, count=4,
@@ -337,8 +338,9 @@ def routes_from_angel_city_geometry(geo, *, count=4, seed=0, num_orders=2,
         coords[int(j)][0]: Waypoint(coords[int(j)][0], coords[int(j)][1], radius_xy=56.0, radius_z=72.0)
         for j in idx[1:min(len(idx), 12)]
     }
-    return sample_ordered_routes(
+    routes = sample_ordered_routes(
         pool, spawn=spawn_pt, spawn_yaw=0.0, map_span=map_span,
         count=count, seed=seed, num_orders=num_orders, time_limit=time_limit,
         fall_z=float(bounds[0][2]) - 120.0,
     )
+    return [replace(r, ground_markers=True) for r in routes]

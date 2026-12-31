@@ -194,9 +194,9 @@ class CurriculumScheduler:
 class AngelCityRouteFactory:
     """Offline factory building train/eval CourseBundles on unpacked Angel City Geometry."""
 
-    def __init__(self, geo, *, clip_mode="off", count=4, train_seeds=(1000, 1001, 1002, 1003),
+    def __init__(self, geo, *, clip_mode=None, count=4, train_seeds=(1000, 1001, 1002, 1003),
                  eval_seeds=(9000, 9001), min_sep=220.0, time_limit=45.0):
-        if clip_mode not in getattr(geo, "layers", {}):
+        if clip_mode is not None and clip_mode not in getattr(geo, "layers", {}):
             raise ValueError(f"clip_mode {clip_mode!r} not in geometry layers")
         if set(train_seeds).intersection(eval_seeds):
             raise ValueError("train_seeds and eval_seeds must be disjoint")
@@ -255,7 +255,7 @@ class AngelCityCurriculumPlan:
 def build_angel_city_curriculum(
     geo,
     *,
-    clip_mode="off",
+    clip_mode=None,
     count=4,
     train_seeds=(1000, 1001, 1002, 1003),
     eval_seeds=(9000, 9001),

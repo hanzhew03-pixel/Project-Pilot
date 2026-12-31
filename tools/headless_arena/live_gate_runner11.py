@@ -168,7 +168,7 @@ def build_frozen_motion_90_plan(revision: str, *, seed: int = 20261231, reviewed
         col_x = round(2145.0 + rng.uniform(-6.0, 6.0), 2)
         col_y = round((-775.0 if col_yaw > 0 else -525.0) + rng.uniform(-20.0, 20.0), 2)
 
-        # Freefall strictly below Angel City skybox clip (z_floor + 280..335 HU <= 463 HU, ~0.96-1.06 s)
+        # Nominal drop range only. A low ceiling can still intersect the standing hull.
         ff_drop = round(rng.uniform(280.0, 335.0), 1)
         ff_x = round(1550.0 + rng.uniform(-40.0, 120.0), 2) if not use_street else round(2140.0 + rng.uniform(-25.0, 25.0), 2)
         ff_y = round(-780.0 + rng.uniform(-15.0, 15.0), 2) if not use_street else round(-620.0 + rng.uniform(-100.0, 100.0), 2)
@@ -488,7 +488,7 @@ def _build_causal_input_timeline(frames, events, *, t_start, n_steps, hz=60.0):
 def _run_60hz_causal_arena(arena, *, start_pos, start_vel, start_yaw, start_crouch,
                            schedule, wall_side=None, lock_yaw_to_initial=False,
                            use_passive_wall_yaw=False, fixed_pitch=None, use_tactical=False,
-                           symmetric_impact_vel=True):
+                           symmetric_impact_vel=True, floor_touches=None):
     """Step Arena at its true 60 Hz clock over `schedule` and return all 60 Hz TraceSamples."""
     arena.reset(start_pos, crouch=bool(start_crouch))
     arena.vel[:] = np.asarray(start_vel, dtype=float)
@@ -539,6 +539,11 @@ def _run_60hz_causal_arena(arena, *, start_pos, start_vel, start_yaw, start_crou
             view_pitch=fixed_pitch,
             tactical=trig_tact,
         )
+        if floor_touches is not None and arena.floor_touch is not None:
+            hit = arena.floor_touch
+            floor_touches.append(gx.TraceSample(
+                t=(k - 1) * dt + hit["time"], pos=tuple(hit["at"]),
+                vel=tuple(hit["approach"]), grounded=True, events=("land",)))
         imp = None
         if arena.last_impact is not None:
             n_imp = np.asarray(arena.last_impact["normal"], dtype=float)
@@ -889,9 +894,13 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
         if i_land is None:
             raise ValueError("freefall: landing frame not found")
         t0, p0, v0 = frames[i0].t, frames[i0].pos, frames[i0].vel
-        t1 = frames[i_land].t + 0.01
+        # The first observed floor frame may straddle the simulated touchdown.
+        # Keep one more recorded observation on BOTH sides, if available.
+        # The extractor still uses the first contact independently in each trace.
+        i_end = min(i_land + 1, len(frames) - 1)
+        t1 = frames[i_end].t
         n_steps = max(6, int(round((t1 - t0) * hz)) + 6)
-        win_f = frames[i0:i_land + 1]
+        win_f = frames[i0:i_end + 1]
         real_s = _build_real_samples_with_events(win_f, (), t_start=t0, t_end=t1)
         sched = [{"t_rel": k / hz, "fwd": 0.0, "right": 0.0, "yaw": frames[0].yaw,
                   "yaw_start": frames[0].yaw, "jump": False, "crouch": False, "stim": False}
@@ -959,7 +968,13 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
                 if "jump" not in evs:
                     evs.append("jump")
                 jump_marked = True
-            elif dj_rel is not None and not double_marked and s.t >= dj_rel + 1e-4 and not s.grounded:
+            elif (dj_rel is not None and jump_marked
+                  and not s.grounded and not real_s[-1].grounded
+                  and s.vel[2] > real_s[-1].vel[2] + 50.0):
+                # The input callback can precede the impulse. Mark the same
+                # observed velocity edge as extract_double_jump, never a timer.
+                if double_marked or not real_s[-1].t - 1 / hz <= dj_rel <= s.t + 1 / hz:
+                    raise ValueError("double_jump: ambiguous or mistimed velocity edge")
                 if "double" not in evs:
                     evs.append("double")
                 double_marked = True
@@ -968,6 +983,8 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
                 crouched=s.crouched, sliding=s.sliding, wall_normal=s.wall_normal,
                 events=tuple(evs),
             ))
+        if dj_rel is not None and not double_marked:
+            raise ValueError("double_jump: no observed second impulse")
         sched = _build_causal_input_timeline(frames, events, t_start=t0, n_steps=n_steps, hz=hz)
         for item in sched:
             item["jump"] = False
@@ -1159,11 +1176,12 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
         for item in sched:
             item["jump"] = False
         k_idx = max(1, min(len(sched) - 1, int(round((t_kick - t0) * hz))))
+        touches = []
         sched[k_idx]["jump"] = True
         sim_60 = _run_60hz_causal_arena(
             arena, start_pos=p0, start_vel=v0, start_yaw=f_w0.yaw,
             start_crouch=False, schedule=sched, wall_side=w_side,
-            use_passive_wall_yaw=True, fixed_pitch=0.0,
+            use_passive_wall_yaw=True, fixed_pitch=0.0, floor_touches=touches,
         )
         if sim_60 and sim_60[0].wall_normal is None and len(sim_60) > 1 and sim_60[1].wall_normal is not None:
             s0 = sim_60[0]
@@ -1173,12 +1191,14 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
                 wall_normal=sim_60[1].wall_normal, events=("wall",),
             )
         sim_kick_i = next((i for i, s in enumerate(sim_60) if "kick" in s.events), None)
-        sim_land_t = None
-        if sim_kick_i is not None:
-            sim_land_t = next((s.t for s in sim_60[sim_kick_i + 1:] if s.grounded and s.wall_normal is None), None)
-        t_grid = sorted({s.t for s in real_s} | ({sim_land_t} if sim_land_t is not None else set()))
-        sim_s = _subsample_sim_to_times(sim_60, t_grid)
-        return real_s, sim_s
+        if sim_kick_i is None:
+            raise ValueError("wall_kick: simulated kick missing")
+        real_kick_i = next((i for i, s in enumerate(real_s) if "kick" in s.events), None)
+        if real_kick_i is None:
+            raise ValueError("wall_kick: real kick missing")
+        if not any(s.grounded and s.wall_normal is None for s in real_s[real_kick_i+1:]):
+            raise ValueError("wall_kick: real landing missing")
+        return real_s, _kick_to_contact(sim_60, sim_kick_i, touches, [s.t for s in real_s])
 
     if skill == "collision":
         # Prefer pure WaitFrame cruise anchor (v >= 245 HU/s, > 25 HU from wall) so real
@@ -1228,6 +1248,16 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
         return real_s, sim_60
 
     raise ValueError(f"unknown skill: {skill}")
+
+
+def _kick_to_contact(samples, kick_i, touches, times):
+    """Stop at the first observed floor contact within the measured window."""
+    landed = next((s for s in samples[kick_i+1:] if s.grounded and s.wall_normal is None), None)
+    hit = next((s for s in touches if s.t > samples[kick_i].t), None)
+    end = min((s for s in (landed, hit) if s is not None), key=lambda s: s.t, default=None)
+    if end is None or end.t > times[-1] + 1e-6:
+        raise ValueError("wall_kick: simulation lacks a landing within observation window")
+    return _subsample_sim_to_times(samples, [t for t in times if t < end.t - 1e-6]) + [end]
 
 
 def slice_and_replay_stim_trial(arena, frames, events, *, with_stim: bool, wall_plane=DEFAULT_WALL_PLANE):
@@ -1282,7 +1312,8 @@ def slice_and_replay_stim_trial(arena, frames, events, *, with_stim: bool, wall_
     return real_s, sim_60
 
 
-def evaluate_motion_90_bundle(manifest, session_bundles, arena, *, wall_plane=DEFAULT_WALL_PLANE):
+def evaluate_motion_90_bundle(manifest, session_bundles, arena, *, wall_plane=DEFAULT_WALL_PLANE,
+                              observation="original"):
     """Score a complete set of recorded sessions against official tools.motion_gate.evaluate."""
     rows = []
     audits = []
@@ -1302,7 +1333,7 @@ def evaluate_motion_90_bundle(manifest, session_bundles, arena, *, wall_plane=DE
             sim_traces[skill] = s_s
         row, audit = gx.build_session_row(
             sid, source_id, manifest["revision"], real_traces, sim_traces,
-            origin="heldout_real", independent=True,
+            origin="heldout_real", independent=True, observation=observation,
         )
         rows.append(row)
         audits.append(audit)
@@ -1329,6 +1360,25 @@ def make_squirrel_probe_commands(run_id: str) -> list[str]:
     ]
 
 
+def preflight_motion_origins(arena, jobs):
+    """Reject an obstructed plan before collection. Never replace individual trials."""
+    if not jobs:
+        raise ValueError("empty motion plan")
+    blocked = []
+    hull = arena.half(False)
+    for job in jobs:
+        if not job["order"]:
+            raise ValueError("empty trial order")
+        for slot in job["order"]:
+            pos = np.asarray(job["trials"][slot]["origin"], dtype=float)
+            if pos.shape != (3,) or not np.isfinite(pos).all():
+                raise ValueError("invalid motion origin")
+            if arena.overlap(pos, hull):
+                blocked.append((job["session"], slot))
+    if blocked:
+        raise ValueError(f"standing hull intersects geometry at {blocked!r}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="motion-90-v1 / stim-motion-v1 manifest & replay CLI")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1343,6 +1393,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.cmd == "write-manifests":
         m_plan = build_frozen_motion_90_plan(args.revision, seed=args.seed, reviewed=False)
+        arena = Arena(Geometry(DEFAULT_ANGEL_CITY_ROOT), DEFAULT_CANDIDATE_CONFIG)
+        preflight_motion_origins(arena, m_plan["plans"])
         s_plan = build_frozen_stim_plan(args.revision, sessions_count=args.stim_sessions, seed=args.seed * 10 + 1)
         args.out_motion.write_text(json.dumps(m_plan, indent=2) + "\n", encoding="utf-8")
         args.out_stim.write_text(json.dumps(s_plan, indent=2) + "\n", encoding="utf-8")

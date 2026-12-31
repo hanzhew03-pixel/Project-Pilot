@@ -13,10 +13,11 @@ _ARENA_DIR = str(Path(__file__).resolve().parents[1] / "tools" / "headless_arena
 if _ARENA_DIR not in sys.path:
     sys.path.insert(0, _ARENA_DIR)
 
-from motion import Arena, CONFIG  # noqa: E402
+from motion import Arena  # noqa: E402
 
 from .rewards import RewardConfig, RouteReferee
 from .routes import CourseBundle, make_course
+from .spawn import map_markers, resolve_route
 from .sensors import LocalGeometrySensor
 from .spaces import ActionCodec, Box
 
@@ -34,10 +35,13 @@ def _world_to_local(vec_xy, yaw_deg):
     return fwd, right
 
 
+MOTION_CONFIG = Path(_ARENA_DIR) / 'config_motion_90_v1_frozen.json'
+
+
 class PilotArenaEnv:
     """Single-agent offline training environment backed by headless_arena.Arena."""
 
-    def __init__(self, course=None, *, config_path=CONFIG, decision_ticks=3,
+    def __init__(self, course=None, *, config_path=MOTION_CONFIG, decision_ticks=3,
                  enable_sensors=True, sensor=None, reward_cfg=None,
                  action_codec=None, route_sampler=None, allow_tactical=False):
         if type(decision_ticks) is not int or decision_ticks < 1:
@@ -52,6 +56,7 @@ class PilotArenaEnv:
             raise ValueError("course must be a CourseBundle or synthetic course name")
 
         self.bundle = course
+        self._markers = map_markers(course.geometry)
         self.config_path = Path(config_path)
         self.decision_ticks = decision_ticks
         self.enable_sensors = bool(enable_sensors)
@@ -65,7 +70,10 @@ class PilotArenaEnv:
             raise ValueError("action_codec.allow_tactical must match env allow_tactical")
         self.route_sampler = route_sampler
 
-        self.arena = Arena(course.geometry, config=self.config_path, mode=course.clip_mode)
+        mode = course.clip_mode
+        if mode is None and set(course.geometry.layers) == {"off"}:
+            mode = "off"  # Synthetic worlds do not have player clip geometry.
+        self.arena = Arena(course.geometry, config=self.config_path, mode=mode)
         if allow_tactical and "combat_tactical" not in self.arena.cfg:
             raise ValueError("allow_tactical=True requires combat_tactical in physics config")
         self.route = course.route
@@ -195,6 +203,7 @@ class PilotArenaEnv:
 
     def reset(self, *, seed=None, route=None):
         """Reset episode state and return (obs, info)."""
+        self._done = True
         if seed is not None:
             self._rng = np.random.default_rng(seed)
         if route is not None:
@@ -204,6 +213,7 @@ class PilotArenaEnv:
         else:
             self.route = self.bundle.route
 
+        self.route = resolve_route(self.arena, self.route, self._markers)
         self.arena.reset(self.route.spawn, crouch=False)
         self.referee = RouteReferee(self.route, self.reward_cfg, sprint_speed=self.arena.cfg["sprint"])
         self.yaw_deg = float(self.route.spawn_yaw)
@@ -211,16 +221,19 @@ class PilotArenaEnv:
         self._dspeed_dt = 0.0
         self._grounded = self._query_grounded()
         self._can_stand = not bool(self.arena.overlap(self.arena.feet, self.arena.half(False)))
-        self._done = False
         self._step_count = 0
 
         obs = self._build_obs()
         info = {
             "route_name": self.route.name,
+            "clip_mode": self.arena.mode,
+            "physics_hz": self.arena.cfg["hz"],
+            "decision_ticks": self.decision_ticks,
             "wp_index": 0,
             "total_waypoints": len(self.route.waypoints),
             "yaw_deg": self.yaw_deg,
         }
+        self._done = False
         return obs, info
 
     def step(self, raw_action):
@@ -231,6 +244,7 @@ class PilotArenaEnv:
         p0 = self.arena.feet.copy()
         sub_yaw = act.yaw_delta_deg / float(self.decision_ticks)
         events = []
+        tactical_triggered = False
 
         for tick in range(self.decision_ticks):
             self.yaw_deg = math.remainder(self.yaw_deg + sub_yaw, 360.0)
@@ -238,7 +252,8 @@ class PilotArenaEnv:
             # Pulse jump cleanly on first sub-tick; hold false on subsequent sub-ticks
             # if we want each decision step to be able to trigger fresh jump edges.
             tick_jump = act.jump if tick == 0 else False
-            tick_tactical = (act.tactical if tick == 0 else False) if self.allow_tactical else False
+            # Tactical is a held key. Tactical.step owns rising edges and cooldown.
+            was_sliding = self.arena.in_slide
             self.arena.step(
                 (act.forward, act.right),
                 sprint=act.sprint,
@@ -247,10 +262,13 @@ class PilotArenaEnv:
                 wall_side=wall_side,
                 view_yaw=self.yaw_deg,
                 view_pitch=0.0,
-                tactical=tick_tactical,
+                tactical=act.tactical,
             )
+            tactical_triggered |= self.arena.tactical.triggered
             if self.arena.events:
-                events.extend(self.arena.events)
+                # Boosted slides can emit a marker on each physics tick.
+                events.extend(event for event in self.arena.events
+                              if event != "slide" or not was_sliding)
 
         p1 = self.arena.feet.copy()
         vel = self.arena.vel.copy()
@@ -272,6 +290,9 @@ class PilotArenaEnv:
         self._done = terminated or truncated
         obs = self._build_obs()
         info = dict(step_info)
+        if self.allow_tactical:
+            info["tactical_triggered"] = tactical_triggered
+            info["tactical_held"] = self.arena.tactical.held
         info["events"] = tuple(events)
         info["yaw_deg"] = self.yaw_deg
         info["steps"] = self._step_count

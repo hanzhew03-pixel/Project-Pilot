@@ -89,7 +89,7 @@ class PilotAction:
     crouch: bool = False
     sprint: bool = False
     wall_intent: str = "auto"  # "auto" | "none" | "left" | "right"
-    tactical: bool = False  # D-043 opt-in tactical ability (Stim), disabled by default
+    tactical: bool = False  # D-043 held Stim key, rising edge only, opt-in
 
     def __post_init__(self):
         for val in (self.forward, self.right, self.yaw_delta_deg):
@@ -150,7 +150,7 @@ class ActionCodec:
                 wall_intent=raw.wall_intent,
                 tactical=bool(raw.tactical) if self.allow_tactical else False,
             )
-        arr = np.asarray(raw, dtype=np.int64)
+        arr = np.asarray(raw)
         if not self.space.contains(arr):
             raise ValueError(f"action {raw!r} outside MultiDiscrete{self.space.nvec.tolist()}")
         return PilotAction(

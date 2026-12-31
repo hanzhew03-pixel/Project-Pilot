@@ -660,25 +660,33 @@ def pair_with_direction_check(real_ext, sim_ext):
 
 
 def build_session_row(session_id, source_id, revision, real_traces, sim_traces,
-                      *, origin="heldout_real", independent=True):
+                      *, origin="heldout_real", independent=True, observation="original"):
     """Extract all 10 maneuvers for one session and emit a motion_gate row + direction audit.
 
     Raises ValueError if any of the 10 maneuvers is missing or lacks valid transitions.
     Never masks direction mismatches: returns (row, audit) where audit['all_directions_ok']
     must be checked alongside motion_gate.evaluate().
     """
+    if observation not in ("original","observation22"):
+        raise ValueError("unknown observation protocol")
     required_skills = set(EXTRACTORS.keys())
     if set(real_traces.keys()) != required_skills or set(sim_traces.keys()) != required_skills:
         raise ValueError("real_traces and sim_traces must contain all 10 motion-90-v1 maneuvers")
     pairs = {}
     audit = {"session": str(session_id), "direction_failures": [], "per_skill": {}}
     for skill, fn in EXTRACTORS.items():
-        r_ext = fn(real_traces[skill])
-        s_ext = fn(sim_traces[skill])
+        if observation == "observation22":
+            from observation22 import paired
+            r_ext, s_ext, method = paired(skill, real_traces[skill], sim_traces[skill])
+        else:
+            method = "original"
+            r_ext = fn(real_traces[skill])
+            s_ext = fn(sim_traces[skill])
         compared = pair_with_direction_check(r_ext, s_ext)
         if not compared["direction_ok"]:
             audit["direction_failures"].append(skill)
         audit["per_skill"][skill] = {
+            "method": method,
             "score": compared["score"],
             "raw_magnitude_score": compared["raw_magnitude_score"],
             "event_match": compared["event_match"],

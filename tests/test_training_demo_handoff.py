@@ -175,7 +175,7 @@ class TestDemoCollectorAndRunnerHandoff(unittest.TestCase):
 
     def test_config_path_forwarded_across_eval_transfer_and_runner(self):
         import json
-        from training.env import CONFIG
+        from training.env import MOTION_CONFIG as CONFIG
         from training.baselines import scripted_pilot_policy
         from training.eval_harness import evaluate_policy
         from training.transfer_eval import evaluate_transfer_and_forgetting
