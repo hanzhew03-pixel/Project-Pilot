@@ -1,0 +1,5548 @@
+{
+ "dev19b1_s01": {
+  "sprint": {
+   "base": 0.9868890605289798,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.4359609074170306
+  },
+  "brake": {
+   "base": 0.999999391543615,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9056533996252633
+  },
+  "freefall": {
+   "base": 0.9773035281503974,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -10.013382996952203,
+     "ok",
+     -10.94206984273216
+    ],
+    [
+     "ok",
+     -12.216644952074862,
+     "ok",
+     -12.216592046817798
+    ]
+   ],
+   "alt": 0.9774670240393684
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9587886249739038,
+    "speed_error": 11.999269270690036,
+    "dz_error": 0.13125901592732703,
+    "distance_error": 0.041211375026096064
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9602769843945558,
+    "speed_error": 11.565938217158475,
+    "dz_error": 0.056161674495996294,
+    "distance_error": 0.03972301560544422
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9585551450941927,
+    "speed_error": 12.067246185976614,
+    "dz_error": 0.13125901592732703,
+    "distance_error": 0.041444854905807293
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9603884878436316,
+    "speed_error": 11.533474346946832,
+    "dz_error": 0.056161674495996294,
+    "distance_error": 0.03961151215636849
+   }
+  }
+ },
+ "dev19b1_s02": {
+  "sprint": {
+   "base": 0.9819417514864867,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.863776814807569
+  },
+  "brake": {
+   "base": 0.9999983596652422,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9862490122668556
+  },
+  "freefall": {
+   "base": 0.9728092027793628,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -62.82507027749651,
+     "ok",
+     -62.74760292665182
+    ],
+    [
+     "ok",
+     -41.82468571359832,
+     "ok",
+     -41.824695414958036
+    ]
+   ],
+   "alt": 0.9728010002938475
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.952248412944129,
+    "speed_error": 4.644226620235031,
+    "dz_error": 0.45060785125272673,
+    "distance_error": 0.015471416985104236
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9557642620818357,
+    "speed_error": 4.403841003554305,
+    "dz_error": 0.41743054086475695,
+    "distance_error": 0.014670535322667932
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.952248412944129,
+    "speed_error": 4.694315375042947,
+    "dz_error": 0.45060785125272673,
+    "distance_error": 0.0156382953773051
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9557642620818357,
+    "speed_error": 4.358726611245459,
+    "dz_error": 0.41743054086475695,
+    "distance_error": 0.014520229784378946
+   }
+  }
+ },
+ "dev19b1_s03": {
+  "sprint": {
+   "base": 0.9738073766646175,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9738073766646175
+  },
+  "brake": {
+   "base": 0.6271202269874888,
+   "method": "unchanged",
+   "reason": [
+    "no_displacement",
+    "ok"
+   ],
+   "alt": 0.6271202269874888
+  },
+  "freefall": {
+   "base": 0.9909484563538832,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -90.19150412181065,
+     "ok",
+     -90.2471146700884
+    ],
+    [
+     "ok",
+     -93.95141880648706,
+     "ok",
+     -93.95143428493269
+    ]
+   ],
+   "alt": 0.9909580844499992
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9604855911973298,
+    "speed_error": 5.644074181259725,
+    "dz_error": 0.42823345395805745,
+    "distance_error": 0.01905012324898281
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9642939163799684,
+    "speed_error": 5.344827638357231,
+    "dz_error": 0.38696111062373006,
+    "distance_error": 0.018039892762822918
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9604855911973298,
+    "speed_error": 5.673613156032843,
+    "dz_error": 0.42823345395805745,
+    "distance_error": 0.019149844276856065
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9642939163799684,
+    "speed_error": 5.3048792257081345,
+    "dz_error": 0.38696111062373006,
+    "distance_error": 0.017905030371630604
+   }
+  }
+ },
+ "dev19b2_s01": {
+  "sprint": {
+   "base": 0.993736827047847,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8825139747958465
+  },
+  "brake": {
+   "base": 0.9986358355248852,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9655066232912807
+  },
+  "freefall": {
+   "base": 0.9923493962322512,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -103.90921930583985,
+     "ok",
+     -103.92428635141415
+    ],
+    [
+     "ok",
+     -108.94641194064181,
+     "ok",
+     -108.94641166542752
+    ]
+   ],
+   "alt": 0.9923521694153743
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9627267444434489,
+    "speed_error": 7.974059840718155,
+    "dz_error": 0.7036594276987955,
+    "distance_error": 0.028234361138371966
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9648642420421598,
+    "speed_error": 7.674901017631328,
+    "dz_error": 0.6633068930312902,
+    "distance_error": 0.02717496474989134
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9627267444434489,
+    "speed_error": 7.99296059265356,
+    "dz_error": 0.7036594276987955,
+    "distance_error": 0.02830129343919241
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9648642420421598,
+    "speed_error": 7.657051637357085,
+    "dz_error": 0.6633068930312902,
+    "distance_error": 0.027111755619690925
+   }
+  }
+ },
+ "dev19b2_s02": {
+  "sprint": {
+   "base": 0.9814943840475799,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8094982113558549
+  },
+  "brake": {
+   "base": 0.9999982549893208,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9825500939953741
+  },
+  "freefall": {
+   "base": 0.997539862906009,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -58.02831160984545,
+     "ok",
+     -58.044588160899856
+    ],
+    [
+     "ok",
+     -55.7519229220077,
+     "ok",
+     -55.75192884578095
+    ]
+   ],
+   "alt": 0.9975222353409369
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9491048989263222,
+    "speed_error": 14.007320362713074,
+    "dz_error": 0.4012623525914023,
+    "distance_error": 0.050895101073677784
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9504298270226587,
+    "speed_error": 13.642621184886764,
+    "dz_error": 0.3523219901707648,
+    "distance_error": 0.04957017297734123
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9490698369956081,
+    "speed_error": 14.016971495736698,
+    "dz_error": 0.4012623525914023,
+    "distance_error": 0.050930163004391904
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9504820862628253,
+    "speed_error": 13.628236327342165,
+    "dz_error": 0.3523219901707648,
+    "distance_error": 0.049517913737174846
+   }
+  }
+ },
+ "dev19b2_s03": {
+  "sprint": {
+   "base": 0.9859442099374022,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.7463565637650115
+  },
+  "brake": {
+   "base": 0.9988658445754829,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8382769913175566
+  },
+  "freefall": {
+   "base": 0.9980023003958408,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -48.692101981045234,
+     "ok",
+     -48.75565955033656
+    ],
+    [
+     "ok",
+     -48.69347262987289,
+     "ok",
+     -48.693605206130975
+    ]
+   ],
+   "alt": 0.9980040496663346
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9517074915960088,
+    "speed_error": 13.812099962058198,
+    "dz_error": -0.030127999272536954,
+    "distance_error": 0.04829250840399113
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9527538138942798,
+    "speed_error": 13.512865641453402,
+    "dz_error": -0.07119591758083743,
+    "distance_error": 0.04724618610572007
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9516124659844951,
+    "speed_error": 13.839276028503832,
+    "dz_error": -0.030127999272536954,
+    "distance_error": 0.048387534015504885
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9528425242398918,
+    "speed_error": 13.487495657421107,
+    "dz_error": -0.07119591758083743,
+    "distance_error": 0.047157475760108314
+   }
+  }
+ },
+ "dev19b3_s01": {
+  "sprint": {
+   "base": 0.9753874215863361,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.7260522710494025
+  },
+  "brake": {
+   "base": 0.9999984646298223,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9826624846742658
+  },
+  "freefall": {
+   "base": 0.9669041352441995,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -68.50027535347292,
+     "ok",
+     -68.6403516539782
+    ],
+    [
+     "ok",
+     -91.27785892717843,
+     "ok",
+     -91.27786493438205
+    ]
+   ],
+   "alt": 0.9669214273738289
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9263022534417854,
+    "speed_error": 20.068508079339722,
+    "dz_error": -0.07568401653034584,
+    "distance_error": 0.0736977465582147
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9273152266964402,
+    "speed_error": 19.79266265096487,
+    "dz_error": -0.10700580115576486,
+    "distance_error": 0.07268477330355982
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9262730660136311,
+    "speed_error": 20.07645618516125,
+    "dz_error": -0.07568401653034584,
+    "distance_error": 0.07372693398636887
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9273490627965159,
+    "speed_error": 19.78344865298709,
+    "dz_error": -0.10700580115576486,
+    "distance_error": 0.07265093720348403
+   }
+  }
+ },
+ "dev19b3_s02": {
+  "sprint": {
+   "base": 0.9981492920243303,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9439301423542199
+  },
+  "brake": {
+   "base": 0.9999941370882804,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9855036992390037
+  },
+  "freefall": {
+   "base": 0.9971709813669386,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -5.535223584530957,
+     "ok",
+     -5.730690705953001
+    ],
+    [
+     "ok",
+     -5.274062395860923,
+     "ok",
+     -5.273939731900601
+    ]
+   ],
+   "alt": 0.9970514615925511
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9390719336877543,
+    "speed_error": 3.360025375019177,
+    "dz_error": 0.9144876257003887,
+    "distance_error": 0.01151268225395019
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9417869920199139,
+    "speed_error": 3.0608244136810185,
+    "dz_error": 0.8737365006755056,
+    "distance_error": 0.010487317224513903
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9390719336877543,
+    "speed_error": 3.382680792127246,
+    "dz_error": 0.9144876257003887,
+    "distance_error": 0.01159032262089954
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9417869920199139,
+    "speed_error": 3.0325218986439495,
+    "dz_error": 0.8737365006755056,
+    "distance_error": 0.010390324190018507
+   }
+  }
+ },
+ "dev19b3_s03": {
+  "sprint": {
+   "base": 0.987569187020344,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8660902991256723
+  },
+  "brake": {
+   "base": 0.9999841580611698,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.989637989477217
+  },
+  "freefall": {
+   "base": 0.9930134703082909,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -13.313158136007752,
+     "ok",
+     -13.03731261844665
+    ],
+    [
+     "ok",
+     -12.165147096969697,
+     "ok",
+     -12.165025901949566
+    ]
+   ],
+   "alt": 0.9929997190760272
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9602431749670767,
+    "speed_error": 10.813988552618696,
+    "dz_error": 0.7204253268164393,
+    "distance_error": 0.03975682503292344
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9619436638076213,
+    "speed_error": 10.35136530749213,
+    "dz_error": 0.6631598182283938,
+    "distance_error": 0.03805633619237869
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9602321263065291,
+    "speed_error": 10.816994374871058,
+    "dz_error": 0.7204253268164393,
+    "distance_error": 0.03976787369347079
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9619676196190831,
+    "speed_error": 10.344848054938723,
+    "dz_error": 0.6631598182283938,
+    "distance_error": 0.03803238038091683
+   }
+  }
+ },
+ "dev19b4_s01": {
+  "sprint": {
+   "base": 0.9743759224525578,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8204544960924763
+  },
+  "brake": {
+   "base": 0.9990281431164821,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9227547176926157
+  },
+  "freefall": {
+   "base": 0.9963245861162796,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -61.58764870899746,
+     "ok",
+     -61.469404966328575
+    ],
+    [
+     "ok",
+     -63.305678992380045,
+     "ok",
+     -63.305662632147765
+    ]
+   ],
+   "alt": 0.9961995173785493
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9243867344993213,
+    "speed_error": 20.981982079865702,
+    "dz_error": -0.42469099083248807,
+    "distance_error": 0.0756132655006787
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9257013998881699,
+    "speed_error": 20.61716356131626,
+    "dz_error": -0.4745532633534708,
+    "distance_error": 0.07429860011182998
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9243324879987171,
+    "speed_error": 20.997035437286343,
+    "dz_error": -0.42469099083248807,
+    "distance_error": 0.07566751200128286
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.92578475320405,
+    "speed_error": 20.594033087605226,
+    "dz_error": -0.4745532633534708,
+    "distance_error": 0.07421524679595004
+   }
+  }
+ },
+ "dev19b4_s02": {
+  "sprint": {
+   "base": 0.9802236689188721,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9802236689188721
+  },
+  "brake": {
+   "base": 0.9990054881750525,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9080677080934307
+  },
+  "freefall": {
+   "base": 0.99644249431718,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -85.40809046342557,
+     "ok",
+     -85.40900443273247
+    ],
+    [
+     "ok",
+     -82.2137281675206,
+     "ok",
+     -82.21373113263041
+    ]
+   ],
+   "alt": 0.9964414761255433
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9704945320168922,
+    "speed_error": 8.741382565434947,
+    "dz_error": 0.17285602024608693,
+    "distance_error": 0.029505467983107936
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9713059683228958,
+    "speed_error": 8.500996432326644,
+    "dz_error": 0.1396678463731007,
+    "distance_error": 0.02869403167710427
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9703243251673094,
+    "speed_error": 8.791805951838796,
+    "dz_error": 0.17285602024608693,
+    "distance_error": 0.029675674832690735
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9714141451083612,
+    "speed_error": 8.468949309271295,
+    "dz_error": 0.1396678463731007,
+    "distance_error": 0.028585854891638895
+   }
+  }
+ },
+ "dev19b4_s03": {
+  "sprint": {
+   "base": 0.9815852748007806,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9815852748007806
+  },
+  "brake": {
+   "base": 0.9999963006331687,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.894333257776248
+  },
+  "freefall": {
+   "base": 0.9860939814510353,
+   "method": "original_pair",
+   "bounds": [
+    [
+     "outside",
+     1.4013192057712454,
+     "outside",
+     1.6941111687538424
+    ],
+    [
+     "ok",
+     -11.674890732933818,
+     "ok",
+     -11.674836631968999
+    ]
+   ],
+   "alt": 0.9860939814510353
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9408989323473467,
+    "speed_error": -1.2988281667300043,
+    "dz_error": 1.3974861153943436,
+    "distance_error": -0.0046518567305222636
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9432892820335733,
+    "speed_error": -1.7612962844401636,
+    "dz_error": 1.340964623818735,
+    "distance_error": -0.006311460190829732
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9408989323473467,
+    "speed_error": -1.2966708702028882,
+    "dz_error": 1.3974861153943436,
+    "distance_error": -0.004644115101112067
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9432892820335733,
+    "speed_error": -1.7660553954406737,
+    "dz_error": 1.340964623818735,
+    "distance_error": -0.006328538637498826
+   }
+  }
+ },
+ "dev19b5_s01": {
+  "sprint": {
+   "base": 0.9977320719068509,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8827884892451017
+  },
+  "brake": {
+   "base": 0.9993776872595486,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9737551264248602
+  },
+  "freefall": {
+   "base": 0.9956657335455226,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -15.677729152133168,
+     "ok",
+     -15.443157908111349
+    ],
+    [
+     "ok",
+     -15.441801317145455,
+     "ok",
+     -15.441758180336663
+    ]
+   ],
+   "alt": 0.9956567161271974
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9712198952095964,
+    "speed_error": 8.401750055622301,
+    "dz_error": 0.18732179705767749,
+    "distance_error": 0.028780104790403715
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9724695439730493,
+    "speed_error": 8.036912242792198,
+    "dz_error": 0.13720942142745685,
+    "distance_error": 0.0275304560269507
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9711632819802082,
+    "speed_error": 8.418278417343856,
+    "dz_error": 0.18732179705767749,
+    "distance_error": 0.028836718019791707
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9725604110524674,
+    "speed_error": 8.01038339125995,
+    "dz_error": 0.13720942142745685,
+    "distance_error": 0.027439588947532734
+   }
+  }
+ },
+ "dev19b5_s02": {
+  "sprint": {
+   "base": 0.9902828560584692,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9902828560584692
+  },
+  "brake": {
+   "base": 0.9998621617395439,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.995390717535405
+  },
+  "freefall": {
+   "base": 0.9943676170316998,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -52.31565933629001,
+     "ok",
+     -52.17143682900471
+    ],
+    [
+     "ok",
+     -56.092434021626445,
+     "ok",
+     -56.09241236112528
+    ]
+   ],
+   "alt": 0.9942145515174895
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9394214164746897,
+    "speed_error": 1.8725066729488162,
+    "dz_error": 1.1920774823277611,
+    "distance_error": 0.006477747655696309
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9420080938339029,
+    "speed_error": 1.553592618369521,
+    "dz_error": 1.141176327917691,
+    "distance_error": 0.00537313420286889
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9394214164746897,
+    "speed_error": 1.9119959580364139,
+    "dz_error": 1.1920774823277611,
+    "distance_error": 0.006614525558469753
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9420080938339029,
+    "speed_error": 1.5439896214841156,
+    "dz_error": 1.141176327917691,
+    "distance_error": 0.005339872578318916
+   }
+  }
+ },
+ "dev19b5_s03": {
+  "sprint": {
+   "base": 0.9945542973160072,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8164465394719568
+  },
+  "brake": {
+   "base": 0.9999960917260633,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9095102724335455
+  },
+  "freefall": {
+   "base": 0.9778610735103493,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -75.98356887419733,
+     "ok",
+     -76.10594336380217
+    ],
+    [
+     "ok",
+     -89.21240665976104,
+     "ok",
+     -89.21240432652976
+    ]
+   ],
+   "alt": 0.9778805444305134
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9728691332155269,
+    "speed_error": 7.973908684286698,
+    "dz_error": 0.2671196509440108,
+    "distance_error": 0.027130866784472962
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9738874477302332,
+    "speed_error": 7.674662267384917,
+    "dz_error": 0.2258488810803101,
+    "distance_error": 0.026112552269766942
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9727687025409777,
+    "speed_error": 8.00342168746198,
+    "dz_error": 0.2671196509440108,
+    "distance_error": 0.027231297459022308
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9739597264757165,
+    "speed_error": 7.653422114866487,
+    "dz_error": 0.2258488810803101,
+    "distance_error": 0.026040273524283508
+   }
+  }
+ },
+ "dev19b6_s01": {
+  "sprint": {
+   "base": 0.983001366650522,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.337898869746727
+  },
+  "brake": {
+   "base": 0.9999339947402177,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9061685013323527
+  },
+  "freefall": {
+   "base": 0.9811826520282241,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -23.375611033570443,
+     "ok",
+     -24.09007950837816
+    ],
+    [
+     "ok",
+     -25.670219433444274,
+     "ok",
+     -25.67017664913518
+    ]
+   ],
+   "alt": 0.9813018306933301
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9504842807962438,
+    "speed_error": 14.033816841368662,
+    "dz_error": 0.08165422974457215,
+    "distance_error": 0.0495157192037563
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9515399603838935,
+    "speed_error": 13.734598271679658,
+    "dz_error": 0.04072465837572281,
+    "distance_error": 0.048460039616106565
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9503968263945071,
+    "speed_error": 14.058604647542836,
+    "dz_error": 0.08165422974457215,
+    "distance_error": 0.049603173605492934
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9516049488206869,
+    "speed_error": 13.716178149389577,
+    "dz_error": 0.04072465837572281,
+    "distance_error": 0.0483950511793132
+   }
+  }
+ },
+ "dev19b6_s02": {
+  "sprint": {
+   "base": 0.9658388618978682,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8431141660394135
+  },
+  "brake": {
+   "base": 0.999871722081596,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9609163569264834
+  },
+  "freefall": {
+   "base": 0.9829958300693262,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -62.35207574860835,
+     "ok",
+     -62.2566986036236
+    ],
+    [
+     "ok",
+     -51.246826008120806,
+     "ok",
+     -51.24683427474919
+    ]
+   ],
+   "alt": 0.9829843536562705
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9638011093210206,
+    "speed_error": 9.29205648636605,
+    "dz_error": 0.7776607684565136,
+    "distance_error": 0.03380429716777633
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9660543252588554,
+    "speed_error": 8.927438762162353,
+    "dz_error": 0.729254930464009,
+    "distance_error": 0.03247764652419027
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9638011093210206,
+    "speed_error": 9.299673648919565,
+    "dz_error": 0.7776607684565136,
+    "distance_error": 0.03383201198505792
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9660543252588554,
+    "speed_error": 8.921661242647701,
+    "dz_error": 0.729254930464009,
+    "distance_error": 0.03245662519287906
+   }
+  }
+ },
+ "dev19b6_s03": {
+  "sprint": {
+   "base": 0.9897558264801278,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8479420633244716
+  },
+  "brake": {
+   "base": 0.999860593835339,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9167549895454187
+  },
+  "freefall": {
+   "base": 0.9735177950087283,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -66.12322030583906,
+     "ok",
+     -66.36550319959112
+    ],
+    [
+     "ok",
+     -80.30601959903261,
+     "ok",
+     -80.30600536209043
+    ]
+   ],
+   "alt": 0.9735638805272222
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9688814996918871,
+    "speed_error": 9.127018601151349,
+    "dz_error": 0.24416288388135854,
+    "distance_error": 0.031118500308112917
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9699019128246411,
+    "speed_error": 8.827769046706862,
+    "dz_error": 0.2028466956475654,
+    "distance_error": 0.03009808717535889
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9687785980998338,
+    "speed_error": 9.157195844647333,
+    "dz_error": 0.24416288388135854,
+    "distance_error": 0.0312214019001662
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9700117879659769,
+    "speed_error": 8.795546718285323,
+    "dz_error": 0.2028466956475654,
+    "distance_error": 0.029988212034023132
+   }
+  }
+ },
+ "dev20b1_s01": {
+  "sprint": {
+   "base": 0.967733627656219,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.7956060268495968
+  },
+  "brake": {
+   "base": 0.9999965100137547,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.978666276904036
+  },
+  "freefall": {
+   "base": 0.9967367444078816,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -93.16571428670927,
+     "ok",
+     -93.13346250631326
+    ],
+    [
+     "ok",
+     -92.98604198269467,
+     "ok",
+     -92.98603780475202
+    ]
+   ],
+   "alt": 0.9967325465409697
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9563730861050184,
+    "speed_error": 6.243298668844716,
+    "dz_error": 0.9532742447536862,
+    "distance_error": 0.022370340693035562
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9582040862065047,
+    "speed_error": 5.944191677505557,
+    "dz_error": 0.9132657939361479,
+    "distance_error": 0.021298430248446465
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9563730861050184,
+    "speed_error": 6.259018246050914,
+    "dz_error": 0.9532742447536862,
+    "distance_error": 0.02242667497969464
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9582040862065047,
+    "speed_error": 5.918614555014358,
+    "dz_error": 0.9132657939361479,
+    "distance_error": 0.021206769453029573
+   }
+  }
+ },
+ "dev20b1_s02": {
+  "sprint": {
+   "base": 0.9921448345158246,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8919039006568713
+  },
+  "brake": {
+   "base": 0.9986177815583925,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9811062433034196
+  },
+  "freefall": {
+   "base": 0.9681548173410806,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -53.26441151598327,
+     "ok",
+     -53.57562697951257
+    ],
+    [
+     "ok",
+     -71.64259793338279,
+     "ok",
+     -71.64257684563236
+    ]
+   ],
+   "alt": 0.9682034319833116
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9660102782655902,
+    "speed_error": 9.667564310880664,
+    "dz_error": 0.4860958852891599,
+    "distance_error": 0.03398972173440984
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9672924655245234,
+    "speed_error": 9.302797055622023,
+    "dz_error": 0.43664517318796925,
+    "distance_error": 0.032707534475476585
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.965967436186037,
+    "speed_error": 9.679752380649177,
+    "dz_error": 0.4860958852891599,
+    "distance_error": 0.034032563813963135
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.967369510523587,
+    "speed_error": 9.280878655915558,
+    "dz_error": 0.43664517318796925,
+    "distance_error": 0.032630489476412894
+   }
+  }
+ },
+ "dev20b1_s03": {
+  "sprint": {
+   "base": 0.9977958354406811,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.17871470246024362
+  },
+  "brake": {
+   "base": 0.9999975221844825,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9098121174156828
+  },
+  "freefall": {
+   "base": 0.9670014173320332,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -49.18618788492246,
+     "ok",
+     -49.53495665763397
+    ],
+    [
+     "ok",
+     -67.57609626517835,
+     "ok",
+     -67.5760719907933
+    ]
+   ],
+   "alt": 0.9670560099016311
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9365271093760227,
+    "speed_error": 18.11646324513498,
+    "dz_error": -0.36181795846354703,
+    "distance_error": 0.06347289062397721
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9373691903961416,
+    "speed_error": 17.876081112969757,
+    "dz_error": -0.394927207658867,
+    "distance_error": 0.06263080960385836
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9363587691198637,
+    "speed_error": 18.16451799133864,
+    "dz_error": -0.36181795846354703,
+    "distance_error": 0.0636412308801364
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9374912599903449,
+    "speed_error": 17.841234882469337,
+    "dz_error": -0.394927207658867,
+    "distance_error": 0.06250874000965512
+   }
+  }
+ },
+ "dev20b2_s01": {
+  "sprint": {
+   "base": 0.9868495859283387,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9868495859283387
+  },
+  "brake": {
+   "base": 0.9999514167056368,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9472132448181121
+  },
+  "freefall": {
+   "base": 0.9726298302749832,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -1.7841182614783957,
+     "ok",
+     -2.906286213408049
+    ],
+    [
+     "ok",
+     -9.74785950159307,
+     "ok",
+     -9.747801291940306
+    ]
+   ],
+   "alt": 0.9727995314136294
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.8991704031613158,
+    "speed_error": -8.223381803491293,
+    "dz_error": 1.9285172839350935,
+    "distance_error": -0.027521498900667463
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9018306712446558,
+    "speed_error": -8.542295839040435,
+    "dz_error": 1.8776356664390903,
+    "distance_error": -0.02858880101937855
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.8991704031613158,
+    "speed_error": -8.183892518403354,
+    "dz_error": 1.9285172839350935,
+    "distance_error": -0.02738934103697177
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9018306712446558,
+    "speed_error": -8.567427692314652,
+    "dz_error": 1.8776356664390903,
+    "distance_error": -0.028672909202953845
+   }
+  }
+ },
+ "dev20b2_s02": {
+  "sprint": {
+   "base": 0.9706595777909158,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8206077811875174
+  },
+  "brake": {
+   "base": 0.9381855062208548,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "outside"
+   ],
+   "alt": 0.9381855062208548
+  },
+  "freefall": {
+   "base": 0.982534479156889,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -44.595188976151775,
+     "ok",
+     -45.009332280009914
+    ],
+    [
+     "ok",
+     -49.08349580664273,
+     "ok",
+     -49.08344746316351
+    ]
+   ],
+   "alt": 0.9826026962575579
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9412529238734487,
+    "speed_error": 1.2084108388869481,
+    "dz_error": 1.324423457735037,
+    "distance_error": 0.004314272327235358
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9433891694803078,
+    "speed_error": 0.8438391345869718,
+    "dz_error": 1.2762628686512016,
+    "distance_error": 0.0030133668272944725
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9412529238734487,
+    "speed_error": 1.2151493154290165,
+    "dz_error": 1.324423457735037,
+    "distance_error": 0.0043383173123270335
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9433891694803078,
+    "speed_error": 0.8338606862952815,
+    "dz_error": 1.2762628686512016,
+    "distance_error": 0.0029777606129051115
+   }
+  }
+ },
+ "dev20b2_s03": {
+  "sprint": {
+   "base": 0.9950503143158691,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9950503143158691
+  },
+  "brake": {
+   "base": 0.9999953233713872,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9999953233713872
+  },
+  "freefall": {
+   "base": 0.9755750542316283,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -9.336323958168968,
+     "ok",
+     -9.370024656558783
+    ],
+    [
+     "ok",
+     -105.52417521866431,
+     "ok",
+     -105.52417386728608
+    ]
+   ],
+   "alt": 0.9755745657828157
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9397910841254612,
+    "speed_error": 4.422630781275075,
+    "dz_error": 0.971820069347757,
+    "distance_error": 0.015201417240272797
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9429695471283331,
+    "speed_error": 4.1036823293520115,
+    "dz_error": 0.9205171337110016,
+    "distance_error": 0.014105419645936257
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9397910841254612,
+    "speed_error": 4.467865513824677,
+    "dz_error": 0.971820069347757,
+    "distance_error": 0.015356856646721928
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9429695471283331,
+    "speed_error": 4.072243125383579,
+    "dz_error": 0.9205171337110016,
+    "distance_error": 0.013997385599338719
+   }
+  }
+ },
+ "dev20b3_s01": {
+  "sprint": {
+   "base": 0.9853582420913816,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9203023964417304
+  },
+  "brake": {
+   "base": 0.9999834577976999,
+   "method": "unchanged",
+   "reason": [
+    "no_displacement",
+    "ok"
+   ],
+   "alt": 0.9999834577976999
+  },
+  "freefall": {
+   "base": 0.998672688669249,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -81.099871436624,
+     "ok",
+     -81.09458297416872
+    ],
+    [
+     "ok",
+     -80.3542347537517,
+     "ok",
+     -80.35423095813077
+    ]
+   ],
+   "alt": 0.9986725346074521
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9363272924174435,
+    "speed_error": 3.7372241387838017,
+    "dz_error": 0.9874490837318035,
+    "distance_error": 0.012747565622054813
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9411250059972277,
+    "speed_error": 3.3039311971974143,
+    "dz_error": 0.9130451819937946,
+    "distance_error": 0.011270011571384853
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9363272924174435,
+    "speed_error": 3.7945395951149408,
+    "dz_error": 0.9874490837318035,
+    "distance_error": 0.012943014650968365
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9411250059972277,
+    "speed_error": 3.2675489541152842,
+    "dz_error": 0.9130451819937946,
+    "distance_error": 0.011145946013239483
+   }
+  }
+ },
+ "dev20b3_s02": {
+  "sprint": {
+   "base": 0.9972564726350156,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.7874924421724959
+  },
+  "brake": {
+   "base": 0.999983130904179,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9890223737525906
+  },
+  "freefall": {
+   "base": 0.9896524338897915,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -95.4604683265765,
+     "ok",
+     -95.46070731117462
+    ],
+    [
+     "ok",
+     -4.701769532205358,
+     "ok",
+     -4.701678149310884
+    ]
+   ],
+   "alt": 0.9896524394283173
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9593919473993159,
+    "speed_error": 11.29155802241604,
+    "dz_error": 0.5663492965500154,
+    "distance_error": 0.04060805260068401
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9607036727431474,
+    "speed_error": 10.92685805064599,
+    "dz_error": 0.5174007480465832,
+    "distance_error": 0.039296327256852503
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9593571514202188,
+    "speed_error": 11.301232374332812,
+    "dz_error": 0.5663492965500154,
+    "distance_error": 0.04064284857978118
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.96076274737732,
+    "speed_error": 10.910433486222985,
+    "dz_error": 0.5174007480465832,
+    "distance_error": 0.03923725262267985
+   }
+  }
+ },
+ "dev20b3_s03": {
+  "sprint": {
+   "base": 0.9819676103479428,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.874325317688099
+  },
+  "brake": {
+   "base": 0.9999769242395884,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9675983865454697
+  },
+  "freefall": {
+   "base": 0.9932674286367384,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -51.9754712921392,
+     "ok",
+     -51.9706301566879
+    ],
+    [
+     "ok",
+     -46.524819457626656,
+     "ok",
+     -46.52484533024048
+    ]
+   ],
+   "alt": 0.9932674113553924
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9030931926671214,
+    "speed_error": -4.612376815081177,
+    "dz_error": 1.5868780421180873,
+    "distance_error": -0.015461626037610365
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9050820497581007,
+    "speed_error": -4.8527174501065815,
+    "dz_error": 1.5543099105961744,
+    "distance_error": -0.016267136441895924
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9030931926671214,
+    "speed_error": -4.577501590705879,
+    "dz_error": 1.5868780421180873,
+    "distance_error": -0.015344740451104677
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9050820497581007,
+    "speed_error": -4.8746504431478,
+    "dz_error": 1.5543099105961744,
+    "distance_error": -0.01634064566804061
+   }
+  }
+ },
+ "dev20b4_s01": {
+  "sprint": {
+   "base": 0.9996793671950749,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9996793671950749
+  },
+  "brake": {
+   "base": 0.9996003666460925,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9747104723838168
+  },
+  "freefall": {
+   "base": 0.9822699398246642,
+   "method": "original_pair",
+   "bounds": [
+    [
+     "outside",
+     0.25326456283558674,
+     "ok",
+     -0.5358323450389557
+    ],
+    [
+     "ok",
+     -0.32723431592507346,
+     "ok",
+     -0.32713675679285625
+    ]
+   ],
+   "alt": 0.9823568406195731
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9630845699857039,
+    "speed_error": 10.295128676878392,
+    "dz_error": 0.5968790561517494,
+    "distance_error": 0.03691543001429598
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9643921935800129,
+    "speed_error": 9.930430588391914,
+    "dz_error": 0.5479526729867814,
+    "distance_error": 0.035607806419987176
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9630500809025518,
+    "speed_error": 10.304747731439647,
+    "dz_error": 0.5968790561517494,
+    "distance_error": 0.03694991909744805
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9644465149671176,
+    "speed_error": 9.91528027592642,
+    "dz_error": 0.5479526729867814,
+    "distance_error": 0.03555348503288247
+   }
+  }
+ },
+ "dev20b4_s02": {
+  "sprint": {
+   "base": 0.9840402503737019,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9427620243757074
+  },
+  "brake": {
+   "base": 0.9994306129865004,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9463785795162802
+  },
+  "freefall": {
+   "base": 0.9971716942656852,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -51.97223665250728,
+     "ok",
+     -52.01466290448753
+    ],
+    [
+     "ok",
+     -52.92014676229162,
+     "ok",
+     -52.920167470412395
+    ]
+   ],
+   "alt": 0.9971731941777102
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9223654217418299,
+    "speed_error": 21.194338749066276,
+    "dz_error": -0.19345682505746709,
+    "distance_error": 0.07763457825817
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9237014054380289,
+    "speed_error": 20.829570539977567,
+    "dz_error": -0.24292085087901683,
+    "distance_error": 0.07629859456197119
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9223206291942911,
+    "speed_error": 21.20656861189525,
+    "dz_error": -0.19345682505746709,
+    "distance_error": 0.07767937080570886
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9237377854001403,
+    "speed_error": 20.819637594190965,
+    "dz_error": -0.24292085087901683,
+    "distance_error": 0.07626221459985971
+   }
+  }
+ },
+ "dev20b4_s03": {
+  "sprint": {
+   "base": 0.9928426968202987,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8159938362151212
+  },
+  "brake": {
+   "base": 0.9999831112674431,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9938032521324188
+  },
+  "freefall": {
+   "base": 0.9913981615598458,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -24.55667325506372,
+     "ok",
+     -24.448754107532444
+    ],
+    [
+     "ok",
+     -19.80013087826571,
+     "ok",
+     -19.800121349520584
+    ]
+   ],
+   "alt": 0.9913942153713431
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9662333750733733,
+    "speed_error": 8.848245266888398,
+    "dz_error": 0.5084645914701298,
+    "distance_error": 0.030628302961979603
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9696514957217245,
+    "speed_error": 8.529283407617015,
+    "dz_error": 0.4569938471231296,
+    "distance_error": 0.0295239244282941
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9662333750733733,
+    "speed_error": 8.896500508074041,
+    "dz_error": 0.5084645914701298,
+    "distance_error": 0.030795382664314586
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9696514957217245,
+    "speed_error": 8.49751354913434,
+    "dz_error": 0.4569938471231296,
+    "distance_error": 0.02941392397304643
+   }
+  }
+ },
+ "dev21b1_s01": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.8723870734867323,
+    "speed_error": 31.537781886412688,
+    "dz_error": 1.8845263042521765e-05,
+    "distance_error": 0.12761292651326772
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.8751467419145735,
+    "speed_error": 30.855738962605756,
+    "dz_error": -0.06232893548093443,
+    "distance_error": 0.12485325808542647
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.8723870734867323,
+    "speed_error": 31.537781886412688,
+    "dz_error": 1.8845263042521765e-05,
+    "distance_error": 0.12761292651326772
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.8751467419145735,
+    "speed_error": 30.855738962605756,
+    "dz_error": -0.06232893548093443,
+    "distance_error": 0.12485325808542647
+   }
+  },
+  "freefall": {
+   "base": 0.9963404376316283,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -92.0649255559205,
+     "ok",
+     -92.11145921069641
+    ],
+    [
+     "ok",
+     -90.78521498735637,
+     "ok",
+     -90.78522111443976
+    ]
+   ],
+   "alt": 0.9963009220097507
+  }
+ },
+ "dev21b1_s02": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9078265195050393,
+    "speed_error": 23.036791979406075,
+    "dz_error": 0.4570563009039006,
+    "distance_error": 0.09217348049496055
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9105535610994674,
+    "speed_error": 22.355237577325624,
+    "dz_error": 0.39599893127649466,
+    "distance_error": 0.0894464389005325
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9078265195050393,
+    "speed_error": 23.036791979406075,
+    "dz_error": 0.4570563009039006,
+    "distance_error": 0.09217348049496055
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9105535610994674,
+    "speed_error": 22.355237577325624,
+    "dz_error": 0.39599893127649466,
+    "distance_error": 0.0894464389005325
+   }
+  },
+  "freefall": {
+   "base": 0.8867932858690613,
+   "method": "original_pair",
+   "bounds": [
+    [
+     "outside",
+     19.314244111925618,
+     "outside",
+     19.625590814547735
+    ],
+    [
+     "ok",
+     -87.81711352305254,
+     "ok",
+     -87.8171125187166
+    ]
+   ],
+   "alt": 0.8867932858690613
+  }
+ },
+ "dev21b1_s03": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9417203563782405,
+    "speed_error": -9.554069865830627,
+    "dz_error": 1.2763883029245164,
+    "distance_error": -0.03445528690086652
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9435685157592631,
+    "speed_error": -10.06244367200577,
+    "dz_error": 1.2359115795048012,
+    "distance_error": -0.03628899957032106
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9417203563782405,
+    "speed_error": -9.554069865830627,
+    "dz_error": 1.2763883029245164,
+    "distance_error": -0.03445528690086652
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9435685157592631,
+    "speed_error": -10.06244367200577,
+    "dz_error": 1.2359115795048012,
+    "distance_error": -0.03628899957032106
+   }
+  },
+  "freefall": {
+   "base": 0.9937643273207525,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -41.16862857475534,
+     "ok",
+     -41.00052572545931
+    ],
+    [
+     "ok",
+     -39.294836230512,
+     "ok",
+     -39.29488929124947
+    ]
+   ],
+   "alt": 0.9937555375684987
+  }
+ },
+ "dev21b1_s04": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.937590666869437,
+    "speed_error": 16.014402894452473,
+    "dz_error": 0.7083104943521334,
+    "distance_error": 0.06240933313056307
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9391843635829809,
+    "speed_error": 15.605470588247101,
+    "dz_error": 0.6737130642869147,
+    "distance_error": 0.06081563641701915
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.937590666869437,
+    "speed_error": 16.014402894452473,
+    "dz_error": 0.7083104943521334,
+    "distance_error": 0.06240933313056307
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.939187273293302,
+    "speed_error": 15.60472397533016,
+    "dz_error": 0.6737130642869147,
+    "distance_error": 0.06081272670669802
+   }
+  },
+  "freefall": {
+   "base": 0.9983181499122706,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -36.7413907061116,
+     "ok",
+     -36.7180068621501
+    ],
+    [
+     "ok",
+     -38.333417569096476,
+     "ok",
+     -38.3334364660769
+    ]
+   ],
+   "alt": 0.9982934689297062
+  }
+ },
+ "dev21b1_s05": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9266915074171008,
+    "speed_error": 20.815329838975458,
+    "dz_error": -0.6253298150698186,
+    "distance_error": 0.07330849258289907
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.92843138111597,
+    "speed_error": 20.321284872749914,
+    "dz_error": -0.6980824520294959,
+    "distance_error": 0.07156861888402988
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9266074011097106,
+    "speed_error": 20.839212203437285,
+    "dz_error": -0.6253298150698186,
+    "distance_error": 0.07339259889028926
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9285248830713374,
+    "speed_error": 20.294734571764536,
+    "dz_error": -0.6980824520294959,
+    "distance_error": 0.07147511692866249
+   }
+  },
+  "freefall": {
+   "base": 0.9913245140546214,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -75.4578859787095,
+     "ok",
+     -75.46984771107579
+    ],
+    [
+     "ok",
+     -81.97390731088161,
+     "ok",
+     -81.9739052165387
+    ]
+   ],
+   "alt": 0.991325014357135
+  }
+ },
+ "dev21b1_s06": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9415445382689008,
+    "speed_error": 0.9906086874288462,
+    "dz_error": 0.799010169763875,
+    "distance_error": 0.003323885543773386
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9451753566979119,
+    "speed_error": 0.6257299273977424,
+    "dz_error": 0.7493816019032522,
+    "distance_error": 0.0021004143178733337
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9415445382689008,
+    "speed_error": 1.0044173042658144,
+    "dz_error": 0.799010169763875,
+    "distance_error": 0.003370187075186326
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9451753566979119,
+    "speed_error": 0.6068532676297309,
+    "dz_error": 0.7493816019032522,
+    "distance_error": 0.002037119183716296
+   }
+  },
+  "freefall": {
+   "base": 0.997621147121915,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -58.301762410351564,
+     "ok",
+     -58.21779696272233
+    ],
+    [
+     "ok",
+     -59.02937641037309,
+     "ok",
+     -59.02942169116676
+    ]
+   ],
+   "alt": 0.9975374801627745
+  }
+ },
+ "dev21b1_s07": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9523237462674413,
+    "speed_error": 6.667241162235769,
+    "dz_error": 0.8769236377790719,
+    "distance_error": 0.023722304606575095
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9545194457669915,
+    "speed_error": 6.368147297671612,
+    "dz_error": 0.8365374781739945,
+    "distance_error": 0.022657947207359364
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9523237462674413,
+    "speed_error": 6.686141626840026,
+    "dz_error": 0.8769236377790719,
+    "distance_error": 0.023789563924580426
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9545194457669915,
+    "speed_error": 6.350488262090607,
+    "dz_error": 0.8365374781739945,
+    "distance_error": 0.02259510564686451
+   }
+  },
+  "freefall": {
+   "base": 0.8867898896336754,
+   "method": "original_pair",
+   "bounds": [
+    [
+     "outside",
+     12.76665848873959,
+     "outside",
+     13.017249778811802
+    ],
+    [
+     "ok",
+     -87.48437688545441,
+     "ok",
+     -87.48437590871538
+    ]
+   ],
+   "alt": 0.8867898896336754
+  }
+ },
+ "dev21b1_s08": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9225155751551832,
+    "speed_error": -0.029962798495375864,
+    "dz_error": 0.9316262336791681,
+    "distance_error": -0.0001041785520787819
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.926663594872105,
+    "speed_error": -0.3946990547512996,
+    "dz_error": 0.8817529334147309,
+    "distance_error": -0.001337561156775413
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9225155751551832,
+    "speed_error": -0.015164536432735076,
+    "dz_error": 0.9316262336791681,
+    "distance_error": -5.413713531587927e-05
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.926663594872105,
+    "speed_error": -0.41282253969382054,
+    "dz_error": 0.8817529334147309,
+    "distance_error": -0.00139884706044191
+   }
+  },
+  "freefall": {
+   "base": 0.9968375614281209,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -70.63212447275934,
+     "ok",
+     -70.66659594368296
+    ],
+    [
+     "ok",
+     -67.74577350671984,
+     "ok",
+     -67.74575385468917
+    ]
+   ],
+   "alt": 0.9967996502587787
+  }
+ },
+ "dev21b1_s09": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9286242410654846,
+    "speed_error": 10.85414901045391,
+    "dz_error": -0.34727161751999347,
+    "distance_error": 0.0358273732700809
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9126333505368467,
+    "speed_error": 10.468293338097908,
+    "dz_error": -0.4250736962980284,
+    "distance_error": 0.03455354000138322
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9286242410654846,
+    "speed_error": 11.030211695209516,
+    "dz_error": -0.34727161751999347,
+    "distance_error": 0.03640861263310091
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9126333505368467,
+    "speed_error": 10.437333942701514,
+    "dz_error": -0.4250736962980284,
+    "distance_error": 0.03445133311248649
+   }
+  },
+  "freefall": {
+   "base": 0.9756078806559331,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -68.51466752114132,
+     "ok",
+     -68.50547190844458
+    ],
+    [
+     "ok",
+     -46.347927837151246,
+     "ok",
+     -46.347941771578085
+    ]
+   ],
+   "alt": 0.9756078864770745
+  }
+ },
+ "dev21b1_s10": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9579083393292198,
+    "speed_error": 12.47284951933375,
+    "dz_error": -0.21142071268519658,
+    "distance_error": 0.042091660670780184
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9587020012797695,
+    "speed_error": 12.237721593963329,
+    "dz_error": -0.25513037555339224,
+    "distance_error": 0.041297998720230655
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.95731303828774,
+    "speed_error": 12.649211632645404,
+    "dz_error": -0.21142071268519658,
+    "distance_error": 0.04268696171226005
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9588563286207351,
+    "speed_error": 12.1920010356273,
+    "dz_error": -0.25513037555339224,
+    "distance_error": 0.04114367137926478
+   }
+  },
+  "freefall": {
+   "base": 0.9972056188637987,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -64.28453217942686,
+     "ok",
+     -64.29375049579834
+    ],
+    [
+     "ok",
+     -61.762931633710274,
+     "ok",
+     -61.76293869878824
+    ]
+   ],
+   "alt": 0.9971953825111719
+  }
+ },
+ "dev21b1_s11": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.972634443249399,
+    "speed_error": 8.175598513663147,
+    "dz_error": 0.31543286852760843,
+    "distance_error": 0.02736555675060104
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9736975002312849,
+    "speed_error": 7.858048377493958,
+    "dz_error": 0.250271318883307,
+    "distance_error": 0.026302499768715126
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9720236615401757,
+    "speed_error": 8.358047637499794,
+    "dz_error": 0.31543286852760843,
+    "distance_error": 0.02797633845982439
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9737954442450316,
+    "speed_error": 7.828791117128617,
+    "dz_error": 0.250271318883307,
+    "distance_error": 0.026204555754968384
+   }
+  },
+  "freefall": {
+   "base": 0.9967352410284254,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -75.89593003741224,
+     "ok",
+     -75.86472692393397
+    ],
+    [
+     "ok",
+     -74.34306528777334,
+     "ok",
+     -74.34305502817928
+    ]
+   ],
+   "alt": 0.9967340939626695
+  }
+ },
+ "dev21b1_s12": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9565425799546323,
+    "speed_error": 12.944925791764433,
+    "dz_error": -0.36043436115309646,
+    "distance_error": 0.04345742004536768
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9576087364453884,
+    "speed_error": 12.627370681184061,
+    "dz_error": -0.42585670972368916,
+    "distance_error": 0.042391263554611536
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9558837515814379,
+    "speed_error": 13.141158069781,
+    "dz_error": -0.36043436115309646,
+    "distance_error": 0.04411624841856199
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9576990910703062,
+    "speed_error": 12.60045852226932,
+    "dz_error": -0.42585670972368916,
+    "distance_error": 0.04230090892969374
+   }
+  },
+  "freefall": {
+   "base": 0.9992062951293968,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -84.29747406458365,
+     "ok",
+     -84.3033526549417
+    ],
+    [
+     "ok",
+     -84.18946836657504,
+     "ok",
+     -84.18947035076607
+    ]
+   ],
+   "alt": 0.9992006679148501
+  }
+ },
+ "dev21b2_s01": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9657031971441081,
+    "speed_error": 6.346286996790639,
+    "dz_error": 0.5915649743795655,
+    "distance_error": 0.02344036014517381
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9672423162645347,
+    "speed_error": 5.956972519292037,
+    "dz_error": 0.5650176321427978,
+    "distance_error": 0.02200225234282005
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9657031971441081,
+    "speed_error": 6.346286996790639,
+    "dz_error": 0.5915649743795655,
+    "distance_error": 0.02344036014517381
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9672423162645347,
+    "speed_error": 5.956972519292037,
+    "dz_error": 0.5650176321427978,
+    "distance_error": 0.02200225234282005
+   }
+  },
+  "freefall": {
+   "base": 0.9763387574370062,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -92.90496238273738,
+     "ok",
+     -92.94302713494929
+    ],
+    [
+     "ok",
+     -112.48886496258059,
+     "ok",
+     -112.48886496258059
+    ]
+   ],
+   "alt": 0.9763434140311963
+  }
+ },
+ "dev21b2_s02": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9559600202758756,
+    "speed_error": 2.6935740732950535,
+    "dz_error": 1.1675439024662637,
+    "distance_error": 0.010437513307543389
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9581330458644705,
+    "speed_error": 2.013064059279259,
+    "dz_error": 1.1099348210870232,
+    "distance_error": 0.0078001701082188735
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9559600202758756,
+    "speed_error": 2.6935740732950535,
+    "dz_error": 1.1675439024662637,
+    "distance_error": 0.010437513307543389
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9581330458644705,
+    "speed_error": 2.013064059279259,
+    "dz_error": 1.1099348210870232,
+    "distance_error": 0.0078001701082188735
+   }
+  },
+  "freefall": {
+   "base": 0.9878402591806698,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -31.50256309277033,
+     "ok",
+     -31.231462119963748
+    ],
+    [
+     "ok",
+     -28.45424339981062,
+     "ok",
+     -28.45420639264762
+    ]
+   ],
+   "alt": 0.987807415262048
+  }
+ },
+ "dev21b2_s03": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9124630236701657,
+    "speed_error": 21.67664569238937,
+    "dz_error": 0.6355786401146304,
+    "distance_error": 0.08753697632983437
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.914659707380365,
+    "speed_error": 21.13268875053174,
+    "dz_error": 0.5844729272839118,
+    "distance_error": 0.08534029261963516
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9124630236701657,
+    "speed_error": 21.67664569238937,
+    "dz_error": 0.6355786401146304,
+    "distance_error": 0.08753697632983437
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9146635613704402,
+    "speed_error": 21.13173440073362,
+    "dz_error": 0.5844729272839118,
+    "distance_error": 0.08533643862955964
+   }
+  },
+  "freefall": {
+   "unverified": true
+  }
+ },
+ "dev21b2_s04": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9553224780799534,
+    "speed_error": 2.4470755112353686,
+    "dz_error": 1.1300240941715458,
+    "distance_error": 0.009149009895705884
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9566558436627142,
+    "speed_error": 2.038274625988379,
+    "dz_error": 1.0962994118233382,
+    "distance_error": 0.0076206045288416124
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9553224780799534,
+    "speed_error": 2.4470755112353686,
+    "dz_error": 1.1300240941715458,
+    "distance_error": 0.009149009895705884
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9566558436627142,
+    "speed_error": 2.03761741483072,
+    "dz_error": 1.0962994118233382,
+    "distance_error": 0.007618147378926521
+   }
+  },
+  "freefall": {
+   "base": 0.9741752462751856,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -41.22180375955953,
+     "ok",
+     -41.65633454427131
+    ],
+    [
+     "ok",
+     -52.710172270622245,
+     "ok",
+     -52.71022966539496
+    ]
+   ],
+   "alt": 0.9742444340705017
+  }
+ },
+ "dev21b2_s05": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9337500999712659,
+    "speed_error": -0.3152441675572959,
+    "dz_error": 1.4171449865246473,
+    "distance_error": -0.001112191057072387
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9356204284612929,
+    "speed_error": -0.6142824049893534,
+    "dz_error": 1.3771369768273303,
+    "distance_error": -0.0021697708677077543
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9337500999712659,
+    "speed_error": -0.2995245903512682,
+    "dz_error": 1.4171449865246473,
+    "distance_error": -0.001056597138289317
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9356204284612929,
+    "speed_error": -0.6294739067286628,
+    "dz_error": 1.3771369768273303,
+    "distance_error": -0.002223497192711199
+   }
+  },
+  "freefall": {
+   "base": 0.9947556350799694,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -85.6656148607633,
+     "ok",
+     -85.74912162215576
+    ],
+    [
+     "ok",
+     -83.97383752721188,
+     "ok",
+     -83.97382582771573
+    ]
+   ],
+   "alt": 0.994684116382521
+  }
+ },
+ "dev21b2_s06": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9683519054338081,
+    "speed_error": 9.088311017715625,
+    "dz_error": 0.33188106512670856,
+    "distance_error": 0.03164809456619189
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9696219535737575,
+    "speed_error": 8.72356785190641,
+    "dz_error": 0.2819460557853688,
+    "distance_error": 0.030378046426242422
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9682989187800333,
+    "speed_error": 9.103528173062386,
+    "dz_error": 0.33188106512670856,
+    "distance_error": 0.03170108121996673
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9696815212515286,
+    "speed_error": 8.706460702431741,
+    "dz_error": 0.2819460557853688,
+    "distance_error": 0.030318478748471378
+   }
+  },
+  "freefall": {
+   "base": 0.9785487237263499,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -112.30539352966096,
+     "ok",
+     -112.30602388443023
+    ],
+    [
+     "ok",
+     -13.566202029362318,
+     "ok",
+     -13.566311444621393
+    ]
+   ],
+   "alt": 0.9785487618838599
+  }
+ },
+ "dev21b2_s07": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9577417670574652,
+    "speed_error": 12.175461910638944,
+    "dz_error": 0.034710830453150265,
+    "distance_error": 0.042258232942534946
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9594559961066674,
+    "speed_error": 11.681537951939049,
+    "dz_error": -0.03784689048009682,
+    "distance_error": 0.04054400389333268
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9576665412672513,
+    "speed_error": 12.197136855487202,
+    "dz_error": 0.034710830453150265,
+    "distance_error": 0.04233345873274885
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9595005179253716,
+    "speed_error": 11.668709798692475,
+    "dz_error": -0.03784689048009682,
+    "distance_error": 0.04049948207462828
+   }
+  },
+  "freefall": {
+   "base": 0.99836163119641,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -109.88724755012325,
+     "ok",
+     -109.88425116104938
+    ],
+    [
+     "ok",
+     -109.31099057486004,
+     "ok",
+     -109.31099020791824
+    ]
+   ],
+   "alt": 0.9983611767674854
+  }
+ },
+ "dev21b2_s08": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9315251631836762,
+    "speed_error": 19.44583810603467,
+    "dz_error": -0.6401969572589792,
+    "distance_error": 0.06847483681632394
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9325788900524218,
+    "speed_error": 19.146583491510967,
+    "dz_error": -0.6815950077464663,
+    "distance_error": 0.06742110994757833
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9314141199921858,
+    "speed_error": 19.477373970261567,
+    "dz_error": -0.6401969572589792,
+    "distance_error": 0.06858588000781429
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9327008772308976,
+    "speed_error": 19.111939574615235,
+    "dz_error": -0.6815950077464663,
+    "distance_error": 0.06729912276910244
+   }
+  },
+  "freefall": {
+   "base": 0.9885971160178325,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -19.444598946239957,
+     "ok",
+     -18.938445334045873
+    ],
+    [
+     "ok",
+     -21.05173239225755,
+     "ok",
+     -21.051578486951826
+    ]
+   ],
+   "alt": 0.9880175561469636
+  }
+ },
+ "dev21b2_s09": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9427214163731048,
+    "speed_error": 4.373321998629365,
+    "dz_error": 0.7478463714078316,
+    "distance_error": 0.014456135914448387
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9477105618692309,
+    "speed_error": 4.055772022948247,
+    "dz_error": 0.6827065910667613,
+    "distance_error": 0.01340619346395866
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9427214163731048,
+    "speed_error": 4.555543366661539,
+    "dz_error": 0.7478463714078316,
+    "distance_error": 0.015058629897554132
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9477105618692309,
+    "speed_error": 4.027397356838833,
+    "dz_error": 0.6827065910667613,
+    "distance_error": 0.013312375895864648
+   }
+  },
+  "freefall": {
+   "base": 0.9902669409466519,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -63.157320142167464,
+     "ok",
+     -63.07849070544136
+    ],
+    [
+     "ok",
+     -58.97606165036273,
+     "ok",
+     -58.97602154417636
+    ]
+   ],
+   "alt": 0.9902565527062778
+  }
+ },
+ "dev21b2_s10": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.6866533762221764,
+    "speed_error": 16.14446757449025,
+    "dz_error": -1.0219486787889878,
+    "distance_error": 0.05332288411732833
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.6627218782932989,
+    "speed_error": 15.758539334334444,
+    "dz_error": -1.0999988661342286,
+    "distance_error": 0.052048363443928825
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.6866533762221764,
+    "speed_error": 16.328049698460063,
+    "dz_error": -1.0219486787889878,
+    "distance_error": 0.05392916059031094
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.6627218782932989,
+    "speed_error": 15.701331624391969,
+    "dz_error": -1.0999988661342286,
+    "distance_error": 0.05185943606983967
+   }
+  },
+  "freefall": {
+   "base": 0.9730407623687783,
+   "method": "original_pair",
+   "bounds": [
+    [
+     "outside",
+     2.716445270835921,
+     "outside",
+     2.923723948129675
+    ],
+    [
+     "ok",
+     -21.396804993334296,
+     "ok",
+     -21.396672648362202
+    ]
+   ],
+   "alt": 0.9730407623687783
+  }
+ },
+ "dev21b2_s11": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.4860946375552419,
+    "speed_error": 26.7705499107617,
+    "dz_error": -2.0519213311694386,
+    "distance_error": 0.0929653846729459
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.47505015963559,
+    "speed_error": 26.535447248050275,
+    "dz_error": -2.096019722607025,
+    "distance_error": 0.09214896478713741
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.4860946375552419,
+    "speed_error": 26.979312171945764,
+    "dz_error": -2.0519213311694386,
+    "distance_error": 0.09369033461384135
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.47505015963559,
+    "speed_error": 26.493335595589144,
+    "dz_error": -2.096019722607025,
+    "distance_error": 0.09200272743662419
+   }
+  },
+  "freefall": {
+   "base": 0.9881956997785316,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -57.32628277357088,
+     "ok",
+     -57.22045483927718
+    ],
+    [
+     "ok",
+     -51.78912936986813,
+     "ok",
+     -51.789140327594964
+    ]
+   ],
+   "alt": 0.9881824479546767
+  }
+ },
+ "dev21b2_s12": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9530674365848733,
+    "speed_error": 13.781143510962806,
+    "dz_error": -0.2930530402465479,
+    "distance_error": 0.04693256341512675
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9538682581522134,
+    "speed_error": 13.546041586664444,
+    "dz_error": -0.33680538815596606,
+    "distance_error": 0.04613174184778668
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9524579129268061,
+    "speed_error": 13.960084976529174,
+    "dz_error": -0.2930530402465479,
+    "distance_error": 0.04754208707319374
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9540248659210071,
+    "speed_error": 13.500065317661324,
+    "dz_error": -0.33680538815596606,
+    "distance_error": 0.045975134078992896
+   }
+  },
+  "freefall": {
+   "base": 0.8705762081417917,
+   "method": "original_pair",
+   "bounds": [
+    [
+     "outside",
+     21.094018306888394,
+     "outside",
+     20.52810952064177
+    ],
+    [
+     "ok",
+     -94.77647123091015,
+     "ok",
+     -94.77647154100511
+    ]
+   ],
+   "alt": 0.8705762081417917
+  }
+ },
+ "dev21b3_s01": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9117682954865313,
+    "speed_error": 22.85562026252478,
+    "dz_error": 0.3036682609024979,
+    "distance_error": 0.08823170451346862
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.914402352023017,
+    "speed_error": 22.173303780441017,
+    "dz_error": 0.2422215749353711,
+    "distance_error": 0.08559764797698288
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9117682954865313,
+    "speed_error": 22.85562026252478,
+    "dz_error": 0.3036682609024979,
+    "distance_error": 0.08823170451346862
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.914402352023017,
+    "speed_error": 22.173303780441017,
+    "dz_error": 0.2422215749353711,
+    "distance_error": 0.08559764797698288
+   }
+  },
+  "freefall": {
+   "base": 0.9871241440669847,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -112.421410282449,
+     "ok",
+     -112.42134744714161
+    ],
+    [
+     "ok",
+     -6.585797984747899,
+     "ok",
+     -6.585709759058145
+    ]
+   ],
+   "alt": 0.9871241454753562
+  }
+ },
+ "dev21b3_s02": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9585473280174384,
+    "speed_error": 6.210128006254649,
+    "dz_error": 0.8758286347163562,
+    "distance_error": 0.02298594869019488
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9613931080820349,
+    "speed_error": 5.528283356574775,
+    "dz_error": 0.815701855199535,
+    "distance_error": 0.020462024045388993
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9585473280174384,
+    "speed_error": 6.210128006254649,
+    "dz_error": 0.8758286347163562,
+    "distance_error": 0.02298594869019488
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9613931080820349,
+    "speed_error": 5.528283356574775,
+    "dz_error": 0.815701855199535,
+    "distance_error": 0.020462024045388993
+   }
+  },
+  "freefall": {
+   "base": 0.9970372857351523,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -31.81947470322999,
+     "ok",
+     -31.76115885487596
+    ],
+    [
+     "ok",
+     -29.691220162316622,
+     "ok",
+     -29.691180906532
+    ]
+   ],
+   "alt": 0.9970369052290453
+  }
+ },
+ "dev21b3_s03": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9044175054144675,
+    "speed_error": 24.31394455593147,
+    "dz_error": 0.16987986349906237,
+    "distance_error": 0.09558249458553236
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9070988446715548,
+    "speed_error": 23.631902189435777,
+    "dz_error": 0.1075342691798653,
+    "distance_error": 0.09290115532844534
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9044175054144675,
+    "speed_error": 24.31394455593147,
+    "dz_error": 0.16987986349906237,
+    "distance_error": 0.09558249458553236
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9070988446715548,
+    "speed_error": 23.631902189435777,
+    "dz_error": 0.1075342691798653,
+    "distance_error": 0.09290115532844534
+   }
+  },
+  "freefall": {
+   "base": 0.9923298215925176,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -5.868701269407417,
+     "ok",
+     -5.617051802672579
+    ],
+    [
+     "ok",
+     -3.4646544858376593,
+     "ok",
+     -3.4645910036247285
+    ]
+   ],
+   "alt": 0.9923201491064436
+  }
+ },
+ "dev21b3_s04": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9457108385403408,
+    "speed_error": 13.713219307920696,
+    "dz_error": 0.9514497314578136,
+    "distance_error": 0.05428916145965923
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9473286041773299,
+    "speed_error": 13.304595075743094,
+    "dz_error": 0.9170775991001108,
+    "distance_error": 0.05267139582267011
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9457108385403408,
+    "speed_error": 13.713219307920696,
+    "dz_error": 0.9514497314578136,
+    "distance_error": 0.05428916145965923
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9473286041773299,
+    "speed_error": 13.304595075743094,
+    "dz_error": 0.9170775991001108,
+    "distance_error": 0.05267139582267011
+   }
+  },
+  "freefall": {
+   "base": 0.9925408250579459,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -53.839154588236184,
+     "ok",
+     -53.905069646759344
+    ],
+    [
+     "ok",
+     -46.905889928572364,
+     "ok",
+     -46.90583975549545
+    ]
+   ],
+   "alt": 0.9924693221152436
+  }
+ },
+ "dev21b3_s05": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.941844178828155,
+    "speed_error": 2.193431042734801,
+    "dz_error": 1.2495010802055617,
+    "distance_error": 0.007744359325412065
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9437066410734773,
+    "speed_error": 1.8943240446376421,
+    "dz_error": 1.2094853338799112,
+    "distance_error": 0.006687784590770018
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.941844178828155,
+    "speed_error": 2.2091506199406012,
+    "dz_error": 1.2495010802055617,
+    "distance_error": 0.007799887642103487
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9437066410734773,
+    "speed_error": 1.8820826277899982,
+    "dz_error": 1.2094853338799112,
+    "distance_error": 0.006644542634413941
+   }
+  },
+  "freefall": {
+   "base": 0.9982121873562213,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -34.7758499252695,
+     "ok",
+     -34.7481516801611
+    ],
+    [
+     "ok",
+     -36.44189670599851,
+     "ok",
+     -36.441932217255115
+    ]
+   ],
+   "alt": 0.9981824806525292
+  }
+ },
+ "dev21b3_s06": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9558356336912895,
+    "speed_error": 7.068433096299145,
+    "dz_error": 0.7434011123280015,
+    "distance_error": 0.02473477394993462
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9582458380106503,
+    "speed_error": 6.769251994473166,
+    "dz_error": 0.7028311071019289,
+    "distance_error": 0.023687680647184184
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9558356336912895,
+    "speed_error": 7.089129489763536,
+    "dz_error": 0.7434011123280015,
+    "distance_error": 0.024807208521688384
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9582458380106503,
+    "speed_error": 6.750492624355104,
+    "dz_error": 0.7028311071019289,
+    "distance_error": 0.02362202539458136
+   }
+  },
+  "freefall": {
+   "base": 0.9956708540064177,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -43.28030976652908,
+     "ok",
+     -43.256291658375964
+    ],
+    [
+     "ok",
+     -47.34993510420959,
+     "ok",
+     -47.34996231712773
+    ]
+   ],
+   "alt": 0.9956453865706625
+  }
+ },
+ "dev21b3_s07": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9502719580784977,
+    "speed_error": 14.376920902031202,
+    "dz_error": -0.27565942545132316,
+    "distance_error": 0.049728041921502264
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9515341182596044,
+    "speed_error": 14.011999813335137,
+    "dz_error": -0.3257782144335124,
+    "distance_error": 0.04846588174039557
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9502124920895025,
+    "speed_error": 14.394113960225695,
+    "dz_error": -0.27565942545132316,
+    "distance_error": 0.049787507910497464
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9516164900267199,
+    "speed_error": 13.988184139711848,
+    "dz_error": -0.3257782144335124,
+    "distance_error": 0.048383509973280114
+   }
+  },
+  "freefall": {
+   "base": 0.997375094769945,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -58.009489847544394,
+     "ok",
+     -57.93022037451667
+    ],
+    [
+     "ok",
+     -57.908442563732955,
+     "ok",
+     -57.908473514176386
+    ]
+   ],
+   "alt": 0.997371753670157
+  }
+ },
+ "dev21b3_s08": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9573918130132968,
+    "speed_error": 12.390737294495636,
+    "dz_error": -0.040199176062657216,
+    "distance_error": 0.04260818698670321
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.958646445153923,
+    "speed_error": 12.025818503043013,
+    "dz_error": -0.09027622891298392,
+    "distance_error": 0.041353554846077056
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9573334541409878,
+    "speed_error": 12.407711392690544,
+    "dz_error": -0.040199176062657216,
+    "distance_error": 0.042666545859012306
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9587089140110014,
+    "speed_error": 12.007648986186041,
+    "dz_error": -0.09027622891298392,
+    "distance_error": 0.041291085988998555
+   }
+  },
+  "freefall": {
+   "base": 0.9777882060038201,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -65.74118060142509,
+     "ok",
+     -65.68507418716108
+    ],
+    [
+     "ok",
+     -49.01987987207945,
+     "ok",
+     -49.01986273123826
+    ]
+   ],
+   "alt": 0.9777828526785771
+  }
+ },
+ "dev21b3_s09": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9654474014372634,
+    "speed_error": 8.073093680180875,
+    "dz_error": 0.31287377998557986,
+    "distance_error": 0.027106563086047197
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9739826232468896,
+    "speed_error": 7.6872875493723996,
+    "dz_error": 0.2355873464994147,
+    "distance_error": 0.025811392551753132
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9654474014372634,
+    "speed_error": 8.228409889067791,
+    "dz_error": 0.31287377998557986,
+    "distance_error": 0.027627967390398522
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9739826232468896,
+    "speed_error": 7.648422234557131,
+    "dz_error": 0.2355873464994147,
+    "distance_error": 0.025680919740319608
+   }
+  },
+  "freefall": {
+   "base": 0.9948513885970449,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -55.21540001933323,
+     "ok",
+     -55.26388678768901
+    ],
+    [
+     "ok",
+     -50.4368986066237,
+     "ok",
+     -50.43687364886517
+    ]
+   ],
+   "alt": 0.9947988477651487
+  }
+ },
+ "dev21b3_s10": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.8517406758276486,
+    "speed_error": -2.4658399434299554,
+    "dz_error": 1.571608139956595,
+    "distance_error": -0.008108884901845137
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.8590040729657428,
+    "speed_error": -2.8516340589472975,
+    "dz_error": 1.4946132249339428,
+    "distance_error": -0.009376883957683324
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.8517406758276486,
+    "speed_error": -2.3228901469404377,
+    "dz_error": 1.571608139956595,
+    "distance_error": -0.0076390482721757635
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.8590040729657428,
+    "speed_error": -2.884231022436211,
+    "dz_error": 1.4946132249339428,
+    "distance_error": -0.00948402120334002
+   }
+  },
+  "freefall": {
+   "base": 0.9876635567658756,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -79.58718706559608,
+     "ok",
+     -79.62964004846573
+    ],
+    [
+     "ok",
+     -87.97103078332158,
+     "ok",
+     -87.97103828387509
+    ]
+   ],
+   "alt": 0.9876663800927025
+  }
+ },
+ "dev21b3_s11": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9366972346384782,
+    "speed_error": 18.251871073685322,
+    "dz_error": -0.7272111243948984,
+    "distance_error": 0.06330276536152168
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9345507969373492,
+    "speed_error": 17.93435411886088,
+    "dz_error": -0.7925309448059465,
+    "distance_error": 0.062201611752902286
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9360419934486138,
+    "speed_error": 18.440809461256947,
+    "dz_error": -0.7272111243948984,
+    "distance_error": 0.06395800655138606
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9345507969373492,
+    "speed_error": 17.90184582745792,
+    "dz_error": -0.7925309448059465,
+    "distance_error": 0.062088872505928094
+   }
+  },
+  "freefall": {
+   "base": 0.9904348337075907,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -99.53070120142526,
+     "ok",
+     -99.54292878498893
+    ],
+    [
+     "ok",
+     -106.43019976192059,
+     "ok",
+     -106.43020074829191
+    ]
+   ],
+   "alt": 0.9904358801161999
+  }
+ },
+ "dev21b3_s12": {
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.81999232796379,
+    "speed_error": -4.410990634042037,
+    "dz_error": 1.4006576968809554,
+    "distance_error": -0.014144347774502464
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.824375695384738,
+    "speed_error": -4.623847091415655,
+    "dz_error": 1.3665502766418172,
+    "distance_error": -0.014826655158914348
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.81999232796379,
+    "speed_error": -4.291476737984112,
+    "dz_error": 1.4006576968809554,
+    "distance_error": -0.013761248220811262
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.824375695384738,
+    "speed_error": -4.669673397888687,
+    "dz_error": 1.3665502766418172,
+    "distance_error": -0.014973550525362977
+   }
+  },
+  "freefall": {
+   "base": 0.8867944179475213,
+   "method": "original_pair",
+   "bounds": [
+    [
+     "outside",
+     4.762794839642592,
+     "outside",
+     4.932152384217403
+    ],
+    [
+     "ok",
+     -96.90230183571057,
+     "ok",
+     -96.902301926864
+    ]
+   ],
+   "alt": 0.8867944179475213
+  }
+ },
+ "dev22b1_s01": {
+  "sprint": {
+   "base": 0.9880659785412698,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9880659785412698
+  },
+  "brake": {
+   "base": 0.9983086895192163,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9514520778395166
+  },
+  "freefall": {
+   "base": 0.9670224763547517,
+   "method": "original_pair",
+   "bounds": [
+    [
+     "outside",
+     3.475142266235909,
+     "outside",
+     2.1911887750856174
+    ],
+    [
+     "ok",
+     -6.091927078451187,
+     "ok",
+     -6.092104855129454
+    ]
+   ],
+   "alt": 0.9670224763547517
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9286819569711262,
+    "speed_error": 20.09449825121959,
+    "dz_error": -0.5253177782911109,
+    "distance_error": 0.07131804302887379
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9297439585789185,
+    "speed_error": 19.79525162877684,
+    "dz_error": -0.5666012701717875,
+    "distance_error": 0.07025604142108155
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9285770733209706,
+    "speed_error": 20.124051952295247,
+    "dz_error": -0.5253177782911109,
+    "distance_error": 0.07142292667902939
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9298144463578223,
+    "speed_error": 19.775389860578287,
+    "dz_error": -0.5666012701717875,
+    "distance_error": 0.0701855536421776
+   }
+  }
+ },
+ "dev22b1_s02": {
+  "sprint": {
+   "base": 0.9646576556049935,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.007974530039080557
+  },
+  "brake": {
+   "base": 0.9993607067735881,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9957945279694917
+  },
+  "freefall": {
+   "base": 0.9850209948279575,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -107.26575106966519,
+     "ok",
+     -107.27475344339466
+    ],
+    [
+     "ok",
+     -1.683536182041978,
+     "ok",
+     -1.683597475097054
+    ]
+   ],
+   "alt": 0.9850228643737312
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9320785798047106,
+    "speed_error": 18.143670351582216,
+    "dz_error": 0.20026775819368936,
+    "distance_error": 0.06792142019528935
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9331982519221178,
+    "speed_error": 17.844563381482317,
+    "dz_error": 0.16027838341719303,
+    "distance_error": 0.0668017480778822
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.932019735397676,
+    "speed_error": 18.15938992878864,
+    "dz_error": 0.20026775819368936,
+    "distance_error": 0.06798026460232398
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9332503126804199,
+    "speed_error": 17.830655974630986,
+    "dz_error": 0.16027838341719303,
+    "distance_error": 0.06674968731958031
+   }
+  }
+ },
+ "dev22b1_s03": {
+  "sprint": {
+   "base": 0.9919612701393283,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.12634070653963567
+  },
+  "brake": {
+   "base": 0.9993711437964256,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.974771109038395
+  },
+  "freefall": {
+   "base": 0.9681536658612957,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -66.06211126152229,
+     "ok",
+     -66.2559775739474
+    ],
+    [
+     "ok",
+     -86.38949226581715,
+     "ok",
+     -86.38948548005021
+    ]
+   ],
+   "alt": 0.9681828862569472
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.940344768706053,
+    "speed_error": 1.3440351544113014,
+    "dz_error": 1.2804816431551842,
+    "distance_error": 0.004742759727920154
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.942208976398425,
+    "speed_error": 1.0449281572794575,
+    "dz_error": 1.240466984300724,
+    "distance_error": 0.0036893318918616025
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.940344768706053,
+    "speed_error": 1.359754731617329,
+    "dz_error": 1.2804816431551842,
+    "distance_error": 0.004798122659442017
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.942208976398425,
+    "speed_error": 1.026219868805697,
+    "dz_error": 1.240466984300724,
+    "distance_error": 0.003623442989120207
+   }
+  }
+ },
+ "dev22b2_s01": {
+  "sprint": {
+   "base": 0.9909112265481405,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8673953636898848
+  },
+  "brake": {
+   "base": 0.999991195500128,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9877258478426091
+  },
+  "freefall": {
+   "base": 0.9838076882124055,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -76.95331485726497,
+     "ok",
+     -76.98313548384218
+    ],
+    [
+     "ok",
+     -62.27691620518028,
+     "ok",
+     -62.276884534371966
+    ]
+   ],
+   "alt": 0.9837742186550228
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9367808056039713,
+    "speed_error": 18.122977925354803,
+    "dz_error": -0.5408910402332765,
+    "distance_error": 0.06321919439602874
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9376192924568905,
+    "speed_error": 17.88259225848941,
+    "dz_error": -0.574069400396354,
+    "distance_error": 0.06238070754310954
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9366059759585735,
+    "speed_error": 18.173099809497046,
+    "dz_error": -0.5408910402332765,
+    "distance_error": 0.06339402404142658
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.937741685463725,
+    "speed_error": 17.847503426189633,
+    "dz_error": -0.574069400396354,
+    "distance_error": 0.06225831453627495
+   }
+  }
+ },
+ "dev22b2_s02": {
+  "sprint": {
+   "base": 0.9643579941516571,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9643579941516571
+  },
+  "brake": {
+   "base": 0.9992247300567719,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9841352028130154
+  },
+  "freefall": {
+   "base": 0.9826993969940984,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -5.274449545012327,
+     "ok",
+     -6.317095562795694
+    ],
+    [
+     "ok",
+     -1.1538223248378499,
+     "ok",
+     -1.154225743731252
+    ]
+   ],
+   "alt": 0.9817570038986229
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9326120723659286,
+    "speed_error": 1.336168450970888,
+    "dz_error": 1.1081877311495418,
+    "distance_error": 0.004537745846022068
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9357288709837233,
+    "speed_error": 1.0172204685268298,
+    "dz_error": 1.056932289559768,
+    "distance_error": 0.003453018819435716
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9326120723659286,
+    "speed_error": 1.3813211424969154,
+    "dz_error": 1.1081877311495418,
+    "distance_error": 0.00469130801765294
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9357288709837233,
+    "speed_error": 0.9977452558093205,
+    "dz_error": 1.056932289559768,
+    "distance_error": 0.0033867845406629904
+   }
+  }
+ },
+ "dev22b2_s03": {
+  "sprint": {
+   "base": 0.9968804058436965,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8658421134656916
+  },
+  "brake": {
+   "base": 0.9999810144748051,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9133633673972804
+  },
+  "freefall": {
+   "base": 0.9928093597895657,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -42.77871254883836,
+     "ok",
+     -42.87669097170932
+    ],
+    [
+     "ok",
+     -36.015546641316234,
+     "ok",
+     -36.01572862822589
+    ]
+   ],
+   "alt": 0.992704622039586
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.8462511144761093,
+    "speed_error": -8.029507718880666,
+    "dz_error": 1.6941897193648572,
+    "distance_error": -0.025999631167889947
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.8492423003237503,
+    "speed_error": -8.269881140697578,
+    "dz_error": 1.6612292442725334,
+    "distance_error": -0.026777870746246157
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.8462511144761093,
+    "speed_error": -7.985732924771014,
+    "dz_error": 1.6941897193648572,
+    "distance_error": -0.025857904694750578
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.8492423003237503,
+    "speed_error": -8.322126175164215,
+    "dz_error": 1.6612292442725334,
+    "distance_error": -0.026947020701707847
+   }
+  }
+ },
+ "dev22b3_s01": {
+  "sprint": {
+   "base": 0.9873656260418029,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9596887652011277
+  },
+  "brake": {
+   "base": 0.9999928454922163,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.978581800406708
+  },
+  "freefall": {
+   "base": 0.997524992997063,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -35.195882947940625,
+     "ok",
+     -35.29640944515477
+    ],
+    [
+     "ok",
+     -35.26664132610191,
+     "ok",
+     -35.266699451451885
+    ]
+   ],
+   "alt": 0.9975277530999408
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9566520814828549,
+    "speed_error": 11.976564604447503,
+    "dz_error": 0.5385375528581449,
+    "distance_error": 0.043347918517145034
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.957904254339456,
+    "speed_error": 11.630597696335371,
+    "dz_error": 0.5000029371181256,
+    "distance_error": 0.04209574566054397
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9566428187236288,
+    "speed_error": 11.979123842298009,
+    "dz_error": 0.5385375528581449,
+    "distance_error": 0.043357181276371115
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9579466627898988,
+    "speed_error": 11.618880527735087,
+    "dz_error": 0.5000029371181256,
+    "distance_error": 0.04205333721010107
+   }
+  }
+ },
+ "dev22b3_s02": {
+  "sprint": {
+   "base": 0.9948140893203197,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.7440350427784123
+  },
+  "brake": {
+   "base": 0.9991030922227723,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8784907250980555
+  },
+  "freefall": {
+   "base": 0.9984481722264827,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -19.945361138074546,
+     "ok",
+     -19.90797766838559
+    ],
+    [
+     "ok",
+     -21.25932419004295,
+     "ok",
+     -21.259361813510512
+    ]
+   ],
+   "alt": 0.9984040473128836
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9234632477402434,
+    "speed_error": -8.973724562172265,
+    "dz_error": 1.7804055847416862,
+    "distance_error": -0.031337723788969485
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9258930213523441,
+    "speed_error": -9.436192679882424,
+    "dz_error": 1.7238839479996386,
+    "distance_error": -0.032952832307872826
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9234632477402434,
+    "speed_error": -8.971567265645149,
+    "dz_error": 1.7804055847416862,
+    "distance_error": -0.03133018971718082
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9258930213523441,
+    "speed_error": -9.447816628314172,
+    "dz_error": 1.7238839479996386,
+    "distance_error": -0.03299342740495392
+   }
+  }
+ },
+ "dev22b3_s03": {
+  "sprint": {
+   "base": 0.9818899643196085,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.7493397832618459
+  },
+  "brake": {
+   "base": 0.999757911921544,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9989738639977727
+  },
+  "freefall": {
+   "base": 0.9989878969065481,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -96.61110227137448,
+     "ok",
+     -96.61587985430641
+    ],
+    [
+     "ok",
+     -95.7136442472395,
+     "ok",
+     -95.71363954568235
+    ]
+   ],
+   "alt": 0.9989824982307
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9324098661144108,
+    "speed_error": -0.8949615660457084,
+    "dz_error": 1.4040498512053432,
+    "distance_error": -0.0031164067274357388
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9353150533372426,
+    "speed_error": -1.2966604357747542,
+    "dz_error": 1.343700397025458,
+    "distance_error": -0.004511173823326997
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9324098661144108,
+    "speed_error": -0.8727748013552628,
+    "dz_error": 1.4040498512053432,
+    "distance_error": -0.003039370490377391
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9353150533372426,
+    "speed_error": -1.3146398973281634,
+    "dz_error": 1.343700397025458,
+    "distance_error": -0.004573601585181275
+   }
+  }
+ },
+ "dev22b4_s01": {
+  "sprint": {
+   "base": 0.9828385784199138,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9828385784199138
+  },
+  "brake": {
+   "base": 0.9999928465707257,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9791866049626246
+  },
+  "freefall": {
+   "base": 0.9992533434475472,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -46.80606354867345,
+     "ok",
+     -46.78256007372505
+    ],
+    [
+     "ok",
+     -47.492883744220116,
+     "ok",
+     -47.49289733335782
+    ]
+   ],
+   "alt": 0.9992277972875705
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9255534912197336,
+    "speed_error": 19.50169422477626,
+    "dz_error": 0.29823889768977097,
+    "distance_error": 0.07444650878026637
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9269452424099148,
+    "speed_error": 19.137122535120454,
+    "dz_error": 0.25009265293780913,
+    "distance_error": 0.07305475759008506
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9255277671083618,
+    "speed_error": 19.508432701318497,
+    "dz_error": 0.29823889768977097,
+    "distance_error": 0.07447223289163807
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9269788076262566,
+    "speed_error": 19.128330067241336,
+    "dz_error": 0.25009265293780913,
+    "distance_error": 0.07302119237374338
+   }
+  }
+ },
+ "dev22b4_s02": {
+  "sprint": {
+   "base": 0.9738894812318964,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.5363797093645095
+  },
+  "brake": {
+   "base": 0.9999186410606926,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.994617335123387
+  },
+  "freefall": {
+   "base": 0.9967179597486427,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -77.08634957631888,
+     "ok",
+     -77.08505692855682
+    ],
+    [
+     "ok",
+     -74.25414320309388,
+     "ok",
+     -74.25414925753981
+    ]
+   ],
+   "alt": 0.9967179550423753
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9587713899442372,
+    "speed_error": 7.4911909565107635,
+    "dz_error": 0.6840815894892387,
+    "distance_error": 0.026024571330856228
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.961862278700061,
+    "speed_error": 7.1722429502918885,
+    "dz_error": 0.6327963268971075,
+    "distance_error": 0.024916644992460713
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9587713899442372,
+    "speed_error": 7.536343145205478,
+    "dz_error": 0.6840815894892387,
+    "distance_error": 0.026181416014364745
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.961862278700061,
+    "speed_error": 7.1369383099439005,
+    "dz_error": 0.6327963268971075,
+    "distance_error": 0.02479400763418771
+   }
+  }
+ },
+ "dev22b4_s03": {
+  "sprint": {
+   "base": 0.9918167247870471,
+   "method": "unchanged",
+   "reason": [
+    "outside",
+    "ok"
+   ],
+   "alt": 0.9918167247870471
+  },
+  "brake": {
+   "base": 0.999264304241214,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9686159027882055
+  },
+  "freefall": {
+   "base": 0.9815030697729172,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -66.10087203706505,
+     "ok",
+     -66.02279010917023
+    ],
+    [
+     "ok",
+     -82.75845139235804,
+     "ok",
+     -82.7584396179023
+    ]
+   ],
+   "alt": 0.9814179901463758
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9587291509092779,
+    "speed_error": 9.818290203406832,
+    "dz_error": 0.7303454538490541,
+    "distance_error": 0.035096367455131006
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9614980588038565,
+    "speed_error": 9.453587017101142,
+    "dz_error": 0.6813457521834323,
+    "distance_error": 0.033792533082712684
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9587291509092779,
+    "speed_error": 9.828059870338052,
+    "dz_error": 0.7303454538490541,
+    "distance_error": 0.035131294563065074
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9614980588038565,
+    "speed_error": 9.439731263309113,
+    "dz_error": 0.6813457521834323,
+    "distance_error": 0.03374299798478053
+   }
+  }
+ },
+ "dev23b1_s01": {
+  "sprint": {
+   "base": 0.9882450699478424,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.7271569514457895
+  },
+  "brake": {
+   "base": 0.9999626832504063,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9904590328395166
+  },
+  "freefall": {
+   "base": 0.9947216870348279,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -53.18993244439252,
+     "ok",
+     -53.154431641664445
+    ],
+    [
+     "ok",
+     -49.8437099267981,
+     "ok",
+     -49.84373227172434
+    ]
+   ],
+   "alt": 0.9947205349108145
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9565693569300863,
+    "speed_error": 6.9260078229215765,
+    "dz_error": 0.8934465031056504,
+    "distance_error": 0.024561804414007238
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9581400909651018,
+    "speed_error": 6.685696659767643,
+    "dz_error": 0.8611336766841191,
+    "distance_error": 0.023709478607351064
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9565693569300863,
+    "speed_error": 6.956091898035368,
+    "dz_error": 0.8934465031056504,
+    "distance_error": 0.024668505381420847
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9581400909651018,
+    "speed_error": 6.668401656671961,
+    "dz_error": 0.8611336766841191,
+    "distance_error": 0.023648137397599633
+   }
+  }
+ },
+ "dev23b1_s02": {
+  "sprint": {
+   "base": 0.9932088065434143,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.3786172132680456
+  },
+  "brake": {
+   "base": 0.9996598820822026,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9908823442864706
+  },
+  "freefall": {
+   "base": 0.9907698745473725,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -40.83658811628321,
+     "ok",
+     -40.70263678374153
+    ],
+    [
+     "ok",
+     -35.64345646851797,
+     "ok",
+     -35.64343655612856
+    ]
+   ],
+   "alt": 0.9907642325528958
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9396184793903111,
+    "speed_error": 2.554536078264448,
+    "dz_error": 0.7501679357506532,
+    "distance_error": 0.008638696411406022
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9436299522212006,
+    "speed_error": 2.189721761947851,
+    "dz_error": 0.7003301995942479,
+    "distance_error": 0.0074043478864487255
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9396184793903111,
+    "speed_error": 2.5693145150765986,
+    "dz_error": 0.7501679357506532,
+    "distance_error": 0.008688699223424301
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9436299522212006,
+    "speed_error": 2.16085683087465,
+    "dz_error": 0.7003301995942479,
+    "distance_error": 0.007306683448679685
+   }
+  }
+ },
+ "dev23b1_s03": {
+  "sprint": {
+   "base": 0.9875300601530703,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8651698534354656
+  },
+  "brake": {
+   "base": 0.9999983247981729,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9714931489565487
+  },
+  "freefall": {
+   "base": 0.9941489858722251,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -111.49337184785357,
+     "ok",
+     -111.49271345788803
+    ],
+    [
+     "ok",
+     -106.56421680753981,
+     "ok",
+     -106.56421639382563
+    ]
+   ],
+   "alt": 0.9941489532860794
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.953995602127104,
+    "speed_error": 6.055525954131099,
+    "dz_error": 1.0515639261388685,
+    "distance_error": 0.021997624165800422
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9561022892041466,
+    "speed_error": 5.690954256487657,
+    "dz_error": 1.0034094836005352,
+    "distance_error": 0.020673812165067584
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.953995602127104,
+    "speed_error": 6.062264430673508,
+    "dz_error": 1.0515639261388685,
+    "distance_error": 0.022022092538335203
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9561022892041466,
+    "speed_error": 5.680596133178426,
+    "dz_error": 1.0034094836005352,
+    "distance_error": 0.02063620033718716
+   }
+  }
+ },
+ "dev23b2_s01": {
+  "sprint": {
+   "base": 0.9937788896734915,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.7976361594304718
+  },
+  "brake": {
+   "base": 0.9999225736964041,
+   "method": "unchanged",
+   "reason": [
+    "no_displacement",
+    "ok"
+   ],
+   "alt": 0.9999225736964041
+  },
+  "freefall": {
+   "base": 0.9908248206810524,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -60.54301500419812,
+     "ok",
+     -60.58465353293507
+    ],
+    [
+     "ok",
+     -66.66502582283029,
+     "ok",
+     -66.66499999999753
+    ]
+   ],
+   "alt": 0.9908258851657061
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9653146215559543,
+    "speed_error": 9.73009344544056,
+    "dz_error": 0.5890074680253008,
+    "distance_error": 0.034685378444045734
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9663809629156749,
+    "speed_error": 9.43093541177609,
+    "dz_error": 0.5486442871560087,
+    "distance_error": 0.03361903708432523
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9652474517478995,
+    "speed_error": 9.748937680934318,
+    "dz_error": 0.5890074680253008,
+    "distance_error": 0.0347525482521005
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9664555553141813,
+    "speed_error": 9.410008796616637,
+    "dz_error": 0.5486442871560087,
+    "distance_error": 0.03354444468581863
+   }
+  }
+ },
+ "dev23b2_s02": {
+  "sprint": {
+   "base": 0.9829949794523011,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8464434496484295
+  },
+  "brake": {
+   "base": 0.9999630828100617,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9899850591433621
+  },
+  "freefall": {
+   "base": 0.9605034859759985,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -34.87599719470658,
+     "ok",
+     -35.20072104870597
+    ],
+    [
+     "ok",
+     -58.87906888272687,
+     "ok",
+     -58.87909117404233
+    ]
+   ],
+   "alt": 0.960551202508532
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9346219500886964,
+    "speed_error": -0.35319423560991936,
+    "dz_error": 1.3534302380438419,
+    "distance_error": -0.0012249911102584221
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9375380311300264,
+    "speed_error": -0.7548931213262904,
+    "dz_error": 1.293062694758646,
+    "distance_error": -0.0026224021180220047
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9346219500886964,
+    "speed_error": -0.33100747091913263,
+    "dz_error": 1.3534302380438419,
+    "distance_error": -0.0011478088468566128
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9375380311300264,
+    "speed_error": -0.7747612131199162,
+    "dz_error": 1.293062694758646,
+    "distance_error": -0.0026915182922583325
+   }
+  }
+ },
+ "dev23b2_s03": {
+  "sprint": {
+   "base": 0.9802957693230437,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.7145815873251963
+  },
+  "brake": {
+   "base": 0.9997984375288697,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9137244389450372
+  },
+  "freefall": {
+   "base": 0.9952494513838607,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -33.70647652540959,
+     "ok",
+     -33.757841052900474
+    ],
+    [
+     "ok",
+     -36.19490466093978,
+     "ok",
+     -36.1948818976795
+    ]
+   ],
+   "alt": 0.9952506709416924
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9068533316888716,
+    "speed_error": -8.499122495908296,
+    "dz_error": 1.8992512521970752,
+    "distance_error": -0.028748012109234278
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9098122887837357,
+    "speed_error": -8.900821348420095,
+    "dz_error": 1.838918412928507,
+    "distance_error": -0.03010691985887881
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9068533316888716,
+    "speed_error": -8.476935731217907,
+    "dz_error": 1.8992512521970752,
+    "distance_error": -0.028672956464218413
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9098122887837357,
+    "speed_error": -8.918336188031958,
+    "dz_error": 1.838918412928507,
+    "distance_error": -0.03016617084038775
+   }
+  }
+ },
+ "dev23b3_s01": {
+  "sprint": {
+   "base": 0.9703645980172503,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.0
+  },
+  "brake": {
+   "base": 0.9999757708500384,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9068844956245499
+  },
+  "freefall": {
+   "base": 0.9666945208705994,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -43.86729703160685,
+     "ok",
+     -44.07504759538239
+    ],
+    [
+     "ok",
+     -67.04525406316087,
+     "ok",
+     -67.04526413468793
+    ]
+   ],
+   "alt": 0.9667210987393133
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9547821066425582,
+    "speed_error": 12.80420909014856,
+    "dz_error": 0.24664306617736997,
+    "distance_error": 0.04521789335744164
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9556309359600857,
+    "speed_error": 12.563856931201713,
+    "dz_error": 0.21395355813339734,
+    "distance_error": 0.04436906403991436
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9546501502648301,
+    "speed_error": 12.841573492648365,
+    "dz_error": 0.24664306617736997,
+    "distance_error": 0.04534984973516987
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9556583209687527,
+    "speed_error": 12.556102667982998,
+    "dz_error": 0.21395355813339734,
+    "distance_error": 0.044341679031247194
+   }
+  }
+ },
+ "dev23b3_s02": {
+  "sprint": {
+   "base": 0.96079020329675,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.7883137408641891
+  },
+  "brake": {
+   "base": 0.9999990930365874,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9809004053453436
+  },
+  "freefall": {
+   "base": 0.9746602910370483,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -24.209231393708897,
+     "ok",
+     -23.876377655709604
+    ],
+    [
+     "ok",
+     -9.899259018872675,
+     "ok",
+     -9.89919347769186
+    ]
+   ],
+   "alt": 0.9746274922952748
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9635166885006186,
+    "speed_error": 9.83585185438136,
+    "dz_error": 0.8463598658260878,
+    "distance_error": 0.03648331149938144
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9645391874321118,
+    "speed_error": 9.560178624076286,
+    "dz_error": 0.8159229037343039,
+    "distance_error": 0.035460812567888356
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9635018201831319,
+    "speed_error": 9.839860462101626,
+    "dz_error": 0.8463598658260878,
+    "distance_error": 0.036498179816868204
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9645608558541912,
+    "speed_error": 9.55433665815707,
+    "dz_error": 0.8159229037343039,
+    "distance_error": 0.03543914414580884
+   }
+  }
+ },
+ "dev23b3_s03": {
+  "sprint": {
+   "base": 0.9879616281627788,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.3429328989357837
+  },
+  "brake": {
+   "base": 0.9990415759889145,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9692981926560784
+  },
+  "freefall": {
+   "base": 0.9984328010010458,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -64.67571872426592,
+     "ok",
+     -64.66768531725486
+    ],
+    [
+     "ok",
+     -66.193797445811,
+     "ok",
+     -66.1938074842201
+    ]
+   ],
+   "alt": 0.9984245103609752
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9538661457926093,
+    "speed_error": 4.675645703742418,
+    "dz_error": 1.0072681192224877,
+    "distance_error": 0.01665874045524829
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9556983923425753,
+    "speed_error": 4.376538717230289,
+    "dz_error": 0.967263580949151,
+    "distance_error": 0.015592817644939583
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9538661457926093,
+    "speed_error": 4.691365280948673,
+    "dz_error": 1.0072681192224877,
+    "distance_error": 0.016714760062506162
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9556983923425753,
+    "speed_error": 4.353667567369257,
+    "dz_error": 0.967263580949151,
+    "distance_error": 0.01551131209196277
+   }
+  }
+ },
+ "dev23b4_s01": {
+  "sprint": {
+   "base": 0.9970846483287533,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9364471865188826
+  },
+  "brake": {
+   "base": 0.9999923566612285,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9862523752355683
+  },
+  "freefall": {
+   "base": 0.9886034741170967,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -52.14369178073219,
+     "ok",
+     -52.353830789892086
+    ],
+    [
+     "ok",
+     -53.745224104762016,
+     "ok",
+     -53.74520218303158
+    ]
+   ],
+   "alt": 0.9886443436458692
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9383017164192383,
+    "speed_error": 1.4132527745388188,
+    "dz_error": 1.2171343798544,
+    "distance_error": 0.004886811170116578
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9408815717348094,
+    "speed_error": 1.0943387277445709,
+    "dz_error": 1.1662410580730693,
+    "distance_error": 0.003783942517598282
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9383017164192383,
+    "speed_error": 1.452742059626246,
+    "dz_error": 1.2171343798544,
+    "distance_error": 0.005023373027680078
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9408815717348094,
+    "speed_error": 1.0806601614912665,
+    "dz_error": 1.1662410580730693,
+    "distance_error": 0.0037366392956681427
+   }
+  }
+ },
+ "dev23b4_s02": {
+  "sprint": {
+   "base": 0.9679629805269903,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9679629805269903
+  },
+  "brake": {
+   "base": 0.9997667920880042,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9128659008923431
+  },
+  "freefall": {
+   "base": 0.9966558363593401,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -104.61517970270229,
+     "ok",
+     -104.61357483891065
+    ],
+    [
+     "ok",
+     -101.8688584572991,
+     "ok",
+     -101.8688604801079
+    ]
+   ],
+   "alt": 0.9966558039634706
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9361338037349863,
+    "speed_error": 17.846009102894868,
+    "dz_error": -0.15146228305482623,
+    "distance_error": 0.06386619626501377
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9371211484738843,
+    "speed_error": 17.570112168154026,
+    "dz_error": -0.18314065200920027,
+    "distance_error": 0.06287885152611583
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9360966263401571,
+    "speed_error": 17.856397702611844,
+    "dz_error": -0.15146228305482623,
+    "distance_error": 0.06390337365984289
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9371930875025312,
+    "speed_error": 17.550010012635312,
+    "dz_error": -0.18314065200920027,
+    "distance_error": 0.06280691249746884
+   }
+  }
+ },
+ "dev23b4_s03": {
+  "sprint": {
+   "base": 0.9920622791283599,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.9411762713510274
+  },
+  "brake": {
+   "base": 0.9999917632185098,
+   "method": "unchanged",
+   "reason": [
+    "ok",
+    "ok"
+   ],
+   "alt": 0.8899030382646387
+  },
+  "freefall": {
+   "base": 0.977424790078005,
+   "method": "bracketed",
+   "bounds": [
+    [
+     "ok",
+     -109.78744419140207,
+     "ok",
+     -109.79177109128146
+    ],
+    [
+     "ok",
+     -11.093839426250419,
+     "ok",
+     -11.093913309705105
+    ]
+   ],
+   "alt": 0.97742562665921
+  },
+  "wall_run": {
+   "base": {
+    "input_different": 1,
+    "score": 0.9633295096262351,
+    "speed_error": 10.40097091214443,
+    "dz_error": 0.4172225443394666,
+    "distance_error": 0.03667049037376491
+   },
+   "axis": {
+    "input_different": 1,
+    "score": 0.9646152390968062,
+    "speed_error": 10.036204318425462,
+    "dz_error": 0.367776727927037,
+    "distance_error": 0.035384760903193646
+   },
+   "fixed": {
+    "input_different": 1,
+    "score": 0.9632866519944012,
+    "speed_error": 10.41312979372617,
+    "dz_error": 0.4172225443394666,
+    "distance_error": 0.03671334800559878
+   },
+   "observed_yaw": {
+    "input_different": 1,
+    "score": 0.9647136965095799,
+    "speed_error": 10.008271556591922,
+    "dz_error": 0.367776727927037,
+    "distance_error": 0.03528630349042006
+   }
+  }
+ }
+}
