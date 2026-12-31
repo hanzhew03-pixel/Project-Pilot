@@ -168,7 +168,7 @@ def build_frozen_motion_90_plan(revision: str, *, seed: int = 20261231, reviewed
         col_x = round(2145.0 + rng.uniform(-6.0, 6.0), 2)
         col_y = round((-775.0 if col_yaw > 0 else -525.0) + rng.uniform(-20.0, 20.0), 2)
 
-        # Freefall strictly below Angel City skybox clip (z_floor + 280..335 HU <= 463 HU, ~0.96-1.06 s)
+        # Nominal drop range only. A low ceiling can still intersect the standing hull.
         ff_drop = round(rng.uniform(280.0, 335.0), 1)
         ff_x = round(1550.0 + rng.uniform(-40.0, 120.0), 2) if not use_street else round(2140.0 + rng.uniform(-25.0, 25.0), 2)
         ff_y = round(-780.0 + rng.uniform(-15.0, 15.0), 2) if not use_street else round(-620.0 + rng.uniform(-100.0, 100.0), 2)
@@ -1359,6 +1359,25 @@ def make_squirrel_probe_commands(run_id: str) -> list[str]:
     ]
 
 
+def preflight_motion_origins(arena, jobs):
+    """Reject an obstructed plan before collection. Never replace individual trials."""
+    if not jobs:
+        raise ValueError("empty motion plan")
+    blocked = []
+    hull = arena.half(False)
+    for job in jobs:
+        if not job["order"]:
+            raise ValueError("empty trial order")
+        for slot in job["order"]:
+            pos = np.asarray(job["trials"][slot]["origin"], dtype=float)
+            if pos.shape != (3,) or not np.isfinite(pos).all():
+                raise ValueError("invalid motion origin")
+            if arena.overlap(pos, hull):
+                blocked.append((job["session"], slot))
+    if blocked:
+        raise ValueError(f"standing hull intersects geometry at {blocked!r}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="motion-90-v1 / stim-motion-v1 manifest & replay CLI")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1373,6 +1392,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.cmd == "write-manifests":
         m_plan = build_frozen_motion_90_plan(args.revision, seed=args.seed, reviewed=False)
+        arena = Arena(Geometry(DEFAULT_ANGEL_CITY_ROOT), DEFAULT_CANDIDATE_CONFIG)
+        preflight_motion_origins(arena, m_plan["plans"])
         s_plan = build_frozen_stim_plan(args.revision, sessions_count=args.stim_sessions, seed=args.seed * 10 + 1)
         args.out_motion.write_text(json.dumps(m_plan, indent=2) + "\n", encoding="utf-8")
         args.out_stim.write_text(json.dumps(s_plan, indent=2) + "\n", encoding="utf-8")
