@@ -1,0 +1,343 @@
+{
+  "physics": "21e1b975da9a0a20d17305899bf450a18cad486ada5d64331a5d4b87a1f4d49d",
+  "models": {
+    "long": {
+      "sha256": "1333d0511b577f7756a82bcaf155dbc75243840c61928d6396df75410e591413",
+      "val_long": [
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 7.85,
+          "effective": 12.96,
+          "wall": 0.0,
+          "longest": 0.0,
+          "sustained": false
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 8.15,
+          "effective": 10.41,
+          "wall": 42.3,
+          "longest": 42.3,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 11.55,
+          "effective": 12.861,
+          "wall": 231.78,
+          "longest": 149.85,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 23.55,
+          "effective": 23.059,
+          "wall": 469.82,
+          "longest": 119.07,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 6.65,
+          "effective": 8.452,
+          "wall": 58.58,
+          "longest": 58.58,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 9.55,
+          "effective": 8.7,
+          "wall": 355.33,
+          "longest": 255.79,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 8.65,
+          "effective": 10.745,
+          "wall": 48.87,
+          "longest": 42.18,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 8.35,
+          "effective": 13.322,
+          "wall": 0.0,
+          "longest": 0.0,
+          "sustained": false
+        }
+      ],
+      "blind_east_long": [
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 8.8,
+          "effective": 13.616,
+          "wall": 74.34,
+          "longest": 37.41,
+          "sustained": false
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 10.0,
+          "effective": 12.692,
+          "wall": 118.05,
+          "longest": 44.23,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 12.9,
+          "effective": 13.484,
+          "wall": 381.03,
+          "longest": 132.29,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 10.8,
+          "effective": 12.035,
+          "wall": 159.02,
+          "longest": 70.11,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 9.85,
+          "effective": 15.565,
+          "wall": 73.37,
+          "longest": 38.79,
+          "sustained": false
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 11.7,
+          "effective": 13.482,
+          "wall": 75.65,
+          "longest": 36.89,
+          "sustained": false
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 7.7,
+          "effective": 8.932,
+          "wall": 45.87,
+          "longest": 23.16,
+          "sustained": false
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 8.15,
+          "effective": 9.668,
+          "wall": 97.35,
+          "longest": 45.99,
+          "sustained": true
+        },
+        {
+          "completed": false,
+          "fell": false,
+          "seconds": 11.3,
+          "effective": 36.218,
+          "wall": 33.02,
+          "longest": 33.02,
+          "sustained": false
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 10.55,
+          "effective": 13.734,
+          "wall": 60.61,
+          "longest": 60.61,
+          "sustained": true
+        }
+      ]
+    },
+    "wall": {
+      "sha256": "6693ddef2dab416affb681aeb93fa1eb4ce4946c0b506f710b65edec8949b8ae",
+      "val_long": [
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 7.85,
+          "effective": 12.905,
+          "wall": 0.0,
+          "longest": 0.0,
+          "sustained": false
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 8.0,
+          "effective": 10.422,
+          "wall": 42.3,
+          "longest": 42.3,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 11.45,
+          "effective": 12.793,
+          "wall": 216.12,
+          "longest": 134.2,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 19.5,
+          "effective": 15.387,
+          "wall": 853.88,
+          "longest": 317.69,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 6.65,
+          "effective": 8.483,
+          "wall": 57.81,
+          "longest": 57.81,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 9.4,
+          "effective": 8.6,
+          "wall": 356.29,
+          "longest": 263.11,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 8.55,
+          "effective": 10.662,
+          "wall": 56.86,
+          "longest": 42.18,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 8.3,
+          "effective": 13.253,
+          "wall": 0.0,
+          "longest": 0.0,
+          "sustained": false
+        }
+      ],
+      "blind_east_long": [
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 9.25,
+          "effective": 11.026,
+          "wall": 149.35,
+          "longest": 59.07,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 10.5,
+          "effective": 13.089,
+          "wall": 79.06,
+          "longest": 41.89,
+          "sustained": true
+        },
+        {
+          "completed": false,
+          "fell": false,
+          "seconds": 16.05,
+          "effective": 33.649,
+          "wall": 101.71,
+          "longest": 83.58,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 10.6,
+          "effective": 12.266,
+          "wall": 104.21,
+          "longest": 53.92,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 9.85,
+          "effective": 12.845,
+          "wall": 83.49,
+          "longest": 48.9,
+          "sustained": true
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 11.55,
+          "effective": 13.329,
+          "wall": 86.57,
+          "longest": 27.36,
+          "sustained": false
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 8.15,
+          "effective": 9.253,
+          "wall": 35.11,
+          "longest": 13.67,
+          "sustained": false
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 8.15,
+          "effective": 9.856,
+          "wall": 90.67,
+          "longest": 49.37,
+          "sustained": true
+        },
+        {
+          "completed": false,
+          "fell": false,
+          "seconds": 11.2,
+          "effective": 36.152,
+          "wall": 33.02,
+          "longest": 33.02,
+          "sustained": false
+        },
+        {
+          "completed": true,
+          "fell": false,
+          "seconds": 10.5,
+          "effective": 13.72,
+          "wall": 48.34,
+          "longest": 48.34,
+          "sustained": true
+        }
+      ]
+    }
+  }
+}
