@@ -700,7 +700,9 @@ def _build_real_samples_with_events(frames, events, *, t_start, t_end,
         if f.wall_running:
             evs.append("wall")
         raw_samples.append(gx.TraceSample(
-            t=float(f.t - t_start),
+            # Six-decimal log timestamps can precede a reconstructed start
+            # by a fraction of a microsecond. Only snap within win_frames.
+            t=max(0.0, float(f.t - t_start)),
             pos=f.pos,
             vel=f.vel,
             grounded=bool(f.grounded),
@@ -715,7 +717,8 @@ def _build_real_samples_with_events(frames, events, *, t_start, t_end,
             continue
         if not (t_start - 1e-6 <= ev.t <= t_end + 1e-6):
             continue
-        t_rel = float(ev.t - t_start)
+        # Same 1 us window and non-negative relative clock as frame samples.
+        t_rel = max(0.0, float(ev.t - t_start))
         if ev.kind == "jump":
             raw_samples.append(gx.TraceSample(t=t_rel, pos=ev.pos, vel=ev.vel, grounded=False, events=("jump",)))
         elif ev.kind == "double_jump":
