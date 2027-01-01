@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import unittest
 
-from tools.regression import GROUPS
+from tools.regression import GROUPS, STDLIB_GROUPS, groups_for
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,3 +46,11 @@ class MaintenanceTests(unittest.TestCase):
         self.assertEqual(len(names), len(set(names)))
         for name in names:
             self.assertTrue((ROOT / "tests" / f"test_{name}.py").is_file(), name)
+
+    def test_stdlib_core_groups(self):
+        self.assertNotIn("training", STDLIB_GROUPS)
+        self.assertTrue(set(STDLIB_GROUPS).issubset(GROUPS))
+        self.assertIn("tooling", STDLIB_GROUPS)
+        self.assertEqual(groups_for("core"), list(STDLIB_GROUPS))
+        self.assertEqual(groups_for("all"), list(GROUPS))
+        self.assertEqual(groups_for("training"), ["training"])

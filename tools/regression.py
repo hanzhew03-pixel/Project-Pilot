@@ -1,4 +1,7 @@
-"""Run named offline suites from the repository root. No install or live input."""
+"""Run named offline suites from the repository root. No install or live input.
+
+core is stdlib-only for the python -B -S CI sandbox; training requires NumPy; all runs every group.
+"""
 import argparse
 import sys
 import unittest
@@ -32,13 +35,23 @@ GROUPS = {
         training_ppo_core training_transfer_tactical""",
 }
 
+STDLIB_GROUPS = ("motion", "courses", "observations", "maintenance", "tooling")
+
+
+def groups_for(name):
+    if name == "core":
+        return list(STDLIB_GROUPS)
+    if name == "all":
+        return list(GROUPS)
+    return [name]
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("group", nargs="?", default="core", choices=["core", *GROUPS])
+    parser.add_argument("group", nargs="?", default="core", choices=["core", "all", *GROUPS])
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
-    groups = list(GROUPS) if args.group == "core" else [args.group]
+    groups = groups_for(args.group)
     names = ["tests.test_" + name for g in groups for name in GROUPS[g].split()]
     suite = unittest.defaultTestLoader.loadTestsFromNames(names)
     print(f"{args.group}: {len(names)} modules, Python {sys.version.split()[0]}", flush=True)
