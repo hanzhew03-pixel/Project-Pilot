@@ -49,7 +49,7 @@ Phase 0 已完成。进入 Phase 1 需要用户明确同意安装游戏/Northsta
 
 ## Phase 1 — 环境搭建与最小服务器
 
-**当前状态**：**已完成（Codex Go，`9d43262`）**。旧版已清理；Northstar v1.31.16 已安装并通过 832/832 文件校验；本地-only 专服已完成 `MapSpawn` / `PostEntityInit`；客户端通过 `net_usesocketsforloopback 1` + `connect 127.0.0.1:37016` 连接独立专服，实际加载 `mp_angel_city`，完成移动、双进程采样和正常退出。Phase 2 待用户批准，未启动。
+**当前状态**：**已完成（Codex Go，`9d43262`）**。旧版已清理；Northstar v1.31.16 已安装并通过 832/832 文件校验；本地-only 专服已完成 `MapSpawn` / `PostEntityInit`；客户端通过 `net_usesocketsforloopback 1` + `connect 127.0.0.1:37016` 连接独立专服，实际加载 `mp_angel_city`，完成移动、双进程采样和正常退出。Phase 2 已获批准，进行中；任务 004 离线工作连续执行。
 
 ### 目标
 
