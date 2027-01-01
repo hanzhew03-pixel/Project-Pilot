@@ -1,0 +1,88 @@
+sv_gravity | func 0x83ca70-0x83cab0 | default=750 | flags=0x2100 | desc=World gravity.
+sv_friction | func 0x83ca30-0x83ca70 | default=4 | flags=0x2102 | desc=World friction. (Equivalent player setting is in player settings files)
+sv_airaccelerate | func 0x83c930-0x83c964 | default=10 | flags=0x2102 | desc=None
+sv_maxspeed | func 0x83cab0-0x83cae4 | default=320 | flags=0x2102 | desc=None
+sv_stopspeed | func 0x83cd30-0x83cd70 | default=100 | flags=0x2102 | desc=Minimum stopping speed when on ground. (Equivalent player setting is in player settings files)
+player_extraairaccelleration | func 0x838370-0x8383b0 | default=2.0 | flags=0x2000 | desc=None
+slideAccel | NO CONVAR INIT FOUND
+slideDecel | NO CONVAR INIT FOUND
+slideRequiredStartSpeed | NO CONVAR INIT FOUND
+slideSpeedBoost | NO CONVAR INIT FOUND
+slideSpeedBoostCap | NO CONVAR INIT FOUND
+slideStopSpeed | NO CONVAR INIT FOUND
+slideVelocityDecay | NO CONVAR INIT FOUND
+slideWantToStopDecel | NO CONVAR INIT FOUND
+slideMaxJumpSpeed | NO CONVAR INIT FOUND
+slideJumpHeight | NO CONVAR INIT FOUND
+slide_boost_cooldown | func 0x838640-0x838680 | default=2 | flags=0x2000 | desc=Min time between slides before getting another boost
+slide_max_angle_dot | func 0x838680-0x8386c0 | default=0.6 | flags=0x2000 | desc=Cosine of max angle from forward that you can slide when sprinting
+slide_whileInAir | func 0x838700-0x838740 | default=0 | flags=0x2000 | desc=Allows beginning a slide (including the boost) while still in the air
+slide_auto_stand | func 0x838600-0x838640 | default=0 | flags=0x2000 | desc=Automatically stand when slide ends
+slide_step_velocity_reduction | func 0x8386c0-0x838700 | default=10 | flags=0x2000 | desc=Velocity reduction when going up a step (is multiplied by step height)
+slideMaxStopSpeed | NO CONVAR INIT FOUND
+wallrunAccelerateHorizontal | func 0x553b60-0x55427e | default=0.0 | flags=None | desc=0
+wallrunAccelerateVertical | func 0x553b60-0x55427e | default=0.0 | flags=None | desc=0
+wallrunFriction | NO CONVAR INIT FOUND
+wallrunMaxSpeedHorizontal | func 0x553b60-0x55427e | default=0.0 | flags=None | desc=0
+wallrunMaxSpeedHorizontalBackward | NO CONVAR INIT FOUND
+wallrunMaxSpeedVertical | NO CONVAR INIT FOUND
+wallrunJumpOutwardSpeed | NO CONVAR INIT FOUND
+wallrunJumpUpSpeed | NO CONVAR INIT FOUND
+wallrunJumpInputDirSpeed | NO CONVAR INIT FOUND
+wallrunSameWallAllowed | NO CONVAR INIT FOUND
+wallrun_allowed_wall_dist | func 0x839200-0x839240 | default=13 | flags=0x2000 | desc=Distance to the side that feet may be from the wall
+wallrun_allowed_wall_dist_wallhang | func 0x839240-0x839280 | default=18 | flags=0x2000 | desc=Distance to the side that hand may be from the wall for wallhang
+wallrun_angleChangeMinCos | func 0x839280-0x8392c0 | default=0.8 | flags=0x2000 | desc=Cosine of maximum angle the wall can change away from you without falling off
+wallrun_gravityRampUpTime | func 0x8393c0-0x839400 | default=1.0 | flags=0x2000 | desc=While wall running, gravity starts at 0 and ramps up to full over this many seconds
+wallrun_timeLimit | func 0x553b60-0x55427e | default=0.0 | flags=None | desc=0
+wallrun_retry_interval | func 0x839700-0x839740 | default=0.07 | flags=0x2000 | desc=Length of time between checking for the ability to wallrun after hitting a wall in air movement
+wallrun_fallAwaySpeed | func 0x839380-0x8393c0 | default=70.0 | flags=0x2000 | desc=Velocity away from the wall when falling off
+wallrun_minAngle_air | func 0x839540-0x839580 | default=180.0 | flags=0x2000 | desc=Angle at which you can start wall running when hitting a wall from a jump (0 to 180)
+wallrunSameWallDot | NO CONVAR INIT FOUND
+wallrun_sameWallDist | func 0x839780-0x8397c0 | default=100 | flags=0x2000 | desc=Within this distance of the previous wall run, wall run is prevented at a higher point on the same wall
+wallrun_sameWallHeight | func 0x839800-0x839840 | default=0 | flags=0x2000 | desc=Height, relative to where the player last touched the wall, above which he cannot reattach
+wallrun_sameWallSlope | func 0x839840-0x839880 | default=0 | flags=0x2000 | desc=Beyond wallrun_samewalldist, wall running is permitted at higher points with this slope
+wallrun_hangTimeLimit | func 0x553b60-0x55427e | default=0.0 | flags=None | desc=0
+wallrun_hangStopTime | func 0x839400-0x839440 | default=0.5 | flags=0x2000 | desc=Length of time to come to a stop when zooming
+wallrun_hangslipduration | func 0x839440-0x839480 | default=1.0 | flags=0x2000 | desc=Time it takes for slipping to become completely gravity based
+wallrun_hangslipstarttime | func 0x839480-0x8394c0 | default=3.0 | flags=0x2000 | desc=Time wall hanging before you start to slip down
+wallrun_hangslipvel | func 0x8394c0-0x839500 | default=70 | flags=0x2000 | desc=Impulse downward when slipping starts while wall hanging
+wallrun_slipduration | func 0x839880-0x8398c0 | default=1.0 | flags=0x2000 | desc=Time it takes for slipping to become completely gravity based
+wallrun_slipslowdown | func 0x8398c0-0x839900 | default=0.5 | flags=0x2000 | desc=Fraction of velocity lost when slipping starts
+wallrun_slipstarttime | func 0x839900-0x839940 | default=1.5 | flags=0x2000 | desc=Time wall running before you start to slip down
+wallrun_slipvel | func 0x839940-0x839980 | default=70 | flags=0x2000 | desc=Impulse downward when slipping starts
+wallrun_strengthLossStart | func 0x8399c0-0x839a00 | default=1000 | flags=0x2000 | desc=Number of wall runs allowed before starting to lose upward strength (scales upWallBoost, jumpUpSpeed, and gravityRampUpTime)
+wallrun_strengthLossEnd | func 0x839980-0x8399c0 | default=1000 | flags=0x2000 | desc=Number of wall runs at which point upward strength is fully lost (scales upWallBoost, jumpUpSpeed, and gravityRampUpTime to zero)
+wallrun_pushAwayFallOffTime | func 0x8395c0-0x839600 | default=0.05 | flags=0x2000 | desc=Pushing away from the wall for this many seconds causes you to fall off
+wallrun_avoid_wall_top_decel | func 0x8392c0-0x839300 | default=3000 | flags=0x2000 | desc=Deceleration applied to prevent the player from wall running too close to the top of a wall and falling off
+wallrun_upWallBoost | func 0x839a00-0x839a40 | default=250.0 | flags=0x2000 | desc=Initial vertical velocity boost when wall running begins
+wallrun_upwardAutoPush | func 0x839a40-0x839a80 | default=0.65 | flags=0x2000 | desc=The amount of automatic up-the-wall input applied when the player pushes forward along the wall. Helps to fight gravity when pushing forward.
+wallrun_repelEnable | func 0x839600-0x839640 | default=1 | flags=0x2000 | desc=Enables repelling players from walls they have jumped off of
+wallrun_repelSoftness | func 0x839640-0x839680 | default=5.0 | flags=0x2000 | desc=Softness of wall jump repel: higher values make it easier for players to reduce their speed away from the wall
+wallrun_repelTimeMax | func 0x839680-0x8396c0 | default=0.4 | flags=0x2000 | desc=Time after jumping off the wall that player is no longer repelled from the wall
+wallrun_repelTimeMin | func 0x8396c0-0x839700 | default=0.2 | flags=0x2000 | desc=Time after jumping off the wall that player is repelled from the wall
+wallrun_rotateMaxRate | func 0x839740-0x839780 | default=3 | flags=0x2000 | desc=Maximum rotation speed around a wall in radians per second; avoids sticking to walls that do tight curves
+wallrun_maxViewTilt | func 0x839500-0x839540 | default=15.0 | flags=0x2000 | desc=Amount of roll applied to the view in degrees while wall running
+wallrun_viewTiltSpeed | func 0x839ac0-0x839b00 | default=6.0 | flags=0x2000 | desc=Speed at which the view tilts while wall running
+wallrun_viewTiltPredictTime | func 0x839a80-0x839ac0 | default=0.25 | flags=0x2000 | desc=Time before you start wall running where your view starts tilting. Predicts upcoming wall running
+wallrun_noInputSlipFrac | func 0x839580-0x8395c0 | default=0.7 | flags=0x2000 | desc=Min fraction of slip behavior when not pushing in any direction (applies more gravity)
+wallrun_enable | func 0x839340-0x839380 | default=1 | flags=0x2000 | desc=Enables wall running
+wallrun_curveEnable | func 0x852e90-0x852ed0 | default=1 | flags=0x2000 | desc=Enables usage of wallrun curve hints
+jump_graceperiod | func 0x838060-0x8380a0 | default=0.2 | flags=0x2000 | desc=Extra time during which a player can jump after falling off a ledge
+jump_keyboardgraceperiodmin | func 0x838160-0x8381a0 | default=0.2 | flags=0x2000 | desc=Extra time during which a player can change their direction with keyboard input after jumping (at full strength)
+jump_keyboardgraceperiodmax | func 0x838120-0x838160 | default=0.5 | flags=0x2000 | desc=Extra time during which a player can change their direction with keyboard input after jumping (fades to 0 strength at this time)
+jump_keyboardgrace_strength | func 0x8380e0-0x838120 | default=0.7 | flags=0x2000 | desc=Fraction of change toward the new direction when pressing a direction during jump_keyboardgraceperiod
+jump_keyboardgrace_max | func 0x8380a0-0x8380e0 | default=0.7 | flags=0x2000 | desc=Amount of velocity change allowed during jump_keyboardgraceperiod, as a fraction of sprinting speed
+skip_jump_height_fraction | func 0x838480-0x8384c0 | default=0.75 | flags=0x2000 | desc=Jump height fraction when skipping
+airStrafeEnabled | NO CONVAR INIT FOUND
+airStrafeAcceleration | NO CONVAR INIT FOUND
+airStrafeTaperStart | NO CONVAR INIT FOUND
+airStrafeTaperFinish | NO CONVAR INIT FOUND
+air_density | func 0x84d5a0-0x84d5e6 | default=None | flags=None | desc=None
+airslowmo_enabled | func 0x8368b0-0x8368f0 | default=0 | flags=0x2000 | desc=Enables air slowmo
+grapple_airAccel | NO CONVAR INIT FOUND
+grapple_airSpeedMax | NO CONVAR INIT FOUND
+superjumpLimit | NO CONVAR INIT FOUND
+superjumpHorzSpeed | NO CONVAR INIT FOUND
+superjumpMinHeight | NO CONVAR INIT FOUND
+superjumpMaxHeight | NO CONVAR INIT FOUND
