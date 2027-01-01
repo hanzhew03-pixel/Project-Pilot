@@ -1,0 +1,349 @@
+"""D-057 Points-Based Multi-Model Competitive League Scorer.
+
+Pure-function implementation of docs/POINTS_LEAGUE_SPEC.md:
+- Completion prerequisite (D-040): incomplete/fallen episodes get 0 action bonuses
+  and pay placement penalties (-15 incomplete, -20 fell).
+- Placement points (+25 / +16 / +10 / +5) ordered by completed elapsed time.
+- 60 Hz continuous same-wall progressive net-displacement bonus (+0.03/HU for
+  d_net >= 40 HU & >= 3 physics ticks & forward progress, extra +0.04/HU beyond
+  150 HU, capped at +30).
+- High-speed slide-hop / timely bunny-hop bonus (+3/hop + chain bonus: 2-chain +3,
+  3+ chain +5 per additional hop, capped at +25).
+- Sustained high-speed (>= 300 HU/s with forward progress) bonus: after 1.0 s,
+  +2.5 per additional 0.5 s, capped at +20.
+- Unique per-route forward-progress peak-speed winner bonus: +8 if strictly highest
+  among completed models and >= 5 HU/s above the completed group mean peak.
+- Cross-route consecutive lag penalties:
+  - slow_time_streak >= 2 -> -min(24, 6 * (streak - 1))
+  - slow_speed_streak >= 2 -> -min(20, 5 * (streak - 1))
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import math
+
+
+@dataclass(frozen=True)
+class PointsLeagueConfig:
+    """Configuration matching docs/POINTS_LEAGUE_SPEC.md (D-057 proposal)."""
+
+    rank_points: tuple[float, ...] = (25.0, 16.0, 10.0, 5.0)
+    incomplete_penalty: float = -15.0
+    fall_extra_penalty: float = -5.0  # total -20.0 when fell=True
+
+    wall_min_ticks: int = 3
+    wall_min_net_hu: float = 40.0
+    wall_base_pts_per_hu: float = 0.03
+    wall_long_threshold_hu: float = 150.0
+    wall_long_extra_pts_per_hu: float = 0.04
+    wall_max_points: float = 30.0
+
+    hop_pts_each: float = 3.0
+    hop_chain2_bonus: float = 3.0
+    hop_chain3plus_step_bonus: float = 5.0
+    hop_max_points: float = 25.0
+
+    high_speed_threshold_s: float = 1.0
+    high_speed_step_s: float = 0.5
+    high_speed_pts_per_step: float = 2.5
+    high_speed_max_points: float = 20.0
+
+    peak_speed_unique_bonus: float = 8.0
+    peak_speed_min_lead_hu_s: float = 5.0
+
+    slow_time_penalty_step: float = 6.0
+    slow_time_penalty_cap: float = 24.0
+    slow_speed_penalty_step: float = 5.0
+    slow_speed_penalty_cap: float = 20.0
+
+    default_time_limit_s: float = 30.0
+
+
+def _extract_valid_wall_segments(ep: dict, cfg: PointsLeagueConfig) -> list[float]:
+    """Extract valid 60 Hz continuous forward-progress net wall-run displacements (HU)."""
+    p60 = ep.get("physics_60hz") or {}
+    raw = (
+        p60.get("wall_segments_progress_net_hu")
+        if "wall_segments_progress_net_hu" in p60
+        else ep.get("wall_segments_progress_net_hu", ep.get("wall_segments_net_hu", ()))
+    )
+    out: list[float] = []
+    for item in raw or ():
+        if isinstance(item, dict):
+            ticks = int(item.get("ticks", 0))
+            d_net = float(item.get("d_net_hu", 0.0))
+            prog = float(item.get("net_progress_hu", 0.0))
+            if ticks >= cfg.wall_min_ticks and d_net >= cfg.wall_min_net_hu and prog > 0.0:
+                out.append(d_net)
+        else:
+            d_net = float(item)
+            if d_net >= cfg.wall_min_net_hu:
+                out.append(d_net)
+    return out
+
+
+def _score_wall_points(ep: dict, cfg: PointsLeagueConfig) -> float:
+    segs = _extract_valid_wall_segments(ep, cfg)
+    pts = 0.0
+    for d in segs:
+        pts += cfg.wall_base_pts_per_hu * d
+        if d > cfg.wall_long_threshold_hu:
+            pts += cfg.wall_long_extra_pts_per_hu * (d - cfg.wall_long_threshold_hu)
+    return min(cfg.wall_max_points, pts)
+
+
+def _chain_bonus(length: int, cfg: PointsLeagueConfig) -> float:
+    if length < 2:
+        return 0.0
+    if length == 2:
+        return cfg.hop_chain2_bonus
+    return cfg.hop_chain2_bonus + cfg.hop_chain3plus_step_bonus * float(length - 2)
+
+
+def _score_hop_points(ep: dict, cfg: PointsLeagueConfig) -> float:
+    p60 = ep.get("physics_60hz") or {}
+    if "effective_hop_count" in p60:
+        hop_count = int(p60["effective_hop_count"])
+    elif "effective_hop_count" in ep:
+        hop_count = int(ep["effective_hop_count"])
+    else:
+        hop_count = int(ep.get("high_speed_slide_hop_count", 0)) + int(ep.get("valid_bhop_count", 0))
+
+    if "effective_hop_chains" in p60:
+        chains = [int(c) for c in p60["effective_hop_chains"] if int(c) >= 2]
+    elif "effective_hop_chains" in ep:
+        chains = [int(c) for c in ep["effective_hop_chains"] if int(c) >= 2]
+    else:
+        max_chain = max(
+            int(p60.get("max_effective_bhop_chain", ep.get("max_effective_bhop_chain", 0))),
+            int(p60.get("max_slide_bhop_chain", ep.get("max_slide_bhop_chain", 0))),
+            int(p60.get("max_plain_bhop_chain", ep.get("max_plain_bhop_chain", 0))),
+        )
+        chains = [max_chain] if max_chain >= 2 else []
+
+    raw = cfg.hop_pts_each * float(max(0, hop_count)) + sum(_chain_bonus(c, cfg) for c in chains)
+    return min(cfg.hop_max_points, raw)
+
+
+def _score_high_speed_points(ep: dict, cfg: PointsLeagueConfig) -> float:
+    p60 = ep.get("physics_60hz") or {}
+    if "longest_high_speed_300_progress_s" in p60:
+        streak_s = float(p60["longest_high_speed_300_progress_s"])
+    else:
+        streak_s = float(
+            ep.get(
+                "longest_high_speed_300_progress_s",
+                ep.get("longest_high_speed_streak_s", 0.0),
+            )
+        )
+    excess = streak_s - cfg.high_speed_threshold_s
+    if excess < cfg.high_speed_step_s - 1e-9:
+        return 0.0
+    steps = int(math.floor((excess + 1e-9) / cfg.high_speed_step_s))
+    return min(cfg.high_speed_max_points, cfg.high_speed_pts_per_step * float(steps))
+
+
+def _extract_forward_peak_speed(ep: dict) -> float:
+    p60 = ep.get("physics_60hz") or {}
+    if "forward_peak_speed_xy" in p60:
+        return float(p60["forward_peak_speed_xy"])
+    return float(ep.get("forward_peak_speed_xy", ep.get("peak_speed_xy", 0.0)))
+
+
+def score_league_round_points(
+    round_episodes_by_model: dict[str, list[dict]],
+    cfg: PointsLeagueConfig = PointsLeagueConfig(),
+) -> dict:
+    """Settle a full multi-model league round on a fixed route sequence (pure function).
+
+    Parameters
+    ----------
+    round_episodes_by_model:
+        Mapping ``{model_name: [ep_0, ep_1, ..., ep_{R-1}]}`` where every model has
+        the same number of routes ``R >= 1`` in identical route order.
+    cfg:
+        ``PointsLeagueConfig`` governing point values, caps, and streak penalties.
+    """
+    if not round_episodes_by_model:
+        raise ValueError("round_episodes_by_model must be non-empty")
+
+    models = sorted(round_episodes_by_model.keys())
+    route_counts = {len(round_episodes_by_model[m]) for m in models}
+    if len(route_counts) != 1:
+        raise ValueError("all models must have the exact same number of route episodes")
+    num_routes = next(iter(route_counts))
+    if num_routes < 1:
+        raise ValueError("each model must have at least 1 route episode")
+
+    slow_time_streak = {m: 0 for m in models}
+    slow_speed_streak = {m: 0 for m in models}
+
+    totals = {
+        m: {
+            "total_points": 0.0,
+            "rank_points": 0.0,
+            "wall_points": 0.0,
+            "hop_points": 0.0,
+            "high_speed_points": 0.0,
+            "peak_speed_points": 0.0,
+            "time_streak_penalty": 0.0,
+            "speed_streak_penalty": 0.0,
+            "completed_count": 0,
+            "fall_count": 0,
+            "max_slow_time_streak": 0,
+            "max_slow_speed_streak": 0,
+        }
+        for m in models
+    }
+    per_route_results: list[dict] = []
+
+    for r_idx in range(num_routes):
+        route_eps = {m: round_episodes_by_model[m][r_idx] for m in models}
+        course_names = {ep.get("course") for ep in route_eps.values() if ep.get("course") is not None}
+        if len(course_names) > 1:
+            raise ValueError(f"mismatched course names at route index {r_idx}: {sorted(course_names)}")
+        course_name = next(iter(course_names)) if course_names else f"route_{r_idx:02d}"
+
+        # Determine valid completions & group averages for this route
+        completed_models = []
+        time_for_mean = {}
+        speed_for_mean = {}
+        forward_peaks = {}
+
+        for m in models:
+            ep = route_eps[m]
+            comp = bool(ep.get("completed", False))
+            fell = bool(ep.get("fell", False))
+            tlim = float(ep.get("time_limit", cfg.default_time_limit_s))
+            elapsed = float(ep.get("elapsed_s", tlim))
+            mean_spd = float(ep.get("mean_speed_xy", 0.0))
+            peak_spd = _extract_forward_peak_speed(ep)
+
+            valid_comp = comp and (not fell)
+            time_for_mean[m] = elapsed if valid_comp else tlim
+            speed_for_mean[m] = mean_spd
+            forward_peaks[m] = peak_spd
+            if valid_comp:
+                completed_models.append((elapsed, -mean_spd, m))
+
+        group_mean_time_s = sum(time_for_mean.values()) / float(len(models))
+        group_mean_speed_xy = sum(speed_for_mean.values()) / float(len(models))
+
+        # Rank completed models fastest -> slowest
+        completed_models.sort()
+        rank_map = {m: idx for idx, (_, _, m) in enumerate(completed_models)}
+
+        # Unique peak-speed winner among completed models
+        peak_winner = None
+        if completed_models:
+            comp_peaks = [(forward_peaks[m], m) for _, _, m in completed_models]
+            mean_comp_peak = sum(p for p, _ in comp_peaks) / float(len(comp_peaks))
+            max_peak = max(p for p, _ in comp_peaks)
+            top_models = [m for p, m in comp_peaks if abs(p - max_peak) <= 1e-6]
+            if len(top_models) == 1 and (max_peak - mean_comp_peak) >= cfg.peak_speed_min_lead_hu_s - 1e-9:
+                peak_winner = top_models[0]
+
+        route_breakdown = {}
+        for m in models:
+            ep = route_eps[m]
+            comp = bool(ep.get("completed", False))
+            fell = bool(ep.get("fell", False))
+            valid_comp = comp and (not fell)
+
+            if valid_comp:
+                rk = rank_map[m]
+                r_pts = cfg.rank_points[rk] if rk < len(cfg.rank_points) else 0.0
+                w_pts = _score_wall_points(ep, cfg)
+                h_pts = _score_hop_points(ep, cfg)
+                hs_pts = _score_high_speed_points(ep, cfg)
+                pk_pts = cfg.peak_speed_unique_bonus if m == peak_winner else 0.0
+                totals[m]["completed_count"] += 1
+            else:
+                r_pts = cfg.incomplete_penalty + (cfg.fall_extra_penalty if fell else 0.0)
+                w_pts = 0.0
+                h_pts = 0.0
+                hs_pts = 0.0
+                pk_pts = 0.0
+                if fell:
+                    totals[m]["fall_count"] += 1
+
+            # Consecutive slow-time streak penalty
+            if (not valid_comp) or (time_for_mean[m] > group_mean_time_s + 1e-9):
+                slow_time_streak[m] += 1
+            else:
+                slow_time_streak[m] = 0
+            if slow_time_streak[m] >= 2:
+                t_pen = -min(cfg.slow_time_penalty_cap, cfg.slow_time_penalty_step * float(slow_time_streak[m] - 1))
+            else:
+                t_pen = 0.0
+
+            # Consecutive slow-speed streak penalty
+            if speed_for_mean[m] < group_mean_speed_xy - 1e-9:
+                slow_speed_streak[m] += 1
+            else:
+                slow_speed_streak[m] = 0
+            if slow_speed_streak[m] >= 2:
+                s_pen = -min(cfg.slow_speed_penalty_cap, cfg.slow_speed_penalty_step * float(slow_speed_streak[m] - 1))
+            else:
+                s_pen = 0.0
+
+            route_total = r_pts + w_pts + h_pts + hs_pts + pk_pts + t_pen + s_pen
+
+            totals[m]["rank_points"] += r_pts
+            totals[m]["wall_points"] += w_pts
+            totals[m]["hop_points"] += h_pts
+            totals[m]["high_speed_points"] += hs_pts
+            totals[m]["peak_speed_points"] += pk_pts
+            totals[m]["time_streak_penalty"] += t_pen
+            totals[m]["speed_streak_penalty"] += s_pen
+            totals[m]["total_points"] += route_total
+            totals[m]["max_slow_time_streak"] = max(totals[m]["max_slow_time_streak"], slow_time_streak[m])
+            totals[m]["max_slow_speed_streak"] = max(totals[m]["max_slow_speed_streak"], slow_speed_streak[m])
+
+            route_breakdown[m] = {
+                "completed": valid_comp,
+                "fell": fell,
+                "rank": (rank_map[m] + 1) if valid_comp else None,
+                "rank_points": round(r_pts, 4),
+                "wall_points": round(w_pts, 4),
+                "hop_points": round(h_pts, 4),
+                "high_speed_points": round(hs_pts, 4),
+                "peak_speed_points": round(pk_pts, 4),
+                "slow_time_streak": slow_time_streak[m],
+                "time_streak_penalty": round(t_pen, 4),
+                "slow_speed_streak": slow_speed_streak[m],
+                "speed_streak_penalty": round(s_pen, 4),
+                "route_total_points": round(route_total, 4),
+            }
+
+        per_route_results.append({
+            "route_index": r_idx,
+            "course": course_name,
+            "group_mean_time_s": round(group_mean_time_s, 4),
+            "group_mean_speed_xy": round(group_mean_speed_xy, 4),
+            "peak_speed_winner": peak_winner,
+            "by_model": route_breakdown,
+        })
+
+    rounded_by_model = {
+        m: {
+            k: (round(v, 4) if isinstance(v, float) else v)
+            for k, v in stats.items()
+        }
+        for m, stats in totals.items()
+    }
+    standings = sorted(
+        models,
+        key=lambda m: (
+            -rounded_by_model[m]["total_points"],
+            -rounded_by_model[m]["completed_count"],
+            rounded_by_model[m]["fall_count"],
+            m,
+        ),
+    )
+    return {
+        "num_routes": num_routes,
+        "standings": standings,
+        "by_model": rounded_by_model,
+        "per_route": per_route_results,
+    }

@@ -29,6 +29,7 @@ from .bc_core import BCConfig, BCUpdater
 from .curriculum import AngelCityRouteFactory
 from .env import MOTION_CONFIG, PilotArenaEnv
 from .policy import FactorizedMLPPolicy
+from .physics_instrumentation import PhysicsStepInstrumentation
 from .routes import (
     CourseBundle,
     Geometry,
@@ -227,13 +228,18 @@ def _build_unseen_bundles() -> list[tuple[str, CourseBundle, int]]:
 
 def rollout_episode(bundle: CourseBundle, policy_fn, *, seed: int = 0,
                     decision_ticks: int = 3, max_decisions: int = 600,
-                    record_expert_for_dagger: bool = False):
+                    record_expert_for_dagger: bool = False,
+                    enable_physics_instrumentation: bool = False):
     """Run one closed-loop episode and measure completion + continuous wall-run metrics.
 
     Continuous wall-run metrics strictly require consecutive decisions with
     active wall contact (`arena.wall_normal is not None`), computing continuous
     on-wall duration and along-wall horizontal displacement (never counting
     single-frame wall taps as sustained wall-runs).
+
+    When ``enable_physics_instrumentation=True``, attaches a read-only 60 Hz
+    per-physics-step observer (``ep["physics_60hz"]``) without altering arena
+    state, observations, rewards, or any legacy metric field.
     """
     env = PilotArenaEnv(
         bundle,
@@ -244,6 +250,10 @@ def rollout_episode(bundle: CourseBundle, policy_fn, *, seed: int = 0,
     )
     codec = ActionCodec(allow_tactical=False)
     obs, _ = env.reset(seed=seed)
+    phys_inst = None
+    if enable_physics_instrumentation:
+        phys_inst = PhysicsStepInstrumentation(env)
+        env.tick_observer = phys_inst.on_tick
 
     infer_ms = []
     dagger_obs = []
@@ -365,6 +375,8 @@ def rollout_episode(bundle: CourseBundle, policy_fn, *, seed: int = 0,
         "kick_count": kick_count,
         "decisions": len(infer_ms),
     }
+    if phys_inst is not None:
+        ep["physics_60hz"] = phys_inst.finalize()
     return ep, infer_ms, dagger_obs, dagger_acts
 
 

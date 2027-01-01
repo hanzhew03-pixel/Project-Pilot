@@ -42,6 +42,7 @@ from .basic_pilot_v1 import (
 from .bc_core import BCConfig, BCUpdater
 from .env import MOTION_CONFIG, PilotArenaEnv
 from .policy import FactorizedMLPPolicy
+from .points_league import PointsLeagueConfig, score_league_round_points
 from .routes import CourseBundle, Geometry, make_course
 from .spaces import ActionCodec
 

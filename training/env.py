@@ -43,7 +43,8 @@ class PilotArenaEnv:
 
     def __init__(self, course=None, *, config_path=MOTION_CONFIG, decision_ticks=3,
                  enable_sensors=True, sensor=None, reward_cfg=None,
-                 action_codec=None, route_sampler=None, allow_tactical=False):
+                 action_codec=None, route_sampler=None, allow_tactical=False,
+                 tick_observer=None):
         if type(decision_ticks) is not int or decision_ticks < 1:
             raise ValueError("decision_ticks must be a positive int")
         if type(allow_tactical) is not bool:
@@ -69,6 +70,7 @@ class PilotArenaEnv:
         if self.action_codec.allow_tactical != allow_tactical:
             raise ValueError("action_codec.allow_tactical must match env allow_tactical")
         self.route_sampler = route_sampler
+        self.tick_observer = tick_observer
 
         mode = course.clip_mode
         if mode is None and set(course.geometry.layers) == {"off"}:
@@ -269,6 +271,8 @@ class PilotArenaEnv:
                 # Boosted slides can emit a marker on each physics tick.
                 events.extend(event for event in self.arena.events
                               if event != "slide" or not was_sliding)
+            if self.tick_observer is not None:
+                self.tick_observer(self, tick, tuple(self.arena.events))
 
         p1 = self.arena.feet.copy()
         vel = self.arena.vel.copy()
