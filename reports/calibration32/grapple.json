@@ -1,0 +1,56 @@
+{
+ "dev32b2_s01_t0": {
+  "final_power": 100.0,
+  "peak": 0.0,
+  "distance": 0.0
+ },
+ "dev32b2_s02_t0": {
+  "final_power": 100.0,
+  "peak": 0.0,
+  "distance": 0.0,
+  "initial": 100.0,
+  "ready": 1.0,
+  "ray_hu": 1119.303,
+  "first_motion_ms": null,
+  "eye_height": 60.0,
+  "pre_speed": 0.0
+ },
+ "dev32b2_s03_t0": {
+  "final_power": 62.8546,
+  "peak": 483.95,
+  "distance": 233.551,
+  "initial": 100.0,
+  "ready": 1.0,
+  "ray_hu": 1071.304,
+  "first_motion_ms": 550.0,
+  "eye_height": 60.0,
+  "pre_speed": 0.0
+ },
+ "dev32b3_s01_t0": {
+  "final_power": 100.0,
+  "peak": 0.0,
+  "distance": 0.0
+ },
+ "dev32b3_s02_t0": {
+  "final_power": 100.0,
+  "peak": 0.0,
+  "distance": 0.0,
+  "initial": 100.0,
+  "ready": 1.0,
+  "ray_hu": 1101.303,
+  "first_motion_ms": null,
+  "eye_height": 60.0,
+  "pre_speed": 0.0
+ },
+ "dev32b3_s03_t0": {
+  "final_power": 59.6268,
+  "peak": 523.55,
+  "distance": 273.491,
+  "initial": 100.0,
+  "ready": 1.0,
+  "ray_hu": 1099.303,
+  "first_motion_ms": 650.0,
+  "eye_height": 60.0,
+  "pre_speed": 0.0
+ }
+}
