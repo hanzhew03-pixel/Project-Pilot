@@ -538,6 +538,7 @@ def _run_60hz_causal_arena(arena, *, start_pos, start_vel, start_yaw, start_crou
             view_yaw_start=vyaw_start,
             view_pitch=fixed_pitch,
             tactical=trig_tact,
+            **({"wall_release_end": True} if inp.get("wall_release_end") else {}),
         )
         if floor_touches is not None and arena.floor_touch is not None:
             hit = arena.floor_touch
@@ -785,11 +786,16 @@ def _build_real_samples_with_events(frames, events, *, t_start, t_end,
     return samples
 
 
-def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAULT_WALL_PLANE):
+def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAULT_WALL_PLANE,
+                              replay_release=False):
     """Slice exact active window for `skill` and run pure causal 60 Hz open-loop Arena replay.
 
     Returns (real_samples, sim_samples) ready for gate_extract11.EXTRACTORS[skill].
+    replay_release opts into a measured W-up edge on a wall tick boundary.
+    A truncated recording or an off-grid time is not a release signal.
     """
+    if type(replay_release) is not bool:
+        raise ValueError("replay_release must be boolean")
     if len(frames) < 3:
         raise ValueError(f"{skill}: trial has fewer than 3 frames")
     hz = float(arena.cfg["hz"])
@@ -1122,6 +1128,10 @@ def slice_and_replay_maneuver(arena, skill, frames, events, *, wall_plane=DEFAUL
         sched = [{"t_rel": k / hz, "fwd": 1.0, "right": 0.0, "yaw": f_w0.yaw,
                   "yaw_start": f_w0.yaw, "jump": False, "crouch": False, "stim": False}
                  for k in range(1, n_steps + 1)]
+        if (replay_release and w_up is not None and f_w0.fwd > .5
+                and abs(w_up.fwd) <= .1 and abs(w_up.right or 0.) <= .1
+                and abs(w_up.t-t0-n_steps/hz) <= 1e-5):
+            sched[-1]["wall_release_end"] = True
         sim_60 = _run_60hz_causal_arena(
             arena, start_pos=p0, start_vel=v0, start_yaw=f_w0.yaw,
             start_crouch=False, schedule=sched, wall_side=w_side,

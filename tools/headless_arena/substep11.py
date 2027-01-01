@@ -467,13 +467,15 @@ class WallSubstepState:
 def wall_step_substep(v_tan, vz, target, dt, cfg, *, wall_age=0.0, level=None,
                       pitched=False, view_pitch=None, turning=False,
                       vertical_wall=True, state=None, rate=None,
-                      idle_vertical=None):
+                       idle_vertical=None, release_at_end=False):
     """Integrate wallrun tangential & vertical motion on a carried 144 Hz grid.
 
     Preserves all verified wallrun exponential laws and wall_pitch envelope.
     Handles exact rise_cutoff crossing and exact mid-step wall_limit expiry.
     Returns (tan_disp, z_disp, v_tan_end, vz_end, used_dt, hit_limit, next_state).
     """
+    if type(release_at_end) is not bool:
+        raise ValueError("release_at_end must be boolean")
     if not all(_is_finite_real(x) for x in (v_tan, vz, target, dt, wall_age)):
         raise ValueError("nonfinite wall step input")
     if dt <= 0 or wall_age < 0:
@@ -526,12 +528,16 @@ def wall_step_substep(v_tan, vz, target, dt, cfg, *, wall_age=0.0, level=None,
     while left > eps:
         if rem <= eps:
             start_vz = vz_cur
-            vt = _wall_tangential_step(vt, float(target), dt_sub, cfg)
-            if driving or idle_vertical == "decay":
+            # A recorded release at this tick boundary replaces the last
+            # newly started native substep. Never rewind a carried remainder.
+            idle_edge = release_at_end and avail > dt + eps and left <= dt_sub + eps
+            active = driving and not idle_edge
+            vt = _wall_tangential_step(vt, 0. if idle_edge else float(target), dt_sub, cfg)
+            if active or idle_vertical == "decay":
                 vz_cur = wall_vertical_exact_step(
                     vz_cur, dt_sub, base_rate, sink, rise_cutoff, rise_decay
                 )
-                if driving and apply_cap:
+                if active and apply_cap:
                     vt, vz_cur = dynamics6.cap(cfg, view_pitch, vt, vz_cur)
             else:
                 vz_cur = vz_cur - gravity * dt_sub

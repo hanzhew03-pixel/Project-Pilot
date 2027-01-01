@@ -241,11 +241,13 @@ class Arena:
         self.feet,self.vel,self.crouched,self.wall_age=p,np.zeros(3),crouch,0.
         return self.feet.copy()
 
-    def step(self,direction=(0,0),sprint=False,crouch=False,jump=False,wall_side=None,*,sliding=False,view_yaw=None,view_pitch=None,jump_offset=None,confirmed_duck=None,tactical=False,view_yaw_start=None):
+    def step(self,direction=(0,0),sprint=False,crouch=False,jump=False,wall_side=None,*,sliding=False,view_yaw=None,view_pitch=None,jump_offset=None,confirmed_duck=None,tactical=False,view_yaw_start=None,wall_release_end=False):
         if self.feet is None:
             raise ValueError('reset first')
         c=self.cfg
         dt=1/c['hz']
+        if type(wall_release_end) is not bool:
+            raise ValueError('wall release edge must be boolean')
         if confirmed_duck is not None and (type(confirmed_duck)!=bool or not jump or not crouch or self.held_jump):
             raise ValueError('confirmation requires crouched jump edge')
         if jump_offset is not None and (not jump or type(jump_offset) not in (int,float)
@@ -607,12 +609,19 @@ class Arena:
                         post_idle_feet=post_idle_feet,
                         post_idle_vel=post_idle_vel,
                         wall_age=float(self.wall_age))
-                self._wall_driving=abs(target)>1e-6
+                edge=bool(wall_release_end and previous is not None and self._wall_driving
+                      and not self.turning and not jump and not crouch and not stim_motion
+                      and abs(target)>1e-6 and direction[0]>0 and not direction[1] and view_pitch==0
+                      and abs(wall[1][2])<1e-6 and previous@wall[1]>.9999
+                      and self.wall_age+dt<c['wall_limit']-1e-12)
+                self._wall_driving=abs(target)>1e-6 and not edge
+                if edge:
+                    self.events+=('wall_release',)
                 tan_disp,z_disp,vt_end,vz_end,used_dt,hit_limit,next_wstate=substep11.wall_step_substep(
                     component,vz_step_start,target,dt,c,wall_age=self.wall_age,
                     level=level,pitched=pitched,view_pitch=view_pitch,
                     turning=self.turning,vertical_wall=abs(wall[1][2])<1e-6,
-                    state=self._wall_sub)
+                    state=self._wall_sub,release_at_end=edge)
                 post_dt=dt-used_dt
                 push=None
                 if hit_limit and post_dt>1e-12:
