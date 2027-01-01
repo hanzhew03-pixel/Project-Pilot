@@ -65,6 +65,9 @@ def load(path=CONFIG):
     if 'kick_double_drive' in cfg and (type(cfg['kick_double_drive']) is not bool or
             not valid(cfg.get('air_response',{}).get('jump_drive'))):
         raise ValueError('invalid kick double drive')
+    if 'sync_duck_kick' in cfg and (type(cfg['sync_duck_kick']) is not bool or
+            (cfg['sync_duck_kick'] and not {'wall_camera','wall_detach'} <= cfg.keys())):
+        raise ValueError('sync_duck_kick requires a boolean, wall_camera and wall_detach')
     if 'wall_detach' in cfg:
         d=cfg['wall_detach']
         if (not isinstance(d,dict) or not all(valid(d.get(k)) for k in
@@ -546,6 +549,16 @@ class Arena:
                     self.vel[:2]=incoming+abs(impulse)*axis+out*c['kick_out']
                 else:
                     outward=c['kick_out']
+                    # A new duck edge on a sustained, straight wall kick.
+                    # No separate detachment event or additional vertical impulse.
+                    if (c.get('sync_duck_kick') and crouch and not was_low
+                            and previous is not None and previous@wall[1]>.9999
+                            and not self.turning and abs(wall[1][2])<1e-6
+                            and direction[0]>0 and not direction[1] and view_pitch==0
+                            and component*impulse>0 and pre_kick_age>dt
+                            and abs(wish@normal)<=math.sin(math.radians(c['wall_camera']['outward_degrees']))+1e-9
+                            and jump_offset in (None,0)):
+                        outward+=detach['outward']
                     response=c.get('kick_inward')
                     if (response and view_pitch==0 and direction[0]>0 and not direction[1] and
                             component*impulse>0 and wish@normal<0 and abs(wall[1][2])<1e-6):
