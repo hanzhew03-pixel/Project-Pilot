@@ -64,9 +64,9 @@ class TestPointsLeagueScorer(unittest.TestCase):
             self.assertEqual(bm[m]["hop_points"], 0.0)
             self.assertEqual(bm[m]["high_speed_points"], 0.0)
             self.assertEqual(bm[m]["peak_speed_points"], 0.0)
-        # Peak speed winner among completed (M1=340, M2=330 -> mean=335, lead=5.0 >= 5.0)
+        # Peak speed leaderboard among completed (M1=340 -> #1 +8, M2=330 -> #2 +4)
         self.assertEqual(bm["M1"]["peak_speed_points"], 8.0)
-        self.assertEqual(bm["M2"]["peak_speed_points"], 0.0)
+        self.assertEqual(bm["M2"]["peak_speed_points"], 4.0)
 
     def test_progressive_wall_bonus_and_anti_backtrack_filters(self):
         # Spec example: single 300 HU segment -> 0.03*300 + 0.04*(300-150) = 9 + 6 = 15.0
@@ -111,23 +111,27 @@ class TestPointsLeagueScorer(unittest.TestCase):
         self.assertAlmostEqual(res["by_model"]["M3"]["high_speed_points"], 7.5, places=4)
         self.assertAlmostEqual(res["by_model"]["M4"]["high_speed_points"], 20.0, places=4)
 
-    def test_peak_speed_unique_bonus_tie_and_lead_threshold(self):
-        # Tie at top -> 0 for everyone
+    def test_peak_speed_leaderboard_top2_relaxed_threshold(self):
+        # Relaxed threshold: even a small 1 HU/s lead awards #1 +8 and #2 +4, #3 gets 0
+        res = score_league_round_points({
+            "M1": [_ep("r0", elapsed_s=10.0, forward_peak_speed_xy=301.0)],
+            "M2": [_ep("r0", elapsed_s=11.0, forward_peak_speed_xy=300.0)],
+            "M3": [_ep("r0", elapsed_s=12.0, forward_peak_speed_xy=299.0)],
+        })
+        self.assertEqual(res["by_model"]["M1"]["peak_speed_points"], 8.0)
+        self.assertEqual(res["by_model"]["M2"]["peak_speed_points"], 4.0)
+        self.assertEqual(res["by_model"]["M3"]["peak_speed_points"], 0.0)
+        self.assertEqual(res["per_route"][0]["peak_speed_top_models"], ["M1", "M2"])
+
+        # Tie at top breaks deterministically by faster elapsed_s so both #1 (+8) and #2 (+4) still award
         res_tie = score_league_round_points({
             "M1": [_ep("r0", elapsed_s=10.0, forward_peak_speed_xy=350.0)],
             "M2": [_ep("r0", elapsed_s=11.0, forward_peak_speed_xy=350.0)],
             "M3": [_ep("r0", elapsed_s=12.0, forward_peak_speed_xy=300.0)],
         })
-        for m in ("M1", "M2", "M3"):
-            self.assertEqual(res_tie["by_model"][m]["peak_speed_points"], 0.0)
-        self.assertIsNone(res_tie["per_route"][0]["peak_speed_winner"])
-
-        # Lead < 5 HU/s -> 0 for everyone
-        res_small = score_league_round_points({
-            "M1": [_ep("r0", elapsed_s=10.0, forward_peak_speed_xy=304.0)],
-            "M2": [_ep("r0", elapsed_s=11.0, forward_peak_speed_xy=300.0)],
-        })
-        self.assertEqual(res_small["by_model"]["M1"]["peak_speed_points"], 0.0)
+        self.assertEqual(res_tie["by_model"]["M1"]["peak_speed_points"], 8.0)
+        self.assertEqual(res_tie["by_model"]["M2"]["peak_speed_points"], 4.0)
+        self.assertEqual(res_tie["by_model"]["M3"]["peak_speed_points"], 0.0)
 
     def test_consecutive_slow_time_and_slow_speed_penalties_with_cap_and_reset(self):
         # 6 routes: M_slow is slower & lower speed on routes 0..4 (streak 1..5 -> pen 0,-6,-12,-18,-24 & 0,-5,-10,-15,-20)

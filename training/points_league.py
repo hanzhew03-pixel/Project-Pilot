@@ -11,8 +11,9 @@ Pure-function implementation of docs/POINTS_LEAGUE_SPEC.md:
   3+ chain +5 per additional hop, capped at +25).
 - Sustained high-speed (>= 300 HU/s with forward progress) bonus: after 1.0 s,
   +2.5 per additional 0.5 s, capped at +20.
-- Unique per-route forward-progress peak-speed winner bonus: +8 if strictly highest
-  among completed models and >= 5 HU/s above the completed group mean peak.
+- Per-route forward-progress peak-speed leaderboard bonus: 1st `+8`, 2nd `+4`
+  among completed fall-free models (relaxed threshold to encourage free speed
+  exploration).
 - Cross-route consecutive lag penalties:
   - slow_time_streak >= 2 -> -min(24, 6 * (streak - 1))
   - slow_speed_streak >= 2 -> -min(20, 5 * (streak - 1))
@@ -48,8 +49,8 @@ class PointsLeagueConfig:
     high_speed_pts_per_step: float = 2.5
     high_speed_max_points: float = 20.0
 
-    peak_speed_unique_bonus: float = 8.0
-    peak_speed_min_lead_hu_s: float = 5.0
+    peak_speed_rank_points: tuple[float, ...] = (8.0, 4.0)
+    peak_speed_min_speed_xy: float = 0.0
 
     slow_time_penalty_step: float = 6.0
     slow_time_penalty_cap: float = 24.0
@@ -233,15 +234,21 @@ def score_league_round_points(
         completed_models.sort()
         rank_map = {m: idx for idx, (_, _, m) in enumerate(completed_models)}
 
-        # Unique peak-speed winner among completed models
-        peak_winner = None
+        # Peak-speed leaderboard among completed fall-free models (1st +8, 2nd +4; relaxed)
+        peak_rank_points_map: dict[str, float] = {}
+        peak_top_models: list[str] = []
         if completed_models:
-            comp_peaks = [(forward_peaks[m], m) for _, _, m in completed_models]
-            mean_comp_peak = sum(p for p, _ in comp_peaks) / float(len(comp_peaks))
-            max_peak = max(p for p, _ in comp_peaks)
-            top_models = [m for p, m in comp_peaks if abs(p - max_peak) <= 1e-6]
-            if len(top_models) == 1 and (max_peak - mean_comp_peak) >= cfg.peak_speed_min_lead_hu_s - 1e-9:
-                peak_winner = top_models[0]
+            comp_peaks = [
+                (-forward_peaks[m], elapsed, m)
+                for elapsed, _, m in completed_models
+                if forward_peaks[m] > cfg.peak_speed_min_speed_xy
+            ]
+            comp_peaks.sort()
+            for idx, (_, _, m) in enumerate(comp_peaks):
+                if idx < len(cfg.peak_speed_rank_points):
+                    peak_rank_points_map[m] = float(cfg.peak_speed_rank_points[idx])
+                    peak_top_models.append(m)
+        peak_winner = peak_top_models[0] if peak_top_models else None
 
         route_breakdown = {}
         for m in models:
@@ -256,7 +263,7 @@ def score_league_round_points(
                 w_pts = _score_wall_points(ep, cfg)
                 h_pts = _score_hop_points(ep, cfg)
                 hs_pts = _score_high_speed_points(ep, cfg)
-                pk_pts = cfg.peak_speed_unique_bonus if m == peak_winner else 0.0
+                pk_pts = peak_rank_points_map.get(m, 0.0)
                 totals[m]["completed_count"] += 1
             else:
                 r_pts = cfg.incomplete_penalty + (cfg.fall_extra_penalty if fell else 0.0)
@@ -322,6 +329,7 @@ def score_league_round_points(
             "group_mean_time_s": round(group_mean_time_s, 4),
             "group_mean_speed_xy": round(group_mean_speed_xy, 4),
             "peak_speed_winner": peak_winner,
+            "peak_speed_top_models": peak_top_models,
             "by_model": route_breakdown,
         })
 
