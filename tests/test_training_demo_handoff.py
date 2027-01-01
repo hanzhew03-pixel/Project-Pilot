@@ -175,13 +175,13 @@ class TestDemoCollectorAndRunnerHandoff(unittest.TestCase):
 
     def test_config_path_forwarded_across_eval_transfer_and_runner(self):
         import json
-        from training.env import CONFIG
+        from training.env import MOTION_CONFIG
         from training.baselines import scripted_pilot_policy
         from training.eval_harness import evaluate_policy
         from training.transfer_eval import evaluate_transfer_and_forgetting
 
         with tempfile.TemporaryDirectory() as tmp:
-            base_cfg = json.loads(Path(CONFIG).read_text(encoding="utf-8"))
+            base_cfg = json.loads(Path(MOTION_CONFIG).read_text(encoding="utf-8"))
             base_cfg["sprint"] = 215.0
             custom_cfg = Path(tmp) / "custom_sprint_215.json"
             custom_cfg.write_text(json.dumps(base_cfg), encoding="utf-8")

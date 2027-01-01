@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools.collaboration import inspect, mailbox, render, transition
+from tools.collaboration import catalog_with_legacy, inspect, mailbox, render, transition
 from tools.mailbox import ROOT, STATUS, INBOX, OUTBOX
 from tools.report_check import Invalid, report, comparisons
 
@@ -47,6 +47,62 @@ class ReportChecks(unittest.TestCase):
         row, = comparisons({"x": [0, 2]})
         self.assertIsNone(row["reduction_pct"])
         self.assertTrue(row["worse"])
+
+
+class LegacyCatalogChecks(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        (self.root / "reports").mkdir()
+        (self.root / "communication").mkdir()
+        path = "reports/056_jump_compare.md"
+        (self.root / path).write_bytes((ROOT / path).read_bytes())
+
+    def write_reports(self, stop=112, skip=()):
+        for num in range(57, stop + 1):
+            if num in skip:
+                continue
+            if num in (112, 113, 114, 115, 116, 117, 118):
+                text = f"# {num} synthetic legacy report\n"
+            else:
+                text = markdown().replace("# 057", f"# {num:03d}")
+            (self.root / f"reports/{num:03d}_synthetic.md").write_text(text, encoding="utf-8")
+
+    def inspect_root(self):
+        body = "# 95 R-004-80\n离线测试"
+        (self.root / INBOX).write_text(body, encoding="utf-8")
+        state = dict(request="R-004-80", received=95, checkpoint=1, state="done", holds=["R-004-60"])
+        (self.root / STATUS).write_text(json.dumps(state), encoding="utf-8")
+        ack = "- R-004-80 已收到指令 95，来源 " + "a" * 40 + "，尚未执行。\n"
+        feedback = "- R-004-80 checkpoint 1（报告 111）\n"
+        (self.root / OUTBOX).write_text(ack + feedback, encoding="utf-8")
+        return inspect(self.root, base=None)
+
+    def test_legacy_112_without_json_passes_with_warning(self):
+        self.write_reports(112)
+        found, legacy = catalog_with_legacy(self.root)
+        self.assertNotIn(112, found)
+        self.assertEqual(legacy, [112])
+        data = self.inspect_root()
+        self.assertIn("历史报告 112 无 pilot-json（显式豁免，未补造数据）", data["warnings"])
+        self.assertIn("历史报告 112 无 pilot-json（显式豁免，未补造数据）", render(data))
+
+    def test_legacy_112_wrong_title_still_fails(self):
+        self.write_reports(112)
+        (self.root / "reports/112_synthetic.md").write_text("# Wrong title\n", encoding="utf-8")
+        with self.assertRaises(Invalid):
+            catalog_with_legacy(self.root)
+
+    def test_118_without_json_still_fails(self):
+        self.write_reports(118)
+        with self.assertRaises(Invalid):
+            catalog_with_legacy(self.root)
+
+    def test_missing_115_still_fails(self):
+        self.write_reports(116, skip={115})
+        with self.assertRaises(Invalid):
+            catalog_with_legacy(self.root)
 
 
 class CommunicationChecks(unittest.TestCase):

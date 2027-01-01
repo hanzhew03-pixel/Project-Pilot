@@ -10,6 +10,7 @@ from tools.report_check import Invalid, comparisons, count, load_json, report, r
 
 ACK = re.compile(rf"^- ({REQUEST}) 已收到指令 ([1-9]\d*)，来源 ([a-f0-9]{{40}})，", re.M)
 STATES = {"active", "waiting", "received", "done", "blocked"}
+LEGACY_NO_JSON_REPORTS = frozenset({112, 113, 114, 115, 116, 117})
 
 
 def read(path):
@@ -80,6 +81,35 @@ def catalog(root):
     return found
 
 
+def catalog_with_legacy(root):
+    found = {}
+    legacy_nums = []
+    seen = set()
+    for path in sorted((root / "reports").glob("*.md")):
+        match = re.match(r"^(\d+)", path.name)
+        if not match:
+            continue
+        num = int(match[1])
+        if num < 56:
+            continue
+        require(re.fullmatch(rf"{num:03d}_[a-zA-Z0-9_-]+\.md", path.name), "报告文件名不规范")
+        require(num not in seen, "报告编号重复")
+        seen.add(num)
+        text = read(path)
+        has_pilot_json = re.search(r"^\x60{3}pilot-json[ \t]*\n(.*?)^\x60{3}[ \t]*$", text, re.M | re.S)
+        if num in LEGACY_NO_JSON_REPORTS and not has_pilot_json:
+            if not re.match(rf"^# {num:03d}\b", text):
+                raise Invalid(f"报告 {num:03d} · 报告标题与编号不符")
+            legacy_nums.append(num)
+            continue
+        try:
+            found[num] = report(num, text)
+        except Invalid as exc:
+            raise Invalid(f"报告 {num:03d} · {exc}") from None
+    require(56 in seen and len(seen) == max(seen)-55, "报告从 056 起缺号")
+    return found, legacy_nums
+
+
 def inspect(root=ROOT, base="HEAD"):
     s, body = read(root / STATUS), read(root / INBOX)
     state = mailbox(s, body)
@@ -115,7 +145,9 @@ def inspect(root=ROOT, base="HEAD"):
         warnings.append("请求受阻，请检查停止原因")
     if state["pending"]:
         warnings.append("有待领取指令，勿覆盖或重复派发")
-    reports = catalog(root)
+    reports, legacy_nums = catalog_with_legacy(root)
+    if legacy_nums:
+        warnings.append("历史报告 " + ",".join(f"{n:03d}" for n in sorted(legacy_nums)) + " 无 pilot-json（显式豁免，未补造数据）")
     number = max(reports)
     latest = reports[number]
     require(latest["instruction"] <= seq, "报告引用了尚未领取的指令")

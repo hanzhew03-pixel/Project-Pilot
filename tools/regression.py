@@ -24,6 +24,12 @@ GROUPS = {
         probe_contract probe_diagnostics client_probe_triage
         probe_batch probe_batch_matrix probe_batch_cli probe_batch_integration""",
     "maintenance": "mailbox maintenance collaboration pp_auto_angel_city",
+    "tooling": """clock_diagnostics clock_hypotheses clock_incremental clock_integration
+        clock_log_adapter endpoint_review northstar_lock observation_scaffold
+        speed_retention speed_trend speed_trend_by_speed train_speed""",
+    "training": """arena_delivery live_gate_runner11 observation19 origin21 stim_clock
+        training_arena training_bc_runner training_demo_handoff training_policy_eval
+        training_ppo_core training_transfer_tactical""",
 }
 
 
