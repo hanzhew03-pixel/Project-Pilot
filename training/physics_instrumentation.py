@@ -99,6 +99,9 @@ class PhysicsStepInstrumentation:
         self.low_speed_ticks = 0
         self.ground_walk_ticks = 0
         self.idle_or_slow_walk_ticks = 0
+        self.path_cells: set[tuple[int, int]] = {
+            (int(math.floor(float(self.prev_feet[0]) / 128.0)), int(math.floor(float(self.prev_feet[1]) / 128.0)))
+        }
 
         self.step_records: list[StepRecord] = []
 
@@ -135,6 +138,9 @@ class PhysicsStepInstrumentation:
         self.t_cur = self.tick_count * self.dt
 
         feet = env.arena.feet.copy()
+        self.path_cells.add(
+            (int(math.floor(float(feet[0]) / 128.0)), int(math.floor(float(feet[1]) / 128.0)))
+        )
         vel = env.arena.vel.copy()
         delta_xy = feet[:2] - self.prev_feet[:2]
         speed_xy = math.hypot(float(vel[0]), float(vel[1]))
@@ -400,4 +406,5 @@ class PhysicsStepInstrumentation:
             "low_speed_ticks": self.low_speed_ticks,
             "low_speed_ratio": round(self.low_speed_ticks / max(self.tick_count, 1), 4),
             "ground_walk_ticks": self.ground_walk_ticks,
+            "path_cells": [[cx, cy] for cx, cy in sorted(self.path_cells)],
         }

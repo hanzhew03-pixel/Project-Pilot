@@ -168,6 +168,45 @@ class TestPointsLeagueScorer(unittest.TestCase):
         self.assertEqual(per[5]["by_model"]["M_slow"]["slow_speed_streak"], 0)
         self.assertEqual(res["standings"][0], "M_fast")
 
+    def test_high_speed_novel_route_exploration_grace_max_two_per_round(self):
+        # 4 routes: M_explore finishes slower than M_fast on all 4 routes,
+        # but maintains high speed (>=260 & >=group mean) and takes a distinct path (path_cells Jaccard >= 0.25).
+        # Routes 0 & 1 -> forgiven (grace #1, #2; slow_time_streak stays 0, t_pen = 0)
+        # Route 2 -> grace exhausted -> slow_time_streak = 1 (t_pen = 0)
+        # Route 3 -> slow_time_streak = 2 -> t_pen = -6.0!
+        fast_cells = [[0, 0], [1, 0], [2, 0], [3, 0]]
+        explore_cells = [[0, 0], [1, 3], [2, 3], [3, 0]]  # Jaccard dist = 1 - 2/6 = 0.667 >= 0.25
+
+        fast_eps = []
+        explore_eps = []
+        for i in range(4):
+            e_fast = _ep(f"r{i}", elapsed_s=8.0, mean_speed_xy=280.0)
+            e_fast["physics_60hz"]["path_cells"] = fast_cells
+            fast_eps.append(e_fast)
+
+            e_exp = _ep(f"r{i}", elapsed_s=13.0, mean_speed_xy=300.0)
+            e_exp["physics_60hz"]["path_cells"] = explore_cells
+            explore_eps.append(e_exp)
+
+        res = score_league_round_points({"M_fast": fast_eps, "M_explore": explore_eps})
+        per = res["per_route"]
+        self.assertTrue(per[0]["by_model"]["M_explore"]["exploration_grace_triggered"])
+        self.assertTrue(per[1]["by_model"]["M_explore"]["exploration_grace_triggered"])
+        self.assertFalse(per[2]["by_model"]["M_explore"]["exploration_grace_triggered"])
+        self.assertFalse(per[3]["by_model"]["M_explore"]["exploration_grace_triggered"])
+        self.assertEqual(per[0]["by_model"]["M_explore"]["slow_time_streak"], 0)
+        self.assertEqual(per[1]["by_model"]["M_explore"]["slow_time_streak"], 0)
+        self.assertEqual(per[2]["by_model"]["M_explore"]["slow_time_streak"], 1)
+        self.assertEqual(per[3]["by_model"]["M_explore"]["slow_time_streak"], 2)
+        self.assertEqual(per[3]["by_model"]["M_explore"]["time_streak_penalty"], -6.0)
+        self.assertEqual(res["by_model"]["M_explore"]["exploration_grace_used"], 2)
+
+        # Low-speed model taking a different path does NOT qualify for exploration grace
+        slow_copy = _ep("r0", elapsed_s=15.0, mean_speed_xy=180.0)
+        slow_copy["physics_60hz"]["path_cells"] = explore_cells
+        res_low = score_league_round_points({"M_fast": [fast_eps[0]], "M_slow": [slow_copy]})
+        self.assertFalse(res_low["per_route"][0]["by_model"]["M_slow"]["exploration_grace_triggered"])
+
     def test_end_to_end_integration_with_60hz_rollout(self):
         bundle = make_course("wall_corridor", seed=0)
         ep_scripted, _, _, _ = rollout_episode(

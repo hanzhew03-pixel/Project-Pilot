@@ -71,6 +71,11 @@ class PointsLeagueConfig:
     slow_speed_penalty_cap: float = 20.0
     combined_lag_penalty_cap: float = 24.0
 
+    # High-speed novel-route exploration grace (max 2 per round)
+    exploration_grace_max_per_round: int = 2
+    exploration_grace_min_speed_xy: float = 260.0
+    exploration_grace_min_novelty: float = 0.25
+
     default_time_limit_s: float = 30.0
 
 
@@ -191,6 +196,50 @@ def _extract_peak_speed(ep: dict) -> float:
     return float(ep.get("peak_speed_xy", ep.get("forward_peak_speed_xy", 0.0)))
 
 
+def _extract_path_cells(ep: dict) -> set[tuple[int, int]]:
+    p60 = ep.get("physics_60hz") or {}
+    raw = p60.get("path_cells", ep.get("path_cells"))
+    if not raw:
+        return set()
+    return {(int(c[0]), int(c[1])) for c in raw}
+
+
+def _compute_route_novelty(model: str, route_eps: dict[str, dict]) -> float:
+    """Measure how distinct ``model``'s trajectory is from peers on the same route in [0, 1]."""
+    ep = route_eps[model]
+    if "route_novelty" in ep:
+        return max(0.0, min(1.0, float(ep["route_novelty"])))
+    if bool(ep.get("is_novel_route", False)):
+        return 1.0
+
+    my_cells = _extract_path_cells(ep)
+    if my_cells:
+        peer_dists = []
+        for other, oep in route_eps.items():
+            if other == model:
+                continue
+            ocells = _extract_path_cells(oep)
+            if not ocells:
+                continue
+            union_sz = len(my_cells | ocells)
+            if union_sz > 0:
+                peer_dists.append(1.0 - (len(my_cells & ocells) / float(union_sz)))
+        if peer_dists:
+            return min(peer_dists)
+
+    my_travel = float(ep.get("total_xy_travel_hu", 0.0))
+    peer_travels = [
+        float(oep.get("total_xy_travel_hu", 0.0))
+        for other, oep in route_eps.items()
+        if other != model and float(oep.get("total_xy_travel_hu", 0.0)) > 0.0
+    ]
+    if my_travel > 0.0 and peer_travels:
+        ref = min(peer_travels)
+        if my_travel > ref:
+            return min(1.0, (my_travel - ref) / max(ref, 1e-6))
+    return 0.0
+
+
 def score_league_round_points(
     round_episodes_by_model: dict[str, list[dict]],
     cfg: PointsLeagueConfig = PointsLeagueConfig(),
@@ -210,6 +259,7 @@ def score_league_round_points(
     slow_time_streak = {m: 0 for m in models}
     slow_speed_streak = {m: 0 for m in models}
     round_fall_count = {m: 0 for m in models}
+    exploration_grace_used = {m: 0 for m in models}
 
     totals = {
         m: {
@@ -228,6 +278,7 @@ def score_league_round_points(
             "lag_streak_penalty": 0.0,
             "completed_count": 0,
             "fall_count": 0,
+            "exploration_grace_used": 0,
             "max_slow_time_streak": 0,
             "max_slow_speed_streak": 0,
         }
@@ -320,15 +371,29 @@ def score_league_round_points(
 
             idle_pen = _score_idle_slow_penalty(ep, cfg)
 
-            # Consecutive slow-time streak penalty
-            if (not valid_comp) or (time_for_mean[m] > group_mean_time_s + 1e-9):
-                slow_time_streak[m] += 1
-            else:
-                slow_time_streak[m] = 0
-            if slow_time_streak[m] >= 2:
-                t_pen = -min(cfg.slow_time_penalty_cap, cfg.slow_time_penalty_step * float(slow_time_streak[m] - 1))
-            else:
+            # High-speed novel-route exploration grace (max cfg.exploration_grace_max_per_round per round)
+            novelty = _compute_route_novelty(m, route_eps)
+            is_slow_time = (not valid_comp) or (time_for_mean[m] > group_mean_time_s + 1e-9)
+            grace_triggered = (
+                valid_comp
+                and is_slow_time
+                and exploration_grace_used[m] < cfg.exploration_grace_max_per_round
+                and speed_for_mean[m] >= max(cfg.exploration_grace_min_speed_xy, group_mean_speed_xy) - 1e-9
+                and novelty >= cfg.exploration_grace_min_novelty - 1e-9
+            )
+            if grace_triggered:
+                exploration_grace_used[m] += 1
+                totals[m]["exploration_grace_used"] += 1
                 t_pen = 0.0
+            else:
+                if is_slow_time:
+                    slow_time_streak[m] += 1
+                else:
+                    slow_time_streak[m] = 0
+                if slow_time_streak[m] >= 2:
+                    t_pen = -min(cfg.slow_time_penalty_cap, cfg.slow_time_penalty_step * float(slow_time_streak[m] - 1))
+                else:
+                    t_pen = 0.0
 
             # Consecutive slow-speed streak penalty
             if speed_for_mean[m] < group_mean_speed_xy - 1e-9:
@@ -385,6 +450,9 @@ def score_league_round_points(
                 "peak_speed_points": round(pk_pts, 4),
                 "drop_recovery_points": round(dr_pts, 4),
                 "idle_slow_penalty": round(idle_pen, 4),
+                "route_novelty": round(novelty, 4),
+                "exploration_grace_triggered": grace_triggered,
+                "exploration_grace_used": exploration_grace_used[m],
                 "slow_time_streak": slow_time_streak[m],
                 "time_streak_penalty": round(t_pen, 4),
                 "slow_speed_streak": slow_speed_streak[m],
