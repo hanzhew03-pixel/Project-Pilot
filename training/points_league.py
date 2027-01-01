@@ -240,6 +240,79 @@ def _compute_route_novelty(model: str, route_eps: dict[str, dict]) -> float:
     return 0.0
 
 
+def _extract_highlights(ep: dict) -> list[dict]:
+    p60 = ep.get("physics_60hz") or {}
+    raw = p60.get("highlights", ep.get("highlights", ()))
+    return [dict(h) for h in raw] if raw else []
+
+
+def _build_route_showcase(
+    course_name: str,
+    route_eps: dict[str, dict],
+    route_breakdown: dict[str, dict],
+    completed_models: list[tuple],
+    peak_top_models: list[str],
+    peak_speeds: dict[str, float],
+) -> dict:
+    """Publish Fastest, Highest-Speed, and Points-MVP showcase cases + teaching highlights."""
+    if not completed_models:
+        return {
+            "course": course_name,
+            "fastest": None,
+            "highest_speed": None,
+            "points_mvp": None,
+            "teaching_highlights": [],
+        }
+
+    fastest_m = completed_models[0][2]
+    highest_speed_m = peak_top_models[0] if peak_top_models else fastest_m
+    mvp_m = max(
+        (m for _, _, m in completed_models),
+        key=lambda m: (route_breakdown[m]["route_total_points"], -route_eps[m].get("elapsed_s", 0.0), m),
+    )
+
+    def _entry(m: str, role: str) -> dict:
+        ep = route_eps[m]
+        rb = route_breakdown[m]
+        return {
+            "role": role,
+            "model": m,
+            "elapsed_s": round(float(ep.get("elapsed_s", 0.0)), 3),
+            "mean_speed_xy": round(float(ep.get("mean_speed_xy", 0.0)), 2),
+            "peak_speed_xy": round(float(peak_speeds[m]), 2),
+            "route_total_points": rb["route_total_points"],
+            "route_novelty": rb["route_novelty"],
+            "highlights": _extract_highlights(ep),
+        }
+
+    fastest = _entry(fastest_m, "fastest")
+    highest_speed = _entry(highest_speed_m, "highest_speed")
+    points_mvp = _entry(mvp_m, "points_mvp")
+
+    # Merge deduplicated teaching highlights from the 3 showcase cases
+    teaching = []
+    seen_keys = set()
+    for case in (points_mvp, highest_speed, fastest):
+        for h in case["highlights"]:
+            key = (case["model"], h.get("kind"), tuple(h.get("decision_window", ())))
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            item = dict(h)
+            item["source_model"] = case["model"]
+            item["source_role"] = case["role"]
+            teaching.append(item)
+    teaching.sort(key=lambda h: (-int(h.get("distill_weight", 1)), float(h.get("t_start_s", 0.0))))
+
+    return {
+        "course": course_name,
+        "fastest": fastest,
+        "highest_speed": highest_speed,
+        "points_mvp": points_mvp,
+        "teaching_highlights": teaching,
+    }
+
+
 def score_league_round_points(
     round_episodes_by_model: dict[str, list[dict]],
     cfg: PointsLeagueConfig = PointsLeagueConfig(),
@@ -461,6 +534,14 @@ def score_league_round_points(
                 "route_total_points": round(route_total, 4),
             }
 
+        showcase = _build_route_showcase(
+            course_name,
+            route_eps,
+            route_breakdown,
+            completed_models,
+            peak_top_models,
+            peak_speeds,
+        )
         per_route_results.append({
             "route_index": r_idx,
             "course": course_name,
@@ -468,6 +549,7 @@ def score_league_round_points(
             "group_mean_speed_xy": round(group_mean_speed_xy, 4),
             "peak_speed_winner": peak_winner,
             "peak_speed_top_models": peak_top_models,
+            "showcase": showcase,
             "by_model": route_breakdown,
         })
 
@@ -492,4 +574,5 @@ def score_league_round_points(
         "standings": standings,
         "by_model": rounded_by_model,
         "per_route": per_route_results,
+        "round_showcase": [r["showcase"] for r in per_route_results],
     }

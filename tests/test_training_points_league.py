@@ -207,6 +207,115 @@ class TestPointsLeagueScorer(unittest.TestCase):
         res_low = score_league_round_points({"M_fast": [fast_eps[0]], "M_slow": [slow_copy]})
         self.assertFalse(res_low["per_route"][0]["by_model"]["M_slow"]["exploration_grace_triggered"])
 
+    def test_round_showcase_publishes_fastest_highest_speed_mvp_and_highlights(self):
+        # M_fast wins fastest time; M_speed wins highest peak speed (detour) with 90-deg corner transfer!
+        ep_fast = _ep("r0", elapsed_s=8.0, mean_speed_xy=290.0, peak_speed_xy=340.0)
+        ep_fast["physics_60hz"]["highlights"] = [{
+            "kind": "high_speed_sustain",
+            "t_start_s": 1.0,
+            "t_end_s": 2.4,
+            "decision_window": [17, 48],
+            "distill_weight": 4,
+            "metrics": {"duration_s": 1.4, "mean_speed_xy": 325.0},
+            "summary": "Sustained >=300 HU/s for 1.40s",
+        }]
+        ep_speed = _ep(
+            "r0",
+            elapsed_s=9.5,
+            mean_speed_xy=320.0,
+            peak_speed_xy=430.0,
+            wall_segments=[300.0],
+            effective_wall_kick_count=2,
+            wall_to_wall_transfer_count=1,
+        )
+        ep_speed["physics_60hz"]["highlights"] = [{
+            "kind": "corner_wall_chain_90deg",
+            "t_start_s": 2.0,
+            "t_end_s": 2.6,
+            "decision_window": [37, 52],
+            "distill_weight": 6,
+            "metrics": {"wall_angle_deg": 90.0, "mean_speed_xy": 360.0},
+            "summary": "No-ground 90-deg corner wall transfer at mean 360 HU/s",
+        }]
+
+        res = score_league_round_points({"M_fast": [ep_fast], "M_speed": [ep_speed]})
+        sc = res["round_showcase"][0]
+        self.assertEqual(sc["fastest"]["model"], "M_fast")
+        self.assertEqual(sc["highest_speed"]["model"], "M_speed")
+        self.assertEqual(sc["points_mvp"]["model"], "M_speed")
+        # Teaching highlights sorted by distill_weight descending (90-deg transfer x6 first)
+        self.assertEqual(len(sc["teaching_highlights"]), 2)
+        self.assertEqual(sc["teaching_highlights"][0]["kind"], "corner_wall_chain_90deg")
+        self.assertEqual(sc["teaching_highlights"][0]["source_model"], "M_speed")
+        self.assertEqual(sc["teaching_highlights"][1]["kind"], "high_speed_sustain")
+        self.assertEqual(sc["teaching_highlights"][1]["source_model"], "M_fast")
+
+    def test_60hz_highlight_detectors_on_double_wall_and_90deg_corner_transfer(self):
+        # 1. Real rollout on double_wall must extract real highlights with action summaries
+        bundle = make_course("double_wall", seed=0)
+        ep, _, _, _ = rollout_episode(
+            bundle,
+            lambda o: scripted_pilot_policy(o, use_stim=False),
+            seed=0,
+            enable_physics_instrumentation=True,
+        )
+        self.assertTrue(ep["completed"])
+        hls = ep["physics_60hz"]["highlights"]
+        self.assertGreater(len(hls), 0)
+        kinds = {h["kind"] for h in hls}
+        self.assertTrue(kinds & {"speed_surge", "high_speed_sustain", "wall_kick_leap"})
+        for h in hls:
+            self.assertIn("decision_window", h)
+            self.assertIn("action_summary", h)
+            self.assertGreaterEqual(h["distill_weight"], 4)
+
+        # 2. Direct synthetic check for airborne 90-deg orthogonal wall transfer
+        import numpy as np
+        from types import SimpleNamespace
+        from training.physics_instrumentation import PhysicsStepInstrumentation
+
+        fake_wp = SimpleNamespace(pos=(500.0, 500.0, 0.0))
+        fake_env = SimpleNamespace(
+            arena=SimpleNamespace(
+                cfg={"hz": 60.0},
+                feet=np.array([0.0, 0.0, 64.0]),
+                vel=np.array([320.0, 0.0, 0.0]),
+                in_slide=False,
+                wall_normal=np.array([0.0, 1.0, 0.0]),
+            ),
+            referee=SimpleNamespace(active_waypoint=fake_wp),
+            _grounded=False,
+            _query_grounded=lambda: False,
+            _step_count=10,
+            _last_action=SimpleNamespace(
+                forward=1, right=0, yaw_delta_deg=10.0, jump=True, crouch=False, sprint=True, wall_intent="auto"
+            ),
+            yaw_deg=0.0,
+        )
+        inst = PhysicsStepInstrumentation(fake_env)
+        # Wall 1 ticks
+        for i in range(4):
+            fake_env.arena.feet = np.array([10.0 * (i + 1), 0.0, 64.0])
+            inst.on_tick(fake_env, i % 3, ())
+        # Detach airborne with kick
+        fake_env.arena.wall_normal = None
+        fake_env._step_count = 11
+        fake_env.arena.feet = np.array([60.0, 20.0, 68.0])
+        fake_env.arena.vel = np.array([240.0, 240.0, 20.0])
+        inst.on_tick(fake_env, 0, ("kick",))
+        # Re-attach to perpendicular 90-deg wall without landing!
+        fake_env.arena.wall_normal = np.array([1.0, 0.0, 0.0])
+        fake_env._step_count = 12
+        fake_env.arena.feet = np.array([80.0, 50.0, 68.0])
+        fake_env.arena.vel = np.array([0.0, 330.0, 0.0])
+        inst.on_tick(fake_env, 1, ())
+        summary = inst.finalize()
+        self.assertEqual(summary["corner_wall_90deg_transfers"], 1)
+        c90 = [h for h in summary["highlights"] if h["kind"] == "corner_wall_chain_90deg"]
+        self.assertEqual(len(c90), 1)
+        self.assertAlmostEqual(c90[0]["metrics"]["wall_angle_deg"], 90.0, places=1)
+        self.assertEqual(c90[0]["distill_weight"], 6)
+
     def test_end_to_end_integration_with_60hz_rollout(self):
         bundle = make_course("wall_corridor", seed=0)
         ep_scripted, _, _, _ = rollout_episode(

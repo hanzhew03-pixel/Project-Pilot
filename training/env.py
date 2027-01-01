@@ -93,6 +93,7 @@ class PilotArenaEnv:
         self._can_stand = True
         self._done = True
         self._step_count = 0
+        self._last_action = None
         self._rng = np.random.default_rng(0)
 
     @property
@@ -224,6 +225,7 @@ class PilotArenaEnv:
         self._grounded = self._query_grounded()
         self._can_stand = not bool(self.arena.overlap(self.arena.feet, self.arena.half(False)))
         self._step_count = 0
+        self._last_action = None
 
         obs = self._build_obs()
         info = {
@@ -243,6 +245,7 @@ class PilotArenaEnv:
         if self._done:
             raise RuntimeError("episode has ended; call reset() first")
         act = self.action_codec.decode(raw_action)
+        self._last_action = act
         p0 = self.arena.feet.copy()
         sub_yaw = act.yaw_delta_deg / float(self.decision_ticks)
         events = []
