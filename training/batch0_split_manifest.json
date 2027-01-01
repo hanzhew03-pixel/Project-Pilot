@@ -1,0 +1,1306 @@
+{
+  "version": 1,
+  "physics_sha256": "21e1b975da9a0a20d17305899bf450a18cad486ada5d64331a5d4b87a1f4d49d",
+  "old_east_league": {
+    "sector": "blind_east_long",
+    "seed": 20270604,
+    "waypoints_per_route": 4,
+    "time_limit_s": 30.0,
+    "count": 10,
+    "regression_route_numbers_1based": [
+      3,
+      9
+    ],
+    "routes": [
+      {
+        "slot_1based": 1,
+        "name": "ac_blind_east_long_00",
+        "role": "retired_old_blind",
+        "spec_sha256": "e1e9bdb79533c00aa886a6551be19889b232cff27f02fedd0606abd88048a7e3",
+        "spec": {
+          "name": "ac_blind_east_long_00",
+          "spawn": [
+            2782.32,
+            -3830.82,
+            200.0
+          ],
+          "spawn_yaw": 154.66895692673685,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2305.39,
+                -3605.06,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2580.39,
+                -3764.68,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2137.39,
+                -3133.06,
+                192.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                1847.03,
+                -2616.95,
+                128.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 2,
+        "name": "ac_blind_east_long_01",
+        "role": "retired_old_blind",
+        "spec_sha256": "7121a292f8df8960e50e5c4e85da1bafb66f03b02040aca5eea2e3158a86a6ae",
+        "spec": {
+          "name": "ac_blind_east_long_01",
+          "spawn": [
+            1874.81,
+            -3827.45,
+            200.06019851546327
+          ],
+          "spawn_yaw": 69.2861466722442,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2137.39,
+                -3133.06,
+                192.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2362.93,
+                -3875.25,
+                200.06017158639207
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                1871.47,
+                -3354.91,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2105.39,
+                -3469.06,
+                192.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 3,
+        "name": "ac_blind_east_long_02",
+        "role": "regression",
+        "spec_sha256": "ebf06e27f2e981bb67e47b0aae761b82b14868edb41f8ca6dd0aa969d3e26640",
+        "spec": {
+          "name": "ac_blind_east_long_02",
+          "spawn": [
+            1648.38,
+            -138.09,
+            128.0
+          ],
+          "spawn_yaw": -44.12576301615134,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2152.6,
+                -627.153,
+                119.99999999999999
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2125.0,
+                -1307.0,
+                120.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                1720.08,
+                -1867.32,
+                128.00741651287365
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2161.28,
+                -2324.0,
+                161.7208806818182
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 4,
+        "name": "ac_blind_east_long_03",
+        "role": "retired_old_blind",
+        "spec_sha256": "fe34e77ba3237fd67e14abeb2ff0bf1e889b4ceda4c82cc6259053c3c4a42f20",
+        "spec": {
+          "name": "ac_blind_east_long_03",
+          "spawn": [
+            1625.78,
+            3558.22,
+            200.0
+          ],
+          "spawn_yaw": 45.44612981424032,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2034.18,
+                3973.03,
+                129.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                1861.21,
+                3434.05,
+                140.7469940185547
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2526.56,
+                3107.59,
+                112.31670477637775
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2692.3,
+                3455.67,
+                129.00386074506144
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 5,
+        "name": "ac_blind_east_long_04",
+        "role": "retired_old_blind",
+        "spec_sha256": "ea014137c73f7276e11db9d335580e2997ba62dc64c88560b0fb5cc47e3510ae",
+        "spec": {
+          "name": "ac_blind_east_long_04",
+          "spawn": [
+            1874.81,
+            -3827.45,
+            200.06019851546327
+          ],
+          "spawn_yaw": 50.56655903177355,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2281.39,
+                -3333.06,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2362.93,
+                -3875.25,
+                200.06017158639207
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2137.39,
+                -3133.06,
+                192.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2305.39,
+                -3605.06,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 6,
+        "name": "ac_blind_east_long_05",
+        "role": "retired_old_blind",
+        "spec_sha256": "cb1cfa8d50f2b8009345316e7579b2bc3745c6841c35219f41474ace62d6756c",
+        "spec": {
+          "name": "ac_blind_east_long_05",
+          "spawn": [
+            2208.42,
+            2984.89,
+            77.41371066400913
+          ],
+          "spawn_yaw": 44.213827324458535,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2692.3,
+                3455.67,
+                129.00386074506144
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2123.46,
+                3452.5,
+                140.7469940185547
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2397.83,
+                3520.88,
+                140.7469940185547
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                1861.21,
+                3434.05,
+                140.7469940185547
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 7,
+        "name": "ac_blind_east_long_06",
+        "role": "retired_old_blind",
+        "spec_sha256": "a5b459f9d638a5426821a761d3b80b001b05da38e8454f21e0fb0fa9d0d629f8",
+        "spec": {
+          "name": "ac_blind_east_long_06",
+          "spawn": [
+            1861.21,
+            3434.05,
+            140.7469940185547
+          ],
+          "spawn_yaw": 4.024283091813919,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2123.46,
+                3452.5,
+                140.7469940185547
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2034.18,
+                3973.03,
+                129.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2397.83,
+                3520.88,
+                140.7469940185547
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2692.3,
+                3455.67,
+                129.00386074506144
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 8,
+        "name": "ac_blind_east_long_07",
+        "role": "retired_old_blind",
+        "spec_sha256": "16f2efa24206cacd48cebe88611cabb963667c6639c0c63aafff242f3f197acf",
+        "spec": {
+          "name": "ac_blind_east_long_07",
+          "spawn": [
+            2125.0,
+            -1307.0,
+            120.0
+          ],
+          "spawn_yaw": -101.1695019230829,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2032.0,
+                -1778.0,
+                122.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                1720.08,
+                -1867.32,
+                128.00741651287365
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                1847.03,
+                -2616.95,
+                128.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                1663.25,
+                -2422.67,
+                128.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 9,
+        "name": "ac_blind_east_long_08",
+        "role": "regression",
+        "spec_sha256": "5a492d517731a8a0c1e99d1a4b584bff09dcd74f98b22e56f695685e9454513a",
+        "spec": {
+          "name": "ac_blind_east_long_08",
+          "spawn": [
+            2208.42,
+            2984.89,
+            77.41371066400913
+          ],
+          "spawn_yaw": -41.42309009541247,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2669.39,
+                2578.16,
+                56.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2016.52,
+                2556.71,
+                58.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2526.56,
+                3107.59,
+                112.31670477637775
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2397.83,
+                3520.88,
+                140.7469940185547
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 10,
+        "name": "ac_blind_east_long_09",
+        "role": "retired_old_blind",
+        "spec_sha256": "cbe09521d51663bf6b9f3375595d0274cc35157fc54b663f598c2b3453ee7e8f",
+        "spec": {
+          "name": "ac_blind_east_long_09",
+          "spawn": [
+            2926.32,
+            -3830.82,
+            200.0
+          ],
+          "spawn_yaw": 177.42339243174203,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2206.33,
+                -3798.42,
+                192.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                1871.47,
+                -3354.91,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2589.98,
+                -3332.99,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                3173.95,
+                -3809.85,
+                208.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "fresh_blind": {
+    "sector": "blind_east_holdout_v2",
+    "seed": 20280101,
+    "waypoints_per_route": 4,
+    "time_limit_s": 30.0,
+    "count": 10,
+    "routes": [
+      {
+        "slot_1based": 1,
+        "name": "ac_blind_east_holdout_v2_00",
+        "role": "fresh_unseen_blind",
+        "spec_sha256": "5d0758423ca49f936a24140427dbf2b1af7e5a57103ebafd48c16bd2b690ce05",
+        "spec": {
+          "name": "ac_blind_east_holdout_v2_00",
+          "spawn": [
+            2580.39,
+            -3764.68,
+            200.0
+          ],
+          "spawn_yaw": 149.86756207514733,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2305.39,
+                -3605.06,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                1871.47,
+                -3354.91,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2137.39,
+                -3133.06,
+                192.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2589.98,
+                -3332.99,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 2,
+        "name": "ac_blind_east_holdout_v2_01",
+        "role": "fresh_unseen_blind",
+        "spec_sha256": "311eb92f7cbc1927068a1b6cb4f7e17f016a26cdfc91c80b123a78066e0a02ea",
+        "spec": {
+          "name": "ac_blind_east_holdout_v2_01",
+          "spawn": [
+            2137.39,
+            -3133.06,
+            192.0
+          ],
+          "spawn_yaw": -70.40771810894847,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2305.39,
+                -3605.06,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2362.93,
+                -3875.25,
+                200.06017158639207
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2782.32,
+                -3830.82,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                3173.95,
+                -3809.85,
+                208.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 3,
+        "name": "ac_blind_east_holdout_v2_02",
+        "role": "fresh_unseen_blind",
+        "spec_sha256": "2629b1eac4cdbe85a411559727c5ffe0dabe79f92a245b56c7c37e2c830cc56a",
+        "spec": {
+          "name": "ac_blind_east_holdout_v2_02",
+          "spawn": [
+            1878.22,
+            -3655.01,
+            200.03586094901112
+          ],
+          "spawn_yaw": 6.66944377204037,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2305.39,
+                -3605.06,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2062.33,
+                -3798.42,
+                192.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2137.39,
+                -3133.06,
+                192.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2589.98,
+                -3332.99,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 4,
+        "name": "ac_blind_east_holdout_v2_03",
+        "role": "fresh_unseen_blind",
+        "spec_sha256": "4cb76e5272b4198330308bdaac7a27606f2422c1bbc875e2bf200d26a1165aa6",
+        "spec": {
+          "name": "ac_blind_east_holdout_v2_03",
+          "spawn": [
+            2397.83,
+            3520.88,
+            140.7469940185547
+          ],
+          "spawn_yaw": -72.69943137428339,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2526.56,
+                3107.59,
+                112.31670477637775
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2692.3,
+                3455.67,
+                129.00386074506144
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2123.46,
+                3452.5,
+                140.7469940185547
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2208.42,
+                2984.89,
+                77.41371066400913
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 5,
+        "name": "ac_blind_east_holdout_v2_04",
+        "role": "fresh_unseen_blind",
+        "spec_sha256": "bbff31d9a7e82bc207454178a61321845b811fa5653b8b9356b7708764767e9b",
+        "spec": {
+          "name": "ac_blind_east_holdout_v2_04",
+          "spawn": [
+            2137.39,
+            -3133.06,
+            192.0
+          ],
+          "spawn_yaw": -140.16265405794763,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                1871.47,
+                -3354.91,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2362.93,
+                -3875.25,
+                200.06017158639207
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                1878.22,
+                -3655.01,
+                200.03586094901112
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2105.39,
+                -3469.06,
+                192.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 6,
+        "name": "ac_blind_east_holdout_v2_05",
+        "role": "fresh_unseen_blind",
+        "spec_sha256": "d940a2e53541229858e5bb106f9986f77d312053f6356040ecd738c7fa99ad7c",
+        "spec": {
+          "name": "ac_blind_east_holdout_v2_05",
+          "spawn": [
+            3125.06,
+            -2105.19,
+            200.0
+          ],
+          "spawn_yaw": 168.52950555413435,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2719.72,
+                -2022.94,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                3424.0,
+                -2160.0,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                3992.65,
+                -1883.29,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                3736.0,
+                -1992.0,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 7,
+        "name": "ac_blind_east_holdout_v2_06",
+        "role": "fresh_unseen_blind",
+        "spec_sha256": "4b8abf9a24900b492364d3c423f1d19c2900bd733c0713dda3ac3beb9abc5853",
+        "spec": {
+          "name": "ac_blind_east_holdout_v2_06",
+          "spawn": [
+            1646.38,
+            -2570.25,
+            128.0
+          ],
+          "spawn_yaw": 59.253148040933276,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2032.0,
+                -1922.0,
+                122.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2161.28,
+                -2324.0,
+                161.7208806818182
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2143.33,
+                -2622.97,
+                192.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                1720.52,
+                -2012.96,
+                128.00558561972724
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 8,
+        "name": "ac_blind_east_holdout_v2_07",
+        "role": "fresh_unseen_blind",
+        "spec_sha256": "86d3d74907bfa7cddbe429c72ba326e9326a6025d342897091b267b781b70e5a",
+        "spec": {
+          "name": "ac_blind_east_holdout_v2_07",
+          "spawn": [
+            1861.21,
+            3434.05,
+            140.7469940185547
+          ],
+          "spawn_yaw": -26.135295943119147,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2526.56,
+                3107.59,
+                112.31670477637775
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2208.42,
+                2984.89,
+                77.41371066400913
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2669.39,
+                2578.16,
+                56.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2016.52,
+                2556.71,
+                58.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 9,
+        "name": "ac_blind_east_holdout_v2_08",
+        "role": "fresh_unseen_blind",
+        "spec_sha256": "3e2a1a05543240b3dad3c9ba7dfc685a18f527316266c00814769e2df9f0b5c2",
+        "spec": {
+          "name": "ac_blind_east_holdout_v2_08",
+          "spawn": [
+            2782.32,
+            -3830.82,
+            200.0
+          ],
+          "spawn_yaw": 111.12437775159769,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2589.98,
+                -3332.99,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                1871.47,
+                -3354.91,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2362.93,
+                -3875.25,
+                200.06017158639207
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                1874.81,
+                -3827.45,
+                200.06019851546327
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      },
+      {
+        "slot_1based": 10,
+        "name": "ac_blind_east_holdout_v2_09",
+        "role": "fresh_unseen_blind",
+        "spec_sha256": "b4c50a4fcb30684ca1a65e636924300544a68d1cf79687711c0c646d5e20ceae",
+        "spec": {
+          "name": "ac_blind_east_holdout_v2_09",
+          "spawn": [
+            2362.93,
+            -3875.25,
+            200.06017158639207
+          ],
+          "spawn_yaw": 6.047334598027622,
+          "time_limit": 30.0,
+          "fall_z": -632.0,
+          "min_wallruns": 0,
+          "waypoints": [
+            {
+              "name": "wp1",
+              "pos": [
+                2782.32,
+                -3830.82,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp2",
+              "pos": [
+                2281.39,
+                -3333.06,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp3",
+              "pos": [
+                2305.39,
+                -3605.06,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            },
+            {
+              "name": "wp4",
+              "pos": [
+                2589.98,
+                -3332.99,
+                200.0
+              ],
+              "radius_xy": 64.0,
+              "radius_z": 72.0,
+              "require_ground": false
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

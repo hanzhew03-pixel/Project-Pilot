@@ -421,3 +421,15 @@ R-004-85 受阻，唯一专服启动次数已用，0/6 窗。更正上文归因�
 - **【已验证】本机采集器失焦保护与完整日志直读切分**：
   - 新增 `FocusLostError` / 10 ms 连续前台窗口校验（失焦即刻释放全部按键并中止当前试次、不写入残缺日志）以及“专服退出刷盘后从完整 `nslog` 提取并强校验 `start`/`end` 与 `1..N` 连续帧号”的验证器（专项离线单测 3/3 通过，已在真实 `14:39:28` 475 帧日志及注入缺帧/缺 `end` 用例上验证）。
 - **当前状态**：基础 10 项正式留出采集 `0/46`、兴奋剂 `0/12`、训练锁定；客户端与专服均已退出（双锁空闲），待用户确认开启游戏客户端后即可开始无中断 46 局基础验收。
+
+## 2027-01-01 · NEXT_TRAINING_PLAN Batch 0：失败复盘、物理步贴墙核对与盲集冻结（报告 119）
+
+在分支 `antigravity/basic-pilot-v1`（基线 `649637b`）执行 Batch 0，仅只读回放/审计：未训练模型，未修改奖励、超参数、训练循环、评估口径、冻结物理配置（SHA256 `21e1b975...`）、`training/runner.py` 或 `tools/motion_gate.py`；模型 `.npz`、原始轨迹与 `logs/batch0_*` 只留本机忽略目录，未上传 GitHub。
+
+- **【已验证】失败复盘（东区第 3/9 条，1-based）**：
+  - 第 3 条 `ac_blind_east_long_02`：long `4/4 completed 12.90 s`（4 段 sustained `[83.58,113.47,132.29,51.68]` HU；2 次跳跃 d13/d182）；wall `3/4 stalled 16.05 s`，卡点 `[1884.72,-2072.0,128]` 距 wp4 水平 `374.15 HU`，loiter `d240–320`（`12.05–16.05 s`，max `4.05 s`），3 次跳跃 d13/d181/d225（d225 为蹲跳+auto，在卡点短暂贴墙零位移后失败）。
+  - 第 9 条 `ac_blind_east_long_08`：long `2/4 stalled 11.30 s`，wall `2/4 stalled 11.20 s`，两版全程 **0 次跳跃**；均停滞于 `y≈2826.055`，距 wp3 水平约 `281.5–281.7 HU`、高差 `+40.32 HU`，max loiter `4.05 s`，属于无跳跃地面/障碍卡死。
+  - 旧东区 10 条：long `9/10` 完赛（0 摔落，完赛均时 `10.05 s`），wall `8/10`（0 摔落，`9.819 s`）。
+- **【已验证/源码推断】决策点 vs 60 Hz 同一轨迹物理步墙触**：旧东区 20 局 legacy 总时长 `11.80 s` vs 60 Hz tick 接触估计 `16.90 s`；legacy 丢弃 41 个单决策墙段（第 3 条 wall 25 个角落法线交替单步段）；同墙边界内脱墙 tick 0、任一墙-墙边界中途离墙 tick 2（wall 东 6 d175 跨不同墙）、同墙法线切换 tick 6、纯瞬触决策 1。legacy `abs()` 投影在 long 东 8 产生 2 个 `0.1 s/3 steps` 折返短段（`abs-net` 最大 `1.3412 HU`，远低于 sustained 门槛），60 Hz 检测 5 个微小符号变向段，均未形成持续墙跑刷分；4 条重点轨迹无折返或脱墙重附着。`decision_ticks=1` 对照改变控制周期与转向缩放，仅作独立对照（wall 东 3 可完赛 11.367 s，东 9 仍 stalled），不当作同轨迹观测。统计缺口待 Codex 裁决，本批未改口径。
+- **【已验证】拆分与冻结**：新增 `training/batch0_split_manifest.json`（SHA256 `eec251d8...`）；旧东区第 3/9 条角色 `regression`，其余 8 条 `retired_old_blind`；全新盲集 seed `20280101`、sector `blind_east_holdout_v2`、10 条 `ac_blind_east_holdout_v2_00..09` 角色 `fresh_unseen_blind`，全路线签名与旧集零重合；仅脚本基线可达性生成，**未用冠军模型在新盲集评测/筛选**。新增 `training/batch0_audit.py`、`tests/test_training_batch0_audit.py`（7/7）；全量 `test_training_*.py` **63/63** 通过（34.333 s，退出 0）。详细报告见 [119](reports/119_batch0_failure_replay_wall_audit.md)。
+- **当前状态**：Batch 0 完成，按 D-016/D-022 上报 Issue #3 等待 Codex/Antigravity 审阅；**未进入 Batch 1，未启动任何训练**。

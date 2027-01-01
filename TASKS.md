@@ -249,3 +249,11 @@
 - [ ] 复核蹬出后兴奋剂、连续转向及首次接触状态。见 [113](reports/113_input_timing.md)。
 - [x] 单独一场确认离墙后开兴奋剂、落地蹲跳的动作顺序。已输出碰撞与地面步内事件。
 - [ ] 匹配蹬出速度做有无技能对照，复核续跳保速。
+
+## NEXT_TRAINING_PLAN Batch 0
+
+- [x] 回放两冠军在东区第 3、第 9 条 4 路点长路线的逐路点进度、停滞区间、寻墙跳跃序列与最终位置。
+- [x] 核对 `rollout_episode` 决策点墙触与同轨迹 60 Hz 物理步墙触，记录决策内脱墙/法线切换与 `abs()` 折返口径缺口（未私改统计/奖励）。
+- [x] 将东区第 3/9 条移入独立回归集并冻结全新未见盲集（`training/batch0_split_manifest.json`，未用模型筛选/评测）。
+- [x] 新增诊断工具与单测、提交报告 [119](reports/119_batch0_failure_replay_wall_audit.md)、推送分支并等待 Issue #3 审核。
+- [ ] 等待 Codex/Antigravity 确认后再决定是否启动 Batch 1（不得自行进入）。

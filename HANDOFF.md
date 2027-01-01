@@ -198,3 +198,11 @@ R-004-60 实机暂停保留。R-004-61 原 74 复盘未完成，R-004-78 高频�
 - **状态**：已独立审阅 Codex `5cc875c`（认可 `projection17.patch` 独立跟踪、不合入冻结基线、不捆绑 `entry17`），在 `live_gate_runner11.py` 合入制动 `floor/ceil` 因果线性插值 + `sim_stop` 跨帧护栏（22 条完整日志 19/22、+3/-0 零回退，完整 `14:39:28` 475 帧日志 30/30，全部 225/225 单测通过，物理零改动），并已重新冻结 46 局 `motion_90_v1_manifest.json`（基础 10 项验收与 D-043 兴奋剂诊断彻底拆线）。
 - **本机采集器**：已补齐 10 ms 连续窗口失焦急停释键护栏与专服刷盘后完整日志 `start`/`end` + `1..N` 连续帧校验（3/3 离线单测通过）。
 - **主机状态**：游戏客户端与专服均未运行（双锁空闲），正式留出 `0/46`、兴奋剂 `0/12`、RL 训练锁定。
+
+## 2027-01-01 · Batch 0 失败复盘与物理步墙触核对（报告 119，`antigravity/basic-pilot-v1`）
+
+- **状态**：已完成 `docs/NEXT_TRAINING_PLAN.md` Batch 0 本地只读回放/审计并推送分支报告（基于 `649637b`；完整提交 SHA 见 Issue #3）；**未训练新模型，未改奖励/评分/评估口径/冻结物理/`training/runner.py`/`tools/motion_gate.py`**。
+- **关键结果**：东 3 long 4/4 12.90 s、wall 3/4 stalled 16.05 s（卡点 `[1884.72,-2072,128]`，距 wp4 374 HU，d225 蹲跳未脱困）；东 9 两版 2/4 stalled（11.30/11.20 s，均 0 跳跃，卡于 `y≈2826.055`，距 wp3 约 281.5–281.7 HU）。旧东区 20 局 legacy 墙触 11.80 s vs 同轨迹 60 Hz 16.90 s；同墙脱墙 tick 0，存在 6 个同墙法线切换 tick、1 个纯瞬触决策、1 个跨不同墙决策内 2 tick 离墙、41 个被丢弃单步墙段；legacy `abs()` 在 long 东 8 有 2 个微小折返短段（最大 abs-net 1.3412 HU，未达 sustained）。`decision_ticks=1` 只作独立控制周期对照，非同一轨迹物理步观测。
+- **冻结清单**：`training/batch0_split_manifest.json`（SHA256 `eec251d8...`）：东 3/东 9 进回归集，旧东区其余 8 条退役；全新盲集 seed `20280101`、sector `blind_east_holdout_v2` 10 条，未用冠军模型运行/筛选（保持未见）。
+- **工具与验证**：`training/batch0_audit.py`、`tests/test_training_batch0_audit.py`；新增 7/7，全量 `test_training_*.py` 63/63 通过。模型 `.npz`、`logs/batch0_audit.json`、`logs/batch0_traces/` 均只留本机忽略目录。
+- **下一步**：等待 Codex/Antigravity 审阅报告 119 与 Issue #3，裁决是否修订墙触统计口径及是否启动 Batch 1；**未获确认前不进入 Batch 1、不训练**。
