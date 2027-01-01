@@ -1,0 +1,62 @@
+--- a/tools/headless_arena/dynamics5.py
++++ b/tools/headless_arena/dynamics5.py
+@@ -32,10 +32,15 @@
+         raise ValueError('inconsistent series model')
+
+
++def quick_hop(c,gap):
++    rule=c.get('hop')
++    return bool(rule and gap is not None and 0<=gap<rule['window']-1e-9)
++
++
+ def takeoff(c,low,gap):
+     up=c['series']['slide_jump'] if low else c['jump']
+     rule=c.get('hop')
+-    if rule and gap is not None and 0<=gap<rule['window']-1e-9:
++    if quick_hop(c,gap):
+         up*=rule['scale']
+     return up
+
+--- a/tools/headless_arena/motion.py
++++ b/tools/headless_arena/motion.py
+@@ -53,7 +53,7 @@
+                 and type(trial['entry_hold_s']) in (float,int)
+                 and 0<=trial['entry_hold_s']<=1/cfg['hz']
+                 and type(band) is list and len(band)==3 and all(valid(x) for x in band)
+-                and 'series' in cfg and 'flat_slide' in cfg
++                and 'series' in cfg and 'flat_slide' in cfg and 'hop' in cfg
+                 and band[2]<cfg['flat_slide']['cap']<band[0]<band[1]):
+             raise ValueError('invalid post-kick trial')
+     if cfg.get('brake_model','source') not in ('source','effective'):
+@@ -462,6 +462,8 @@
+         fast=bool(high and self.after_kick and grounded and not mag and crouch and not grade
+                   and high[0]<=speed<=high[1] and (landing or self.landed_coast or from_slide))
+         trial=c.get('post_kick_trial')
++        # Air acceleration may clear its own age on a wall kick.
++        contact_age=self.kick_slide_age if not landing else 0.
+         hold=0.
+         self.coast_extrapolated=False
+         if trial:
+@@ -751,8 +753,13 @@
+                 self.starting=(wish.copy(),0.,target)
+             if self.starting is not None and (np.linalg.norm(wish-self.starting[0])>1e-7 or self.starting[2]!=target):
+                 self.starting=None
++            if jump:
++                gap=dynamics5.timed_gap(c,self.hop_age,self.flight_clock,jump_offset,self.feet[2])
++                if trial and fast and contact_age is not None:
++                    gap=max(0.,contact_age+(jump_offset or 0.))
+             if fast and jump:
+-                self.vel[:2]*=(speed-high[2])/speed
++                if not trial or dynamics5.quick_hop(c,gap):
++                    self.vel[:2]*=(speed-high[2])/speed
+                 self.boost_credit=0.
+             elif from_slide:
+                 lo,hi=s5['jump_band']
+@@ -819,7 +826,6 @@
+                 self.events=('jump',)
+                 if 'air_response' in c:self.air_age=dt
+             if jump:
+-                gap=dynamics5.timed_gap(c,self.hop_age,self.flight_clock,jump_offset,self.feet[2])
+                 self.vel[2]=dynamics5.takeoff(c,from_slide or bool(hop and landing),gap)
+                 self.flight_clock=None if jump_offset is None else [-jump_offset,self.vel[2],self.feet[2]]
+                 self.hop_age=None
