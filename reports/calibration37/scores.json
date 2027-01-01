@@ -1,0 +1,3280 @@
+{
+ "dev19b1_s01": {
+  "sprint": {
+   "score": 0.98688906,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999939,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.97730353,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.95794198,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.97897061,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.96331336,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.94288052,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95878862,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.96616101,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99844105,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b1_s02": {
+  "sprint": {
+   "score": 0.98194175,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999836,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.9728092,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.98227017,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.96763478,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97382258,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97561175,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95224841,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.96066857,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97276882,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b1_s03": {
+  "sprint": {
+   "score": 0.97380738,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.62712023,
+   "mode": "unchanged",
+   "misses": {
+    "stop_time": [
+     0.26801,
+     0.16807
+    ]
+   }
+  },
+  "freefall": {
+   "score": 0.99094846,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.90614549,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.98138909,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.95786215,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97083569,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.96048559,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.93064897,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.9740702,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b2_s01": {
+  "sprint": {
+   "score": 0.99373683,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99863584,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.9923494,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.97960751,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.98000347,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97524913,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97727319,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.96272674,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.93312132,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.98826157,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b2_s02": {
+  "sprint": {
+   "score": 0.98149438,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999825,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99753986,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.97962914,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.96607085,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98871774,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97619145,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.9491049,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.93606719,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99417254,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b2_s03": {
+  "sprint": {
+   "score": 0.98594421,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99886584,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.9980023,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.99716433,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.98076659,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.9754098,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95156011,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95170749,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.9591508,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99173087,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b3_s01": {
+  "sprint": {
+   "score": 0.97538742,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999846,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.96690414,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.94328136,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.96595168,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97205723,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95612213,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.92630225,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.95393496,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.96737783,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b3_s02": {
+  "sprint": {
+   "score": 0.99814929,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999414,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99717098,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.95769082,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.94175064,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.96835208,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97619291,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93907193,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.97839094,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99215069,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b3_s03": {
+  "sprint": {
+   "score": 0.98756919,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99998416,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99301347,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.91445827,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.9936539,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97524616,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95129492,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.96024317,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.97986813,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99787667,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b4_s01": {
+  "sprint": {
+   "score": 0.97437592,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99902814,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99632459,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.96632923,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.96276626,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.99565944,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97777869,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.92438673,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.95735041,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.96781973,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b4_s02": {
+  "sprint": {
+   "score": 0.98022367,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99900549,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99644249,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.91257317,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.96615741,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98059074,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.98491466,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.97049453,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.9518653,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.98990572,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b4_s03": {
+  "sprint": {
+   "score": 0.98158527,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.9999963,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.98609398,
+   "mode": "original_pair",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.94894578,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.99676579,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.96619027,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95430693,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.94089893,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.97894744,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97859095,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b5_s01": {
+  "sprint": {
+   "score": 0.99773207,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99937769,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99566573,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.9843343,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.95004997,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.95854853,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95567724,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.9712199,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.97121609,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.96048896,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b5_s02": {
+  "sprint": {
+   "score": 0.99028286,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99986216,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99436762,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.95471034,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.97729588,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.95975998,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97158901,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93942142,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.92889281,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97307538,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b5_s03": {
+  "sprint": {
+   "score": 0.9945543,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999609,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.97786107,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.94118437,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.99166218,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98780613,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.94283463,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.97286913,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.95895123,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97159066,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b6_s01": {
+  "sprint": {
+   "score": 0.98300137,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99993399,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.98118265,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.92917001,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.94461518,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97902751,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.94917247,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95048428,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.96571371,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99789498,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b6_s02": {
+  "sprint": {
+   "score": 0.96583886,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99987172,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.98299583,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.9068105,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.99086428,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.94569328,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.9736355,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.96380111,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.94749901,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.982326,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev19b6_s03": {
+  "sprint": {
+   "score": 0.98975583,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99986059,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.9735178,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.93749355,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.95551935,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97726206,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.9769891,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.9688815,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.94798371,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99160566,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b1_s01": {
+  "sprint": {
+   "score": 0.96773363,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999651,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99673674,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.97530575,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.99176379,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98349808,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.93525186,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95637309,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.95698431,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97751903,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b1_s02": {
+  "sprint": {
+   "score": 0.99214483,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99861778,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.96815482,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.95868022,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.99603786,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.9576711,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.9636312,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.96601028,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.96788203,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99773103,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b1_s03": {
+  "sprint": {
+   "score": 0.99779584,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999752,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.96700142,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.96237014,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.94954672,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.93777901,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.93909492,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93652711,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.98315983,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97220277,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b2_s01": {
+  "sprint": {
+   "score": 0.98684959,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99995142,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.97262983,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.98379539,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.9923713,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.96171656,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.93349385,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.8991704,
+   "mode": "unchanged",
+   "misses": {
+    "height_change": [
+     19.1265,
+     21.05502
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.97468574,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.9635448,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b2_s02": {
+  "sprint": {
+   "score": 0.97065958,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.93818551,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.98253448,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.9664207,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.97009325,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.93843779,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.98975989,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.94125292,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.9701964,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97456951,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b2_s03": {
+  "sprint": {
+   "score": 0.99505031,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999532,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.97557505,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.97531964,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.94447686,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.96894501,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.9763534,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93979108,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.95639396,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.96963144,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b3_s01": {
+  "sprint": {
+   "score": 0.98535824,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99998346,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99867269,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.96599863,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.95846635,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98338812,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.9765947,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93632729,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.92533248,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.96876115,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b3_s02": {
+  "sprint": {
+   "score": 0.99725647,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99998313,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.98965243,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.98993117,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.97058995,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97836973,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97132817,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95939195,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.94184392,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99620183,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b3_s03": {
+  "sprint": {
+   "score": 0.98196761,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99997692,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99326743,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.98360236,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.96296564,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98213619,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95150603,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.90309319,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.94062927,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.98222493,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b4_s01": {
+  "sprint": {
+   "score": 0.99967937,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99960037,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.98226994,
+   "mode": "original_pair",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.97965535,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.98271063,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.99235193,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.96014279,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.96308457,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.97059467,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99987952,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b4_s02": {
+  "sprint": {
+   "score": 0.98404025,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99943061,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99717169,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.93485977,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.99425323,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.99188258,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95690099,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.92236542,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.96714251,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99145084,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev20b4_s03": {
+  "sprint": {
+   "score": 0.9928427,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99998311,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99139816,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.96976718,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.98111121,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97982008,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.93601811,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.96623338,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.94506733,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99920463,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b1_s01": {
+  "sprint": {
+   "score": 0.98806598,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99830869,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.96702248,
+   "mode": "original_pair",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.96106859,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.96371289,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.99263541,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97765906,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.92868196,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.91491959,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.9609421,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b1_s02": {
+  "sprint": {
+   "score": 0.96465766,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99936071,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.98502099,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.95745843,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.95229072,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.96676475,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.98125444,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93207858,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.93918836,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99465862,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b1_s03": {
+  "sprint": {
+   "score": 0.99196127,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99937114,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.96815367,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.95880997,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.96593905,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98490886,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97872775,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.94034477,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.98358166,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99074237,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b2_s01": {
+  "sprint": {
+   "score": 0.99091123,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.9999912,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.98380769,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.92428749,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.96559823,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98553232,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95939988,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93678081,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.94848457,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99644558,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b2_s02": {
+  "sprint": {
+   "score": 0.96435799,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99922473,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.9826994,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.97643039,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.98688889,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.99240406,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.98967326,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93261207,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.97934961,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97225789,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b2_s03": {
+  "sprint": {
+   "score": 0.99688041,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99998101,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99280936,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.97265435,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.96996336,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97415302,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.96760549,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.84625111,
+   "mode": "unchanged",
+   "misses": {
+    "height_change": [
+     11.0192,
+     12.71339
+    ]
+   }
+  },
+  "wall_kick": {
+   "score": 0.95541581,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99678639,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b3_s01": {
+  "sprint": {
+   "score": 0.98736563,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999285,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99752499,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.96002451,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.9659677,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.95926608,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95384254,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95665208,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.92696513,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99180576,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b3_s02": {
+  "sprint": {
+   "score": 0.99481409,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99910309,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99844817,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.97760629,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.96028488,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.96204313,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.9978753,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.92346325,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.97469619,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97436471,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b3_s03": {
+  "sprint": {
+   "score": 0.98188996,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99975791,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.9989879,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.93021046,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.9703359,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.99149542,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97778278,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93240987,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.97059415,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.9884414,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b4_s01": {
+  "sprint": {
+   "score": 0.98283858,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999285,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99925334,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.9872376,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.95358182,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98143298,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.96994238,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.92555349,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.96518708,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.95612294,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b4_s02": {
+  "sprint": {
+   "score": 0.97388948,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99991864,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99671796,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.95597602,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.99258479,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.94866987,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.96755931,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95877139,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.9537446,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99329506,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev22b4_s03": {
+  "sprint": {
+   "score": 0.99181672,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.9992643,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.98150307,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.92911377,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.9568678,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97202679,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95717158,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95872915,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.95247379,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99867632,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b1_s01": {
+  "sprint": {
+   "score": 0.98824507,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99996268,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99472169,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.94527518,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.99412096,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.9952583,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97777732,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95656936,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.95560376,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99388628,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b1_s02": {
+  "sprint": {
+   "score": 0.99320881,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99965988,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99076987,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.94877614,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.98276546,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97955484,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97826087,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93961848,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.97916311,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99913614,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b1_s03": {
+  "sprint": {
+   "score": 0.98753006,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999832,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99414899,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.92669408,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.99862604,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.99003682,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.94443921,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.9539956,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.9404375,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99945481,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b2_s01": {
+  "sprint": {
+   "score": 0.99377889,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99992257,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99082482,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.97906294,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.98958133,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98918243,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95907605,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.96531462,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.94584697,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99522992,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b2_s02": {
+  "sprint": {
+   "score": 0.98299498,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99996308,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.96050349,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.94546809,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.97575673,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97153529,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.99060067,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93462195,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.98220922,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99878498,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b2_s03": {
+  "sprint": {
+   "score": 0.98029577,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99979844,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99524945,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.98903539,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.98898421,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.99027047,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.95164984,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.90685333,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.96916541,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99486731,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b3_s01": {
+  "sprint": {
+   "score": 0.9703646,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99997577,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.96669452,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.98547209,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.95212197,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98095107,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.93137037,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95478211,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.95802367,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99792426,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b3_s02": {
+  "sprint": {
+   "score": 0.9607902,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999909,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.97466029,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.95487734,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.95893515,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.98118173,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.96650019,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.96351669,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.96197575,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97265818,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b3_s03": {
+  "sprint": {
+   "score": 0.98796163,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99904158,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.9984328,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.95579542,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.97974236,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97941838,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.99449175,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.95386615,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.96545643,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97395231,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b4_s01": {
+  "sprint": {
+   "score": 0.99708465,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999236,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.98860347,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.94143424,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.9747962,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.95789347,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97872254,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.93830172,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.96690361,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99450768,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b4_s02": {
+  "sprint": {
+   "score": 0.96796298,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99976679,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.99665584,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.94832707,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.94737678,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.97042341,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.97872905,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.9361338,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.94670551,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.99635162,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev23b4_s03": {
+  "sprint": {
+   "score": 0.99206228,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "brake": {
+   "score": 0.99999176,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "freefall": {
+   "score": 0.97742479,
+   "mode": "bracketed",
+   "misses": {}
+  },
+  "jump": {
+   "score": 0.9388105,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "double_jump": {
+   "score": 0.97325153,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "air_turn": {
+   "score": 0.96005022,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "slide": {
+   "score": 0.93070899,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_run": {
+   "score": 0.96332951,
+   "mode": "unchanged",
+   "misses": {}
+  },
+  "wall_kick": {
+   "score": 0.94637662,
+   "mode": "median_slope",
+   "misses": {}
+  },
+  "collision": {
+   "score": 0.97092165,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b1_s01": {
+  "wall_run": {
+   "score": 0.87238707,
+   "mode": "unchanged",
+   "misses": {
+    "distance": [
+     107.0969,
+     120.76385
+    ]
+   }
+  }
+ },
+ "dev21b1_s02": {
+  "wall_run": {
+   "score": 0.90782652,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b1_s03": {
+  "wall_run": {
+   "score": 0.94172036,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b1_s04": {
+  "wall_run": {
+   "score": 0.93759067,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b1_s05": {
+  "wall_run": {
+   "score": 0.92669151,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b1_s06": {
+  "wall_run": {
+   "score": 0.94154454,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b1_s07": {
+  "wall_run": {
+   "score": 0.95232375,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b1_s08": {
+  "wall_run": {
+   "score": 0.92251558,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b1_s09": {
+  "wall_run": {
+   "score": 0.92862424,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b1_s10": {
+  "wall_run": {
+   "score": 0.95790834,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b1_s11": {
+  "wall_run": {
+   "score": 0.97263444,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b1_s12": {
+  "wall_run": {
+   "score": 0.95654258,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b2_s01": {
+  "wall_run": {
+   "score": 0.9657032,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b2_s02": {
+  "wall_run": {
+   "score": 0.95596002,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b2_s03": {
+  "wall_run": {
+   "score": 0.91246302,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b2_s04": {
+  "wall_run": {
+   "score": 0.95532248,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b2_s05": {
+  "wall_run": {
+   "score": 0.9337501,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b2_s06": {
+  "wall_run": {
+   "score": 0.96835191,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b2_s07": {
+  "wall_run": {
+   "score": 0.95774177,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b2_s08": {
+  "wall_run": {
+   "score": 0.93152516,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b2_s09": {
+  "wall_run": {
+   "score": 0.94272142,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b2_s10": {
+  "wall_run": {
+   "score": 0.68665338,
+   "mode": "unchanged",
+   "misses": {
+    "height_change": [
+     3.2614,
+     2.23945
+    ]
+   }
+  }
+ },
+ "dev21b2_s11": {
+  "wall_run": {
+   "score": 0.48609464,
+   "mode": "unchanged",
+   "misses": {
+    "height_change": [
+     3.9928,
+     1.94088
+    ]
+   }
+  }
+ },
+ "dev21b2_s12": {
+  "wall_run": {
+   "score": 0.95306744,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b3_s01": {
+  "wall_run": {
+   "score": 0.9117683,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b3_s02": {
+  "wall_run": {
+   "score": 0.95854733,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b3_s03": {
+  "wall_run": {
+   "score": 0.90441751,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b3_s04": {
+  "wall_run": {
+   "score": 0.94571084,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b3_s05": {
+  "wall_run": {
+   "score": 0.94184418,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b3_s06": {
+  "wall_run": {
+   "score": 0.95583563,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b3_s07": {
+  "wall_run": {
+   "score": 0.95027196,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b3_s08": {
+  "wall_run": {
+   "score": 0.95739181,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b3_s09": {
+  "wall_run": {
+   "score": 0.9654474,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b3_s10": {
+  "wall_run": {
+   "score": 0.85174068,
+   "mode": "unchanged",
+   "misses": {
+    "height_change": [
+     10.6004,
+     12.17201
+    ]
+   }
+  }
+ },
+ "dev21b3_s11": {
+  "wall_run": {
+   "score": 0.93669723,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev21b3_s12": {
+  "wall_run": {
+   "score": 0.81999233,
+   "mode": "unchanged",
+   "misses": {
+    "height_change": [
+     7.7811,
+     9.18176
+    ]
+   }
+  }
+ },
+ "dev27b1_s01": {
+  "wall_run": {
+   "score": 0.94238,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b1_s02": {
+  "wall_run": {
+   "score": 0.96087408,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b1_s03": {
+  "wall_run": {
+   "score": 0.87206394,
+   "mode": "unchanged",
+   "misses": {
+    "height_change": [
+     14.6379,
+     16.51062
+    ]
+   }
+  }
+ },
+ "dev27b2_s01": {
+  "wall_run": {
+   "score": 0.95294923,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b2_s02": {
+  "wall_run": {
+   "score": 0.93115871,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b2_s03": {
+  "wall_run": {
+   "score": 0.9248136,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b2_s04": {
+  "wall_run": {
+   "score": 0.92743577,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b2_s05": {
+  "wall_run": {
+   "score": 0.92030578,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b2_s06": {
+  "wall_run": {
+   "score": 0.92833173,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b3_s01": {
+  "wall_run": {
+   "score": 0.95275436,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b3_s02": {
+  "wall_run": {
+   "score": 0.91233483,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b3_s03": {
+  "wall_run": {
+   "score": 0.96823863,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b3_s04": {
+  "wall_run": {
+   "score": 0.93257308,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b3_s05": {
+  "wall_run": {
+   "score": 0.96350032,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev27b3_s06": {
+  "wall_run": {
+   "score": 0.88702043,
+   "mode": "unchanged",
+   "misses": {
+    "height_change": [
+     16.1944,
+     18.02404
+    ]
+   }
+  }
+ },
+ "dev35b1_s01": {
+  "wall_run": {
+   "score": 0.95662197,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev35b1_s02": {
+  "wall_run": {
+   "score": 0.96802852,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev35b1_s03": {
+  "wall_run": {
+   "score": 0.90032903,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev35b2_s01": {
+  "wall_run": {
+   "score": 0.95108061,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev35b2_s02": {
+  "wall_run": {
+   "score": 0.92459791,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev35b2_s03": {
+  "wall_run": {
+   "score": 0.95544812,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev35b2_s04": {
+  "wall_run": {
+   "score": 0.96595677,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev35b2_s05": {
+  "wall_run": {
+   "score": 0.95470515,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ },
+ "dev35b2_s06": {
+  "wall_run": {
+   "score": 0.95313922,
+   "mode": "unchanged",
+   "misses": {}
+  }
+ }
+}
